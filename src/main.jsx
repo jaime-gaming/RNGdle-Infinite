@@ -1,3 +1,4 @@
+import { rngmasThemeActive, winterReadyCount } from "./rngmas.js";
 import React, { useCallback, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -34,6 +35,8 @@ import Shop from "./components/Shop";
 import { useProgress } from "./use-progress";
 import { prepareRolls } from "./roll-client.js";
 import LoadingScreen from "./components/LoadingScreen.jsx";
+import { LegacyGate } from "./components/LegacyShutdown.jsx";
+import { legacyNow, legacyShutdownState } from "./legacy-shutdown.js";
 import MirrorNotice from "./components/MirrorNotice.jsx";
 import { shouldShowLoadingScreen } from "./loading-gate.js";
 import "./shop.css";
@@ -67,16 +70,14 @@ import {
   passMissionReadyCount,
   passReadyCount,
 } from "./battle-pass.js";
+import { RNGMAS_TEMPORARY_THEMES } from "./rngmas.js";
+import { useRngmasStatus } from "./use-rngmas.js";
 import { infiniteBadges } from "./infinite-badges.js";
 import { taskSummary } from "./tasks.js";
 import { useGameClock } from "./use-game-clock.js";
 import FreshStartDialog, { FreshStartFlag } from "./components/FreshStart.jsx";
 import AppearanceMenu from "./components/AppearanceMenu.jsx";
-import SaleTicker from "./components/SaleTicker.jsx";
-import { SaleSideAds } from "./components/BlackFriday.jsx";
-import { useSaleStatus } from "./use-black-friday.js";
-import { applySaleBranding } from "./sale-branding.js";
-import { SALE_THEMES } from "./black-friday.js";
+import RngmasDecor from "./components/RngmasDecor.jsx";
 import { freshRareBadges, newlyReady } from "./notice-rules.js";
 import { badgeMetadata } from "./roll-data.js";
 import { HISTORY_LIMIT, HISTORY_WARNING } from "./history-log.js";
@@ -162,8 +163,7 @@ function shopSectionFromLocation(target) {
   if (pageFromLocation(target) !== "shop") return "";
 
   const named = (name) =>
-    SHOP_SECTIONS.some((section) => section.id === name) ||
-    name === "black-friday"
+    SHOP_SECTIONS.some((section) => section.id === name) || name === "rngmas"
       ? name
       : "";
   const hash = String(target.hash || "").replace(/^#/, "");
@@ -197,7 +197,6 @@ function App() {
     settingsSubpageFromLocation(location),
   );
 
-  const sale = useSaleStatus();
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("rng-theme");
@@ -205,8 +204,8 @@ function App() {
         "light",
         "dark",
         "system",
-        ...SALE_THEMES.map((entry) => entry.id),
         ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
+        ...RNGMAS_TEMPORARY_THEMES.map((entry) => entry.id),
       ].includes(saved)
         ? saved
         : "light";
@@ -236,6 +235,7 @@ function App() {
   const [pickingGoal, setPickingGoal] = useState(false);
   const taskNow = useGameClock();
   const passSeason = battlePassSeason(taskNow);
+  const rngmas = useRngmasStatus();
   const [modal, setModal] = useState(null);
   const [freshStartOpen, setFreshStartOpen] = useState(false);
   const openFreshStart = useCallback(() => setFreshStartOpen(true), []);
@@ -485,7 +485,8 @@ function App() {
 
   const readyTasks =
     taskSummary(session.tasks, taskNow).ready +
-    passMissionReadyCount(session.battlePass, taskNow);
+    passMissionReadyCount(session.battlePass, taskNow) +
+    winterReadyCount(session.rngmas, taskNow);
   const readyPass = passReadyCount(session.battlePass, taskNow);
   const lastReadyTasks = useRef(readyTasks);
   useEffect(() => {
@@ -576,7 +577,7 @@ function App() {
   };
   const openShelf = (id, focus = null) => {
     const section =
-      id === "black-friday" || SHOP_SECTIONS.some((entry) => entry.id === id)
+      id === "rngmas" || SHOP_SECTIONS.some((entry) => entry.id === id)
         ? id
         : "";
     setShopFocus(focus);
@@ -663,14 +664,18 @@ function App() {
   }, [page, sharedCard, profileName, session.profile?.username]);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
-    const saleTheme = SALE_THEMES.find((entry) => entry.id === theme) ?? null;
     const passTheme = BATTLE_PASS_TEMPORARY_THEMES.find(
       (entry) => entry.id === theme,
     );
-    const isPassTheme = passSeason.active && Boolean(passTheme);
+    const rngmasTheme = RNGMAS_TEMPORARY_THEMES.find(
+      (entry) => entry.id === theme,
+    );
+    const isPassTheme =
+      passSeason.active && passSeason.index === 1 && Boolean(passTheme);
+    const isRngmasTheme = rngmasThemeActive(rngmas.now) && Boolean(rngmasTheme);
     const update = () => {
       const resolved =
-        saleTheme || passTheme
+        passTheme || rngmasTheme
           ? "dark"
           : theme === "system"
             ? media.matches
@@ -678,9 +683,8 @@ function App() {
               : "light"
             : theme;
       document.documentElement.dataset.theme = resolved;
-      if (saleTheme && sale.active)
-        document.documentElement.dataset.saleTheme = theme;
-      else delete document.documentElement.dataset.saleTheme;
+      if (isRngmasTheme) document.documentElement.dataset.rngmasTheme = theme;
+      else delete document.documentElement.dataset.rngmasTheme;
       if (isPassTheme) {
         document.documentElement.dataset.passTheme = theme;
         document.documentElement.style.setProperty(
@@ -699,11 +703,14 @@ function App() {
     } catch {}
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, [theme, sale.active, passSeason.active, passSeason.accent]);
-
-  useEffect(() => {
-    applySaleBranding(sale.active);
-  }, [sale.active]);
+  }, [
+    theme,
+    passSeason.index,
+    passSeason.active,
+    passSeason.accent,
+    rngmas.active,
+    rngmas.now,
+  ]);
   useEffect(
     () => () => {
       clearTimeout(arrivalTimer.current);
@@ -843,8 +850,8 @@ function App() {
 
   return (
     <>
+      <RngmasDecor />
       {isLegacyMirrorBuild() && <MirrorNotice />}
-      {!loading && <SaleTicker status={sale} />}
       <header className="header">
         <div className="header-left">
           <button
@@ -859,6 +866,20 @@ function App() {
               <span className="brand-edition">INFINITE</span>
             </span>
           </button>
+          <a
+            href="https://discord.gg/sY5N9GAkqZ"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="header-discord"
+            aria-label="Join the Discord community"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                d="M16.817 16.817a4.38 4.38 0 0 1-1.691.63c-.937.198-1.903.12-2.815-.193l-.016-.005c-.844-.294-1.6-.899-2.07-1.637l-.11-.17-.13-.189a4.04 4.04 0 0 1-1.424-2.54 5.08 5.08 0 0 1-.244-1.886l.001-.066c-.001-.503.076-1.017.235-1.532l.007-.022c.164-.527.48-1.031.904-1.472l.034-.035c.44-.458.997-.795 1.584-.978l.027-.008c.538-.17 1.09-.259 1.646-.259.556 0 1.107.089 1.644.259l.027.008c.586.183 1.144.52 1.584.978l.034.035c.424.442.74.945.904 1.472l.007.022c.159.515.236 1.029.235 1.532l-.001.066c0 .743-.164 1.47-.466 2.144l-.022.05c-.18.406-.414.79-.687 1.141l-.037.047c-.465.595-1.055 1.1-1.733 1.491l-.075.043c-.42.245-.844.436-1.268.572l-.039.012c-.411.13-.818.223-1.221.288l-.036.006c-.453.07-.908.099-1.357.081l-.047-.002c-.905-.033-1.83-.204-2.699-.603l-.043-.02c-.724-.332-1.367-.829-1.882-1.463l-.033-.04c-.439-.539-.759-1.168-.944-1.842l-.012-.044c-.112-.406-.172-.822-.172-1.248 0-.244.012-.491.036-.736l.002-.02c.021-.221.062-.446.121-.67l.005-.018c.053-.203.127-.403.219-.6l.012-.027c.106-.225.233-.443.38-.652l.013-.019c.147-.21.307-.411.481-.597l.025-.027c.186-.198.388-.378.602-.537l.033-.025c.228-.171.469-.319.717-.444l.024-.012a10 10 0 0 1 1.121-.445l.037-.01c.35-.089.7-.144 1.051-.163l.035-.002c.396-.021.794-.026 1.191-.004l.044.003c.444.024.887.086 1.323.189l.038.009c.442.105.877.248 1.302.438l.038.017c.365.165.718.361 1.054.591l.034.023c.346.236.668.504.964.808l.023.023c.256.263.48.558.678.874l.015.023c.184.293.335.602.452.926l.008.023c.075.203.127.411.149.621l.001.012c.019.193.029.388.029.584 0 .426-.06.842-.172 1.248l-.012.044c-.185.674-.505 1.303-.944 1.842l-.033.04c-.515.634-1.158 1.131-1.882 1.463l-.043.02c-.87.399-1.794.57-2.699.603l-.047-.002c-.45.018-.904-.011-1.357-.081z"
+              />
+            </svg>
+          </a>
           <div className="nav-divider" />
           <nav aria-label="Main navigation">
             {[
@@ -933,7 +954,8 @@ function App() {
           <AppearanceMenu
             theme={theme}
             onTheme={setTheme}
-            passActive={passSeason.active}
+            passActive={passSeason.active && passSeason.index === 1}
+            rngmasActive={rngmasThemeActive(rngmas.now)}
           />
           <button
             className="sign-in"
@@ -1201,14 +1223,12 @@ function App() {
       )}
       <main
         aria-busy={loading}
-        className={`${page === "roll" ? "home-main" : "content-main"} ${sale.active ? "sale-ad-layout" : ""}`}
+        className={page === "roll" ? "home-main" : "content-main"}
       >
         {loading ? (
           <LoadingScreen />
         ) : (
           <>
-            {/* RETIREMENT: event-only chrome. */}
-            <SaleSideAds status={sale} page={page} onOpenShelf={openShelf} />
             <div
               className="roll-view"
               hidden={page !== "roll"}
@@ -1820,6 +1840,15 @@ function App() {
         </span>
         <div>
           <a
+            href="https://discord.gg/sY5N9GAkqZ"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-discord"
+            aria-label="Join the Discord community"
+          >
+            Discord
+          </a>
+          <a
             href="https://www.rngdle.com/"
             target="_blank"
             rel="noopener noreferrer"
@@ -2015,11 +2044,14 @@ function App() {
   );
 }
 
-const updateSaveRecovery = recoverSaveAfterUpdate();
+const legacyClosed =
+  isLegacyMirrorBuild() && legacyShutdownState(legacyNow()).closed;
+const updateSaveRecovery = legacyClosed ? null : recoverSaveAfterUpdate();
 
-const vaultRecovery = updateSaveRecovery?.recovered
-  ? { restored: false }
-  : restoreVaultIfNeeded();
+const vaultRecovery =
+  legacyClosed || updateSaveRecovery?.recovered
+    ? { restored: false }
+    : restoreVaultIfNeeded();
 
 try {
   window.addEventListener("error", (e) => {
@@ -2037,7 +2069,9 @@ if (!rootEl) {
   createRoot(rootEl).render(
     <ErrorBoundary>
       <SettingsProvider>
-        <App />
+        <LegacyGate>
+          <App />
+        </LegacyGate>
       </SettingsProvider>
     </ErrorBoundary>,
   );
