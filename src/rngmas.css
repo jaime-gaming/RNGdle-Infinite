@@ -2323,3 +2323,417 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   RNGmas Redesign: Progressive unlock village & advent trail
+   ========================================================================== */
+
+/* Falling snow ambience for the event shelf. */
+.rngmas-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.rngmas-snow-flake {
+  position: absolute;
+  top: -12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  filter: blur(0.6px);
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+  }
+  100% {
+    transform: translate3d(var(--dx), 100vh, 0);
+  }
+}
+
+/* Village map: locations unlock as the event progresses. */
+.rngmas-village-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+.village-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.village-node:not(.is-unlocked) {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  cursor: default;
+}
+
+.village-node.is-unlocked {
+  border-color: #3f6248;
+  box-shadow: 0 0 0 1px rgba(255, 191, 36, 0.15);
+}
+
+.village-node.is-unlocked:hover {
+  border-color: #fbbf24;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(255, 191, 36, 0.35);
+}
+
+.village-node.is-complete {
+  border-color: #15803d;
+  box-shadow: 0 0 0 1px rgba(20, 83, 29, 0.25);
+}
+
+.village-node-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #071a12;
+  border: 1px solid #245c3b;
+}
+
+.village-node.is-unlocked .village-node-art {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 5px rgba(255, 191, 36, 0.15);
+}
+
+.village-node.is-complete .village-node-art {
+  border-color: #4ade80;
+  box-shadow: 0 0 0 5px rgba(74, 222, 128, 0.2);
+}
+
+.village-node-unlock-ring {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fbbf24;
+  border-radius: 50%;
+  animation: unlock-pulse 2s ease-out forwards;
+  opacity: 0;
+}
+
+.village-node.is-unlocked .village-node-unlock-ring {
+  opacity: 1;
+  animation: unlock-pulse 1.2s ease-out forwards;
+}
+
+@keyframes unlock-pulse {
+  0% {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) scale(2.6);
+    opacity: 0;
+  }
+}
+
+.village-node-title {
+  font: 600 11px/1.2 var(--font-mono);
+  color: #f0fdf4;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.village-node-state {
+  font: 600 9px/1 var(--font-mono);
+  color: var(--muted);
+  text-align: center;
+}
+
+.village-node.is-unlocked .village-node-state {
+  color: #bbf7d0;
+}
+
+.village-node.is-complete .village-node-state {
+  color: #4ade80;
+}
+
+.village-node-state::before {
+  content: attr(data-state);
+}
+
+/* Advent trail: 25 doors that unlock one per day. */
+.rngmas-advent-trail {
+  margin: 0 0 18px;
+}
+
+.advent-trail-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.advent-door-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-height: 100px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #071a12;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.advent-door-card:not(.is-unlocked) {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+  cursor: default;
+}
+
+.advent-door-card.is-unlocked {
+  border-color: #3f6248;
+  background: #092216;
+}
+
+.advent-door-card.is-unlocked:hover {
+  border-color: #fbbf24;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(255, 191, 36, 0.35);
+}
+
+.advent-door-card.is-open {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px #fbbf2440;
+}
+
+.advent-door-card.is-claimed {
+  border-color: #15803d;
+  background: #062211;
+}
+
+.advent-door-card.is-missed {
+  border-color: #7f1d1d;
+  filter: grayscale(0.5);
+}
+
+.advent-door-number {
+  font: 700 13px/1 var(--font-mono);
+  color: #d1fae5;
+}
+
+.advent-door-card:not(.is-unlocked) .advent-door-number {
+  color: #374151;
+}
+
+.advent-door-card.is-unlocked .advent-door-number {
+  color: #fbbf24;
+}
+
+.advent-door-reward {
+  font: 600 10px/1.2 var(--font-mono);
+  color: #bbf7d0;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.advent-door-card:not(.is-unlocked) .advent-door-reward {
+  color: #4b5563;
+}
+
+.advent-door-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #374151;
+  background: #071a12;
+}
+
+.advent-door-card.is-unlocked .advent-door-seal {
+  border-color: #fbbf24;
+  background: #092216;
+}
+
+.advent-door-card.is-claimed .advent-door-seal {
+  border-color: #4ade80;
+  background: #062211;
+}
+
+.advent-door-card.is-missed .advent-door-seal {
+  border-color: #7f1d1d;
+}
+
+.advent-door-open-flap {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #fbbf24;
+  animation: door-open 0.5s ease-out forwards;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.advent-door-card.is-open .advent-door-open-flap {
+  opacity: 1;
+  animation: door-open 0.5s ease-out forwards;
+}
+
+@keyframes door-open {
+  0% {
+    transform: scale(1) rotateX(0deg);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.15) rotateX(60deg);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1) rotateX(0deg);
+    opacity: 0;
+  }
+}
+
+.advent-door-glow {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbbf2440, transparent 70%);
+  opacity: 0;
+  animation: door-glow 1.2s ease-out forwards;
+}
+
+.advent-door-card.is-open .advent-door-glow {
+  opacity: 1;
+}
+
+@keyframes door-glow {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Trail summary bar. */
+.rngmas-trail-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.rngmas-trail-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rngmas-trail-stat strong {
+  font: 700 13px/1 var(--font-mono);
+  color: #f0fdf4;
+}
+
+.rngmas-trail-stat small {
+  font: 600 9px/1 var(--font-mono);
+  color: var(--muted);
+}
+
+/* Unlock toast notification. */
+.rngmas-unlock-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  border: 1px solid #fbbf24;
+  background: #071a12;
+  color: #f0fdf4;
+  box-shadow: 0 10px 30px -6px #000000cc;
+  animation: unlock-toast-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes unlock-toast-in {
+  to {
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.rngmas-unlock-toast-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fbbf24;
+  color: #1c1004;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  animation: unlock-toast-bounce 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes unlock-toast-bounce {
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+.rngmas-unlock-toast-copy strong {
+  font: 600 12px/1.2 var(--font-mono);
+  display: block;
+}
+
+.rngmas-unlock-toast-copy small {
+  font: 500 10px/1.3 var(--font-mono);
+  color: #bbf7d0;
+}
+
+@media (max-width: 640px) {
+  .advent-trail-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .rngmas-village-map {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+}
