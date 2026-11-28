@@ -4,7 +4,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import {
-  AdventCalendar,
+  AdventTrail,
   GolemSmash,
   RngmasEventNotice,
   WinterChapters,
@@ -57,7 +57,7 @@ export async function run() {
 
   {
     const { root, host } = mount(
-      <AdventCalendar
+      <AdventTrail
         record={progress().rngmas}
         status={status}
         onClaim={() => {}}
@@ -65,7 +65,7 @@ export async function run() {
       />,
     );
     await settle();
-    const doors = host.querySelectorAll(".advent-door");
+    const doors = host.querySelectorAll(".advent-door-card");
     check(doors.length === 24, "the calendar shows 24 doors");
     check(
       host.querySelectorAll(".advent-star").length === 1,
@@ -75,7 +75,7 @@ export async function run() {
     check(open.length === 1, "only today is claimable");
     check(
       open.every((door) =>
-        /Advent door 10,/.test(door.getAttribute("aria-label") ?? ""),
+        /Puerta de adviento 10,/.test(door.getAttribute("aria-label") ?? ""),
       ),
       "the only open door is day 10",
     );
@@ -85,7 +85,7 @@ export async function run() {
   {
     let claimed = 0;
     const { root, host } = mount(
-      <AdventCalendar
+      <AdventTrail
         record={progress().rngmas}
         status={status}
         onClaim={(day) => {
@@ -95,7 +95,7 @@ export async function run() {
       />,
     );
     await settle();
-    const door = [...host.querySelectorAll(".advent-door")].find(
+    const door = [...host.querySelectorAll(".advent-door-card")].find(
       (entry) => !entry.disabled,
     );
     act(() => door.click());
@@ -119,7 +119,7 @@ export async function run() {
     );
     await settle();
     check(
-      host.textContent.includes("25,000,000"),
+      host.textContent.includes("40,000,000"),
       "golem damage target is explicit",
     );
     const button = [...host.querySelectorAll("button")].find((node) =>
