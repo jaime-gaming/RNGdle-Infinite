@@ -833,7 +833,7 @@ footer button:hover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
+  color: #5865f2;
   text-decoration: none;
   padding: 0;
   background: none;
@@ -841,7 +841,7 @@ footer button:hover,
   cursor: pointer;
 }
 .header-discord:hover {
-  color: #5865f2;
+  color: #4752c4;
 }
 .footer-discord {
   display: inline-flex;
