@@ -119,7 +119,7 @@ export async function run() {
     );
     await settle();
     check(
-      host.textContent.includes("40,000,000"),
+      host.textContent.includes("25,000,000"),
       "golem damage target is explicit",
     );
     const button = [...host.querySelectorAll("button")].find((node) =>

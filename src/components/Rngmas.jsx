@@ -265,55 +265,6 @@ function weekRulesTextFor(week) {
   return "Progress comes from your primary online roll only. Auto-Roll counts. Claim before this chapter ends; there is no catch-up.";
 }
 
-const CONFETTI_COLORS = [
-  "#15803d",
-  "#991b1b",
-  "#d97706",
-  "#fbbf24",
-  "#7dd3fc",
-  "#c084fc",
-];
-
-function ClaimConfetti({ active, onEnd }) {
-  if (!active) return null;
-  const [pieces, setPieces] = useState(
-    Array.from({ length: 44 }, (_, index) => index),
-  );
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setPieces([]);
-      onEnd?.();
-    }, 1700);
-    return () => clearTimeout(timer);
-  }, [onEnd]);
-  const prefersReduced =
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced || pieces.length === 0) return null;
-  return (
-    <div className="rngmas-confetti" aria-hidden="true">
-      {pieces.map((index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        return (
-          <span
-            key={index}
-            className="rngmas-confetti-piece"
-            style={{
-              left: `${50 + side * (14 + (index % 6) * 10)}vw`,
-              background: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
-              "--dx": `${side * (22 + (index % 9) * 14)}vw`,
-              "--dy": `${-30 - (index % 11) * 18}vh`,
-              "--r": `${((index % 13) - 6) * 60}deg`,
-              "--s": `${0.6 + (index % 5) * 0.15}`,
-              delay: `${index * 10}ms`,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 const SNOW_COLORS = ["#ffffff", "#e2e8f0", "#cbd5e1"];
 
 function RngmasSnow({ count = 26 }) {
@@ -698,8 +649,6 @@ export function AdventTree({ record, status, onClaim, pending }) {
   );
 
   const [toast, setToast] = React.useState(null);
-  const [celebrate, setCelebrate] = React.useState(null);
-  const celebrateTimer = React.useRef(null);
 
   // Tree layout: rows of decreasing width (classic Christmas tree shape)
   const treeRows = [
@@ -762,13 +711,6 @@ export function AdventTree({ record, status, onClaim, pending }) {
                               title: `Ornament ${day} lit`,
                               subtitle: reward,
                             });
-                            setCelebrate({ day, reward });
-                            if (celebrateTimer.current)
-                              clearTimeout(celebrateTimer.current);
-                            celebrateTimer.current = setTimeout(
-                              () => setCelebrate(null),
-                              4000,
-                            );
                           }
                         });
                       }
@@ -884,30 +826,6 @@ export function AdventTree({ record, status, onClaim, pending }) {
           subtitle={toast.subtitle}
           onEnd={() => setToast(null)}
         />
-      )}
-      {celebrate && (
-        <>
-          <div className="rngmas-celebration">
-            <div className="rngmas-celebration-burst" />
-            {Array.from({ length: 26 }, (_, i) => {
-              const angle = (i / 26) * Math.PI * 2;
-              return (
-                <div
-                  key={i}
-                  className="rngmas-celebration-bit"
-                  style={{
-                    "--dx": `${Math.cos(angle) * 150}px`,
-                    "--dy": `${Math.sin(angle) * 150 - 60}px`,
-                  }}
-                />
-              );
-            })}
-          </div>
-          <div className="rngmas-celebration-banner">
-            <strong>Door lit</strong>
-            <small>{celebrate.reward}</small>
-          </div>
-        </>
       )}
     </section>
   );
@@ -1408,13 +1326,7 @@ export function GiftMarket({ progress, status, onAction, pending }) {
 /*  Village Now: live activity                                        */
 /* ------------------------------------------------------------------ */
 
-export function VillageNow({
-  progress,
-  status,
-  onAction,
-  pending,
-  onCelebrate,
-}) {
+export function VillageNow({ progress, status, onAction, pending }) {
   const festival = progress.rngmas.festival;
   const now = status.now;
   const events = [...WINTER_GATHERINGS, ...WINTER_ROTATIONS];
@@ -1515,7 +1427,6 @@ export function VillageNow({
                       },
                       `${current.name} claimed.`,
                     );
-                    onCelebrate?.();
                   }}
                 >
                   Claim {current.name.split(" ")[0]}
@@ -1548,7 +1459,6 @@ export function VillageNow({
 export default function RngmasShelf({ progress, onAction, notify }) {
   const status = useRngmasStatus();
   const [pending, setPending] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
   const busy = useRef(false);
 
   async function run(action, message) {
@@ -1664,8 +1574,6 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         />
       </section>
 
-      <ClaimConfetti active={celebrate} onEnd={() => setCelebrate(false)} />
-
       {/* ------------------------------------------------------------------ */}
       {/*  Section 2: Weekly Path                                            */}
       {/* ------------------------------------------------------------------ */}
@@ -1700,7 +1608,6 @@ export default function RngmasShelf({ progress, onAction, notify }) {
           status={status}
           onAction={run}
           pending={pending}
-          onCelebrate={() => setCelebrate(true)}
         />
       </section>
 
