@@ -75,7 +75,7 @@ export async function run() {
     check(open.length === 1, "only today is claimable");
     check(
       open.every((door) =>
-        /Puerta de adviento 10,/.test(door.getAttribute("aria-label") ?? ""),
+        /Advent door 10,/.test(door.getAttribute("aria-label") ?? ""),
       ),
       "the only open door is day 10",
     );

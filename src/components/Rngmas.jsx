@@ -1,4 +1,3 @@
-// RNGmas 2026: winter event — advent calendar, village map, weekly chapters.
 // REMOVE-RNGMAS: delete this file (and src/rngmas.js, src/rngmas.css,
 // src/rngmas-auras.css, src/components/RngmasDecor.jsx, src/components/WinterMotif.jsx,
 // src/components/WinterCountdown.jsx, src/components/WinterFestival.jsx,
@@ -61,10 +60,10 @@ import "../winter-missions.css";
 
 function whenLine(status) {
   if (status.active)
-    return `Activo ahora · termina en ${waitText(status.endsInMs)} (UTC)`;
+    return `Live now · ends in ${waitText(status.endsInMs)} (UTC)`;
   return `${rngmasDateLabel(status.start, {
     year: "numeric",
-  })} · empieza en ${waitText(status.startsInMs)} (UTC)`;
+  })} · starts in ${waitText(status.startsInMs)} (UTC)`;
 }
 
 export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
@@ -93,21 +92,21 @@ export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
         </span>
         <span className="rngmas-flag-tag">
           <Snowflake size={13} aria-hidden="true" />
-          Evento
+          Event
         </span>
         <span className="rngmas-flag-copy">
           <strong>RNGmas 2026</strong>
           <small>
             {status.active
-              ? `${opened} / ${ADVENT_DAYS} puertas · ${defeated} / ${RNGMAS_WEEKS.length} capítulos`
-              : `Calendario de adviento, actividades semanales y tema invernal · ${whenLine(status)}`}
+              ? `${opened} / ${ADVENT_DAYS} doors · ${defeated} / ${RNGMAS_WEEKS.length} chapters`
+              : `Advent calendar, weekly activities and a winter theme · ${whenLine(status)}`}
           </small>
         </span>
         <span className="rngmas-flag-when" aria-hidden="true">
           <Clock3 size={13} />
           <WinterCountdown
             until={status.active ? status.end : status.start}
-            label={status.active ? "Termina en" : "Empieza en"}
+            label={status.active ? "Ends in" : "Opens in"}
           />
         </span>
       </button>
@@ -125,65 +124,63 @@ export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
         <button
           type="button"
           className="rngmas-dialog-close icon-button"
-          aria-label="Cerrar la explicación del evento"
+          aria-label="Close the event explanation"
           onClick={() => setOpen(false)}
         >
           <X size={18} />
         </button>
         <WinterEventHeader status={status} titleId="rngmas-dialog-title" />
         <p className="rngmas-when" id="rngmas-dialog-when">
-          {rngmasRangeLabel()} ·{" "}
-          {status.active ? "activo ahora" : "empieza pronto"} · todos los
-          tiempos en UTC
+          {rngmasRangeLabel()} · {status.active ? "live now" : "starts soon"} ·
+          all times UTC
         </p>
 
         <WinterEventGuide status={status} />
         <section className="rngmas-block">
           <h3>
-            <CalendarDays size={14} aria-hidden="true" /> Calendario de adviento
+            <CalendarDays size={14} aria-hidden="true" /> Advent calendar
           </h3>
           <p>
-            Se abre una puerta nueva cada día desde el 1 de diciembre. Réclamala
-            antes de la medianoche UTC o se pierde para siempre. La última
-            puerta tiene el aura Gingerbread, y el 25 de diciembre se abre la
-            estrella de RNGmas.
+            A new door opens every day from December 1. Claim it before
+            midnight UTC or lose it forever. No catch-up. The last door holds
+            the Gingerbread aura, and on December 25 the RNGmas Star opens its
+            own door.
           </p>
         </section>
 
         <section className="rngmas-block">
           <h3>
-            <ShoppingBag size={14} aria-hidden="true" /> La ruta invernal
+            <ShoppingBag size={14} aria-hidden="true" /> The winter trail
           </h3>
           <p>
-            Cada capítulo tiene una actividad diferente: el mercado navideño, el
-            intercambio de Snowcoins, Golem Smash, el taller de regalos y la
-            cuenta de regresión de Año Nuevo. Completa y reclama cada actividad
-            durante su semana para conseguir un aura permanente, Snowcoins y un
-            paquete de mejoras distinto.
+            Each chapter has a different activity: the Christmas market, the
+            Snowcoin exchange, Golem Smash, the gift workshop and the New Year
+            countdown. Complete and claim each activity during its week for a
+            permanent aura, Snowcoins and a different boost bundle.
           </p>
           <p className="rngmas-note">
-            Del 1 al 8 de diciembre, prepara un golpe para{" "}
-            {formatEP(GOLEM_SMASH_COST)} EP, luego lanza normalmente. El número
-            que saques es el daño. Sin multiplicadores críticos. Los golpes
-            preparados sobreviven a recargas.
+            From December 1 to 8, prepare a strike for{" "}
+            {formatEP(GOLEM_SMASH_COST)} EP, then roll normally. The number you
+            roll is the damage. No critical multipliers. Prepared strikes
+            survive reloads.
           </p>
         </section>
 
         <section className="rngmas-block">
           <h3>
-            <Sparkles size={14} aria-hidden="true" /> El aspecto invernal
+            <Sparkles size={14} aria-hidden="true" /> The winter look
           </h3>
           <p>
-            Del 1 de diciembre al 2 de enero UTC, el menú de Apariencia ofrece{" "}
-            {RNGMAS_TEMPORARY_THEMES.map((entry) => entry.label).join(" y ")},
-            con nieve cayendo por los bordes de la página. Se retira del menú al
-            terminar la temporada y vuelve al tema oscuro habitual.
+            From December 1 until January 2 UTC, the Appearance menu offers{" "}
+            {RNGMAS_TEMPORARY_THEMES.map((entry) => entry.label).join(" and ")},
+            with snow drifting past the page edges. It leaves the menu when the
+            season ends and falls back to the regular dark theme.
           </p>
         </section>
 
         <section className="rngmas-block">
           <h3>
-            <Star size={14} aria-hidden="true" /> Actividades semanales
+            <Star size={14} aria-hidden="true" /> Weekly activities
           </h3>
           <ul className="rngmas-week-list">
             {RNGMAS_WEEKS.map((week) => {
@@ -213,11 +210,10 @@ export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
         </section>
 
         <p className="rngmas-fine">
-          El evento combina misiones, mini-eventos, un calendario y cosméticos.
-          Nunca toca el sorteo, las tablas de puntuación, los valores de
-          insignias ni los enfriamientos. Cada aura que ganes es permanente, así
-          que una reencarnación, un prestigio, un Rollback o un reinicio nunca
-          podrán quitártela.
+          The event combines missions, mini-events, a calendar and cosmetics. It
+          never touches the draw, the scoring tables, badge values or
+          cooldowns. Every aura you earn is permanent, so a rebirth, a
+          prestige, a Rollback or a fresh start can never take it away.
         </p>
         <div className="rngmas-dialog-actions">
           {onOpenShelf && (
@@ -229,7 +225,7 @@ export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
                 onOpenShelf("rngmas");
               }}
             >
-              <CalendarDays size={15} /> Abrir RNGmas
+              <CalendarDays size={15} /> Open RNGmas
             </button>
           )}
           {navigate && (
@@ -241,7 +237,7 @@ export function RngmasEventNotice({ progress, onOpenShelf, navigate }) {
                 navigate("shop");
               }}
             >
-              Volver a la tienda
+              Back to the shop
             </button>
           )}
         </div>
@@ -374,11 +370,7 @@ function UnlockToast({ active, title, subtitle, onEnd }) {
   }, [onEnd]);
   if (!showing) return null;
   return (
-    <div
-      className="rngmas-unlock-toast"
-      role="status"
-      aria-label="Desbloqueado"
-    >
+    <div className="rngmas-unlock-toast" role="status" aria-label="Unlocked">
       <span className="rngmas-unlock-toast-icon" aria-hidden="true">
         ★
       </span>
@@ -394,13 +386,7 @@ function UnlockToast({ active, title, subtitle, onEnd }) {
 /*  Village now / live activity                                       */
 /* ------------------------------------------------------------------ */
 
-export function VillageNow({
-  progress,
-  status,
-  onAction,
-  pending,
-  onCelebrate,
-}) {
+export function VillageNow({ progress, status, onAction, pending, onCelebrate }) {
   const festival = progress.rngmas.festival;
   const now = status.now;
   const events = [...WINTER_GATHERINGS, ...WINTER_ROTATIONS];
@@ -409,60 +395,48 @@ export function VillageNow({
   const upcoming = schedule.upcoming[0];
   if (!current && !upcoming) return null;
 
-  const currentState = current
-    ? villageEventState(festival, current, now)
-    : null;
+  const currentState = current ? villageEventState(festival, current, now) : null;
   const ready = Boolean(
     currentState &&
-    currentState.open &&
-    currentState.count >= current.goal &&
-    !currentState.claimed,
+      currentState.open &&
+      currentState.count >= current.goal &&
+      !currentState.claimed,
   );
   const claimableNow = ready && !pending;
 
   const upcomingLabel = upcoming
-    ? `Próxima: ${upcoming.name} · ${rngmasDateLabel(upcoming.start)} UTC`
+    ? `Next: ${upcoming.name} · ${rngmasDateLabel(upcoming.start)} UTC`
     : "";
 
   return (
-    <section className="village-now winter-event" aria-label="El pueblo ahora">
+    <section className="village-now winter-event" aria-label="Village now">
       <div className="rngmas-section-heading">
         <div>
           <Snowflake size={15} aria-hidden="true" />
-          <h3>El pueblo ahora</h3>
+          <h3>Village now</h3>
           <p>
-            Una actividad del pueblo está abierta cada día. La actividad actual
-            cuenta con tu próxima tirada online principal; las tiradas de
-            habilidades extra y las tiradas fuera de línea no cuentan.
+            One village activity is open each day. The current activity counts
+            toward your next primary online roll; extra skill rolls and
+            offline rolls do not count.
           </p>
         </div>
         <span className="rngmas-section-stat" aria-hidden="true">
           {current
-            ? `Hasta ${rngmasDateLabel(current.end)} UTC`
-            : "Sin actividad abierta"}
+            ? `Until ${rngmasDateLabel(current.end)} UTC`
+            : "No activity open"}
         </span>
       </div>
 
       {current && (
         <article className="village-card">
           <div className="village-motif">
-            <WinterMotif
-              motif={current.motif ?? "parcel"}
-              size={48}
-              aria-hidden="true"
-            />
+            <WinterMotif motif={current.motif ?? "parcel"} size={48} aria-hidden="true" />
           </div>
           <div className="village-body">
             <div className="village-top">
               <strong>{current.name}</strong>
               <span className="village-state">
-                {currentState.claimed
-                  ? "Reclamado"
-                  : ready
-                    ? "Listo para reclamar"
-                    : currentState.open
-                      ? "Abierto"
-                      : "Cerrado"}
+                {currentState.claimed ? "Claimed" : ready ? "Ready to claim" : currentState.open ? "Open" : "Closed"}
               </span>
             </div>
             <p className="village-blurb">{current.description}</p>
@@ -473,12 +447,12 @@ export function VillageNow({
               className="village-progress"
               max={current.goal}
               value={currentState.count}
-              aria-label={`${current.name} progreso`}
+              aria-label={`${current.name} progress`}
             />
             <div className="village-actions">
               <WinterCountdown
                 until={current.end}
-                label="Cierra en"
+                label="Closes in"
                 className="village-countdown"
               />
               {claimableNow && (
@@ -491,17 +465,17 @@ export function VillageNow({
                         type: "winter-special-claim",
                         id: current.id,
                       },
-                      `${current.name} reclamado.`,
+                      `${current.name} claimed.`,
                     );
                     onCelebrate?.();
                   }}
                 >
-                  Reclamar {current.name.split(" ")[0]}
+                  Claim {current.name.split(" ")[0]}
                 </button>
               )}
               {!claimableNow && currentState.open && (
                 <button className="secondary-button" disabled>
-                  Completa la actividad para reclamar
+                  Complete the activity to claim
                 </button>
               )}
             </div>
@@ -523,7 +497,7 @@ export function VillageNow({
 /*  Advent trail: 25 doors, one unlocks per day                       */
 /* ------------------------------------------------------------------ */
 
-function dayUnlocked(day, now) {
+function doorUnlocked(day, now) {
   const open = RNGMAS_START + (day - 1) * RNGMAS_DAY_MS;
   return now >= open;
 }
@@ -535,6 +509,7 @@ export function AdventTrail({ record, status, onClaim, pending }) {
     () => new Set(adventClaimableDays(record, now)),
     [record, now],
   );
+  const finale = adventFinaleAt(now);
   const opened = claimed.size;
   const finaleClaimed = record?.finale === true;
   const unlockedDays = Math.min(
@@ -545,24 +520,21 @@ export function AdventTrail({ record, status, onClaim, pending }) {
   const [toast, setToast] = useState(null);
 
   return (
-    <section
-      className="rngmas-advent-trail"
-      aria-label="Calendario de adviento"
-    >
+    <section className="rngmas-advent-trail" aria-label="Advent calendar">
       <div className="rngmas-section-heading">
         <div>
           <h3>
             <CalendarDays size={16} aria-hidden="true" />
-            Calendario de adviento
+            Advent calendar
           </h3>
           <p>
-            Una puerta se desbloquea cada día desde el 1 de diciembre. Réclamala
-            antes de la medianoche UTC o se pierde para siempre.
+            One door unlocks each day from December 1. Claim it before
+            midnight UTC or lose it forever.
           </p>
         </div>
         <span className="rngmas-section-stat">
-          {opened} / {ADVENT_DAYS} abiertas
-          {finaleClaimed ? " · estrella reclamada" : ""}
+          {opened} / {ADVENT_DAYS} opened
+          {finaleClaimed ? " · star claimed" : ""}
         </span>
       </div>
 
@@ -570,15 +542,15 @@ export function AdventTrail({ record, status, onClaim, pending }) {
         <div className="rngmas-trail-summary">
           <span className="rngmas-trail-stat">
             <strong>{unlockedDays}</strong>
-            <small>puertas desbloqueadas</small>
+            <small>doors unlocked</small>
           </span>
           <span className="rngmas-trail-stat">
             <strong>{opened}</strong>
-            <small>puertas abiertas</small>
+            <small>doors opened</small>
           </span>
           <span className="rngmas-trail-stat">
             <strong>{Math.max(0, unlockedDays - opened)}</strong>
-            <small>esperando ser abiertas</small>
+            <small>waiting to open</small>
           </span>
         </div>
       )}
@@ -588,13 +560,10 @@ export function AdventTrail({ record, status, onClaim, pending }) {
           until={
             status.upcoming
               ? status.start
-              : Math.floor(now / RNGMAS_DAY_MS) * RNGMAS_DAY_MS + RNGMAS_DAY_MS
+              : Math.floor(now / RNGMAS_DAY_MS) * RNGMAS_DAY_MS +
+                RNGMAS_DAY_MS
           }
-          label={
-            status.upcoming
-              ? "La primera puerta se abre en"
-              : "Reseteo UTC diario en"
-          }
+          label={status.upcoming ? "First door opens in" : "UTC daily reset in"}
           className="advent-trail-countdown"
         />
       )}
@@ -619,27 +588,29 @@ export function AdventTrail({ record, status, onClaim, pending }) {
               disabled={!isUnlocked || !canClaim || pending}
               onClick={() => {
                 if (canClaim && !isClaimed) {
-                  const openedAlready = claimed.size;
-                  void onClaim(door.day).then((success) => {
-                    if (success) {
-                      setToast({
-                        title: `Puerta ${door.day} abierta`,
-                        subtitle: doorRewardLabel(door),
-                      });
-                    }
-                  });
+                  const result = onClaim(door.day);
+                  if (result && typeof result.then === "function") {
+                    void result.then((success) => {
+                      if (success) {
+                        setToast({
+                          title: `Door ${door.day} opened`,
+                          subtitle: doorRewardLabel(door),
+                        });
+                      }
+                    });
+                  }
                 }
               }}
               aria-label={
-                "Puerta de adviento " +
+                "Advent door " +
                 door.day +
                 (isClaimed
-                  ? ", abierta"
+                  ? ", opened"
                   : canClaim
-                    ? ", abierta ahora"
+                    ? ", open now"
                     : isMissed
-                      ? ", perdida"
-                      : ", bloqueada hasta " + rngmasDateLabel(state.open))
+                      ? ", missed"
+                      : ", locked until " + rngmasDateLabel(state.open))
               }
             >
               <div className="advent-door-seal">
@@ -673,24 +644,27 @@ export function AdventTrail({ record, status, onClaim, pending }) {
         }`}
         disabled={!finale.openNow || finaleClaimed || pending}
         onClick={() => {
-          void onClaim(ADVENT_FINALE.day).then((success) => {
-            if (success) {
-              setToast({
-                title: "Estrella de RNGmas",
-                subtitle: "Aura limitada reclamada.",
-              });
-            }
-          });
+          const result = onClaim(ADVENT_FINALE.day);
+          if (result && typeof result.then === "function") {
+            void result.then((success) => {
+              if (success) {
+                setToast({
+                  title: "RNGmas Star",
+                  subtitle: "Limited aura claimed.",
+                });
+              }
+            });
+          }
         }}
         aria-label={
-          "Estrella del día de Navidad" +
+          "Christmas Day star" +
           (finaleClaimed
-            ? ", reclamada"
+            ? ", claimed"
             : finale.openNow
-              ? ", abierta ahora"
+              ? ", open now"
               : finale.missed
-                ? ", perdida"
-                : ", abre el 25 de diciembre")
+                ? ", missed"
+                : ", opens December 25")
         }
         data-testid="advent-star"
       >
@@ -698,15 +672,15 @@ export function AdventTrail({ record, status, onClaim, pending }) {
           <Star size={26} />
         </span>
         <span className="advent-star-copy">
-          <strong>Día de Navidad · Estrella de RNGmas</strong>
+          <strong>Christmas Day · RNGmas Star</strong>
           <small>
             {finaleClaimed
-              ? "La estrella es tuya. Para siempre."
+              ? "The star is yours. Forever."
               : finale.openNow
-                ? "Abre la estrella y reclama la aura limitada."
+                ? "Open the star and claim the limited aura."
                 : finale.missed
-                  ? "Perdida · esta puerta se cerró a medianoche UTC."
-                  : "Se abre el 25 de diciembre · " +
+                  ? "Missed · this door closed at midnight UTC."
+                  : "Opens December 25 · " +
                     waitText(Math.max(0, finale.open - now))}
           </small>
         </span>
@@ -740,7 +714,7 @@ export function AdventTrail({ record, status, onClaim, pending }) {
 const VILLAGE_NODES = [
   {
     id: "trail",
-    label: "Calendario de adviento",
+    label: "Advent square",
     icon: <CalendarDays size={22} aria-hidden="true" />,
     art: <Gift size={26} aria-hidden="true" />,
     unlockDay: 1,
@@ -756,7 +730,7 @@ const VILLAGE_NODES = [
   },
   {
     id: "chapter-2",
-    label: "Mercado navideño",
+    label: "Christmas market",
     icon: <ShoppingBag size={22} aria-hidden="true" />,
     art: <WinterMotif motif="parcel" size={26} aria-hidden="true" />,
     unlockDay: 8,
@@ -764,7 +738,7 @@ const VILLAGE_NODES = [
   },
   {
     id: "chapter-3",
-    label: "Intercambio de Snowcoins",
+    label: "Snowcoin exchange",
     icon: <Coins size={22} aria-hidden="true" />,
     art: <WinterMotif motif="bell" size={26} aria-hidden="true" />,
     unlockDay: 15,
@@ -772,7 +746,7 @@ const VILLAGE_NODES = [
   },
   {
     id: "chapter-4",
-    label: "Taller de regalos",
+    label: "Gift workshop",
     icon: <Gift size={22} aria-hidden="true" />,
     art: <WinterMotif motif="lantern" size={26} aria-hidden="true" />,
     unlockDay: 22,
@@ -780,7 +754,7 @@ const VILLAGE_NODES = [
   },
   {
     id: "chapter-5",
-    label: "Cuenta de Año Nuevo",
+    label: "Midnight countdown",
     icon: <Clock3 size={22} aria-hidden="true" />,
     art: <WinterMotif motif="star" size={26} aria-hidden="true" />,
     unlockDay: 29,
@@ -797,7 +771,7 @@ export function VillageMap({ progress, status, onNavigate }) {
   );
 
   return (
-    <section className="rngmas-village-map" aria-label="Mapa del pueblo">
+    <section className="rngmas-village-map" aria-label="Village map">
       {VILLAGE_NODES.map((node) => {
         const isUnlocked = unlockedDays >= node.unlockDay;
         let state = "";
@@ -815,9 +789,9 @@ export function VillageMap({ progress, status, onNavigate }) {
             collected = defeated;
             const count = winterChapterCount(record, week);
             state = defeated
-              ? "Reclamado"
+              ? "Claimed"
               : count >= week.goal
-                ? "Listo para reclamar"
+                ? "Ready to claim"
                 : `${formatEP(count)} / ${formatEP(week.goal)}`;
           }
         }
@@ -900,10 +874,10 @@ function WinterGolem({ record, goal }) {
       </svg>
       <span>
         {record.damage >= goal
-          ? "Golem derrotado · reclama tu recompensa"
+          ? "Golem defeated · collect your reward"
           : record.armed
-            ? "Golpe preparado · tu próximo número cae aquí"
-            : `${formatEP(Math.max(0, goal - record.damage))} de daño restante`}
+            ? "Strike prepared · your next number lands here"
+            : `${formatEP(Math.max(0, goal - record.damage))} damage remaining`}
       </span>
     </div>
   );
@@ -922,7 +896,7 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
   const ready = count >= week.goal;
   const aura = RNGMAS_COSMETICS_BY_ID.get(week.reward);
   return (
-    <section aria-label="Actividad semanal de invierno">
+    <section aria-label="Weekly winter activity">
       <ul className="winter-missions">
         <li
           className="winter-mission"
@@ -931,18 +905,18 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
           }
           style={{ "--treat-a": aura.swatch[0], "--treat-b": aura.swatch[1] }}
         >
-          <WinterCountdown until={week.end} label="El capítulo cierra en" />
+          <WinterCountdown until={week.end} label="Chapter closes in" />
           <div className="winter-mission-top">
             <span>
-              Capítulo {week.index} · {rngmasDateLabel(week.start)} –{" "}
+              Chapter {week.index} · {rngmasDateLabel(week.start)} –{" "}
               {rngmasDateLabel(week.end)} UTC
             </span>
             <span>
               {record.defeated
-                ? "Reclamado"
+                ? "Claimed"
                 : ready
-                  ? "Listo para reclamar"
-                  : "En progreso"}
+                  ? "Ready to claim"
+                  : "In progress"}
             </span>
           </div>
           {isGolem && <WinterGolem record={record} goal={week.goal} />}
@@ -960,40 +934,38 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
             <span>
               {formatEP(count)} / {formatEP(week.goal)}{" "}
               {isGolem
-                ? "daño"
+                ? "damage"
                 : week.metric === "purchases"
-                  ? "puestos"
+                  ? "stalls"
                   : week.metric === "exchanged"
-                    ? "Snowcoins intercambiados"
-                    : "tiradas"}
+                    ? "Snowcoins exchanged"
+                    : "rolls"}
             </span>
             <progress
               max={week.goal}
               value={count}
-              aria-label={`${week.name} progreso`}
+              aria-label={`${week.name} progress`}
             />
           </div>
           {isGolem && !ready && !record.defeated && (
             <>
               <p className="rngmas-note">
-                Un golpe preparado usa tu próxima tirada normal: de 0 a
-                1,000,000 de daño, con un promedio de 500,000. Sin
-                multiplicadores ni golpes críticos. Unos 50 golpes (5,000,000
-                EP) de media. Las habilidades y las tiradas fuera de línea no
-                añaden daño.
+                One prepared strike uses your next normal roll: 0 to 1,000,000
+                damage, averaging 500,000. No multipliers or critical hits.
+                About 50 strikes (5,000,000 EP) on average. Skills and offline
+                rolls do not add damage.
               </p>
               {record.lastNumber != null && (
                 <p role="status">
-                  Último golpe: <strong>{formatEP(record.lastNumber)}</strong>{" "}
-                  de daño · {record.strikes} golpes
+                  Last strike: <strong>{formatEP(record.lastNumber)}</strong>{" "}
+                  damage · {record.strikes} strikes
                 </p>
               )}
               {record.armed ? (
                 <p role="status">
-                  Golpe preparado.{" "}
-                  <a href={import.meta.env.BASE_URL}>Ve a Tirar</a> para
-                  aterrizarlo. Guardado entre recargas; aterrándolo antes de que
-                  termine este capítulo.
+                  Strike prepared.{" "}
+                  <a href={import.meta.env.BASE_URL}>Go to Roll</a> to land it.
+                  Saved across reloads; land it before this chapter ends.
                 </p>
               ) : (
                 <button
@@ -1005,7 +977,7 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
                   }
                   onClick={onSmash}
                 >
-                  Preparar golpe · {formatEP(GOLEM_SMASH_COST)} EP
+                  Prepare strike · {formatEP(GOLEM_SMASH_COST)} EP
                 </button>
               )}
             </>
@@ -1017,7 +989,7 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
               {week.ep ? ` + ${formatEP(week.ep)} EP` : ""}
             </strong>{" "}
             · {week.coins} Snowcoins + {week.charges}{" "}
-            {passBoostById(week.boost).name} cargas
+            {passBoostById(week.boost).name} charges
           </p>
           <button
             className={ready ? "primary-button" : "secondary-button"}
@@ -1025,23 +997,33 @@ export function GolemSmash({ progress, status, onSmash, onClaim, pending }) {
             onClick={onClaim}
           >
             {record.defeated
-              ? "En tu colección"
+              ? "In your collection"
               : ready
-                ? `Reclamar ${aura.name}`
-                : "Completa la actividad para reclamar"}
+                ? `Claim ${aura.name}`
+                : "Complete activity to claim"}
           </button>
         </li>
         <li className="winter-mission">
-          <h3>Reglas de esta semana</h3>
-          <p>{weekRulesText}</p>
+          <h3>This week's rules</h3>
+          <p>{weekRulesTextFor(week)}</p>
           <p>
-            El calendario es independiente: cada puerta debe reclamarse en su
-            propio día UTC.
+            The calendar is separate: each door must be claimed on its own UTC
+            day.
           </p>
         </li>
       </ul>
     </section>
   );
+}
+
+function weekRulesTextFor(week) {
+  if (week.metric === "purchases") {
+    return "Buy from three distinct stalls below, then claim this chapter's aura before December 15 UTC. Each stall can be bought once.";
+  }
+  if (week.metric === "exchanged") {
+    return "Exchange 100 Snowcoins below, then claim this chapter's aura before December 22 UTC. Coins earned from rolls do not count toward the exchange goal.";
+  }
+  return "Progress comes from your primary online roll only. Extra skill results and offline rolls do not count. Auto-Roll counts. Claim before this chapter ends; there is no catch-up. Collected auras survive resets.";
 }
 
 /* ------------------------------------------------------------------ */
@@ -1064,7 +1046,7 @@ export function WinterEconomy({
   return (
     <section
       className="advent-calendar"
-      aria-label="Snowcoins y puestos invernales"
+      aria-label="Snowcoins and winter stalls"
     >
       {zone === "all" && (
         <div className="rngmas-section-heading">
@@ -1073,10 +1055,9 @@ export function WinterEconomy({
               Snowcoins · {(record.snowcoins ?? 0).toLocaleString("en-US")}
             </h3>
             <p>
-              Una Snowcoin por tirada online principal, incluida Auto-Tirada.
-              Ninguna moneda de resultados extra de habilidades o tiradas fuera
-              de línea. Gasta antes del 2 de enero UTC; las monedas no tienen
-              cambio por EP.
+              One Snowcoin per primary online roll, including Auto-Roll. No
+              coins from extra skill results or offline rolls. Spend before
+              January 2 UTC; coins have no EP cash-out.
             </p>
           </div>
         </div>
@@ -1084,19 +1065,19 @@ export function WinterEconomy({
       <div className="winter-market-layout">
         {zone !== "exchange" && (
           <div className="winter-market">
-            <h3>Mercado navideño</h3>
+            <h3>Christmas market</h3>
             <WinterCountdown
               until={index < 2 ? RNGMAS_WEEKS[1].start : status.end}
-              label={index < 2 ? "El mercado abre en" : "El mercado cierra en"}
+              label={index < 2 ? "Market opens in" : "Market closes in"}
             />
             <p>
               {index < 2
-                ? "Abre el 8 de diciembre UTC."
-                : "Abierto hasta el 2 de enero UTC. Cada oferta se puede comprar una vez. Las cargas se quedan en tu inventario después del evento."}
+                ? "Opens December 8 UTC."
+                : "Open until January 2 UTC. Each offer can be bought once. Charges stay in your inventory after the event."}
             </p>
             <div
               className="winter-stamps"
-              aria-label={`${record.marketPurchases?.length ?? 0} de ${ACTIVE_WINTER_MARKET.length} puestos visitados`}
+              aria-label={`${record.marketPurchases?.length ?? 0} of ${ACTIVE_WINTER_MARKET.length} stalls visited`}
             >
               {ACTIVE_WINTER_MARKET.map((item, index) => (
                 <span
@@ -1108,8 +1089,8 @@ export function WinterEconomy({
                 </span>
               ))}
               <p>
-                Visita tres puestos durante el Capítulo 2 para recolectar
-                Emberlight. Cada oferta es tuya una vez.
+                Visit three stalls during Chapter 2 to collect Emberlight. Each
+                offer is yours once.
               </p>
             </div>
             <div className="winter-stalls">
@@ -1125,14 +1106,14 @@ export function WinterEconomy({
                   >
                     <span className="winter-stall-tag">
                       {bought
-                        ? "Recolectado"
+                        ? "Claimed"
                         : item.cosmetic
-                          ? "Piel de compañero"
+                          ? "Companion skin"
                           : item.aura
-                            ? "Aura exclusiva"
+                            ? "Exclusive aura"
                             : item.charges
-                              ? "Paquete invernal"
-                              : "Carga única"}
+                              ? "Winter bundle"
+                              : "Single charge"}
                     </span>
                     {item.cosmetic ? (
                       <PetIcon pet="axolotl" skin="polar" size={72} />
@@ -1149,13 +1130,13 @@ export function WinterEconomy({
                     <h4>{item.name}</h4>
                     <p>
                       {item.aura || item.cosmetic
-                        ? "Exclusivo de este mercado invernal. Para siempre, incluso después de los resets."
+                        ? "Exclusive to this winter market. Kept forever, including after resets."
                         : boost.blurb}
                     </p>
                     <p>
                       {item.aura || item.cosmetic
-                        ? "Cosmético permanente · sin efecto en las probabilidades"
-                        : `${item.charges ?? 1} cargas · se conservan después del evento`}{" "}
+                        ? "Permanent cosmetic · no effect on odds"
+                        : `${item.charges ?? 1} charges · kept after the event`}{" "}
                     </p>
                     <button
                       className="secondary-button"
@@ -1168,7 +1149,7 @@ export function WinterEconomy({
                       onClick={() =>
                         onAction(
                           { type: "winter-market-buy", id: item.id },
-                          `${item.name} recolectado.`,
+                          `${item.name} claimed.`,
                         )
                       }
                     >
@@ -1177,7 +1158,7 @@ export function WinterEconomy({
                         ? ""
                         : ` ×${item.charges ?? 1}`}{" "}
                       · {item.price} Snowcoins
-                      {bought ? " · Comprado" : ""}
+                      {bought ? " · Bought" : ""}
                     </button>
                   </article>
                 );
@@ -1190,14 +1171,14 @@ export function WinterEconomy({
             <h3>EP → Snowcoins</h3>
             <p>
               {index < 3
-                ? "Se abre el 15 de diciembre UTC."
-                : "Abierto hasta el 2 de enero UTC."}{" "}
-              1 Snowcoin cuesta {formatEP(SNOWCOIN_EXCHANGE_EP)} EP. Conversión
-              en una dirección, sin reembolsos. Máximo {SNOWCOIN_EXCHANGE_CAP}
-              intercambiadas durante el evento.
+                ? "Opens December 15 UTC."
+                : "Open until January 2 UTC."}{" "}
+              1 Snowcoin costs {formatEP(SNOWCOIN_EXCHANGE_EP)} EP. One-way
+              conversion, no refunds. Maximum {SNOWCOIN_EXCHANGE_CAP}
+              converted during the event.
             </p>
             <label>
-              Snowcoins a intercambiar
+              Snowcoins to exchange
               <input
                 type="number"
                 min="1"
@@ -1206,12 +1187,14 @@ export function WinterEconomy({
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 disabled={
-                  pending || index < 3 || exchanged >= SNOWCOIN_EXCHANGE_CAP
+                  pending ||
+                  index < 3 ||
+                  exchanged >= SNOWCOIN_EXCHANGE_CAP
                 }
               />
             </label>
             <p>
-              {exchanged} / {SNOWCOIN_EXCHANGE_CAP} intercambiadas · costo{" "}
+              {exchanged} / {SNOWCOIN_EXCHANGE_CAP} converted · cost{" "}
               {formatEP(
                 Number.isSafeInteger(count) &&
                   count > 0 &&
@@ -1234,11 +1217,11 @@ export function WinterEconomy({
               onClick={() =>
                 onAction(
                   { type: "winter-exchange", amount: count },
-                  "EP intercambiado por Snowcoins.",
+                  "EP exchanged for Snowcoins.",
                 )
               }
             >
-              Intercambiar EP por Snowcoins
+              Exchange EP for Snowcoins
             </button>
           </div>
         )}
@@ -1271,22 +1254,17 @@ function WinterChapter({
   const availableService =
     unlocked && (week.metric === "purchases" || week.metric === "exchanged");
   const label = collected
-    ? "Reclamado"
+    ? "Claimed"
     : current
       ? count >= week.goal
-        ? "Recompensa lista"
-        : "Activo ahora"
+        ? "Reward ready"
+        : "Live now"
       : past
         ? availableService
-          ? "Los puestos siguen abiertos"
-          : "Capítulo terminado"
-        : "Siguiente";
-  const weekRulesText =
-    week.metric === "purchases"
-      ? "Compra en tres puestos distintos más abajo, luego reclama el aura de este capítulo antes del 15 de diciembre UTC. Cada puesto se puede comprar una vez."
-      : week.metric === "exchanged"
-        ? "Intercambia 100 Snowcoins más abajo, luego reclama el aura de este capítulo antes del 22 de diciembre UTC. Las monedas ganadas con tiradas no cuentan para la meta de intercambio."
-        : "El progreso viene de tu tirada online principal únicamente. Los resultados extra de habilidades y las tiradas fuera de línea no cuentan. Auto-Tirada cuenta. Reclama antes de que termine este capítulo; no hay recuperación. Las auras recolectadas sobreviven a los resets.";
+          ? "Stalls still open"
+          : "Chapter ended"
+        : "Up next";
+  const weekRulesText = weekRulesTextFor(week);
   return (
     <details
       className="winter-chapter"
@@ -1306,7 +1284,7 @@ function WinterChapter({
         </span>
         <span className="winter-chapter-heading">
           <small>
-            CAPÍTULO {week.index} · {rngmasDateLabel(week.start)} –{" "}
+            CHAPTER {week.index} · {rngmasDateLabel(week.start)} –{" "}
             {rngmasDateLabel(week.end)} UTC
           </small>
           <strong>{week.name}</strong>
@@ -1332,7 +1310,7 @@ function WinterChapter({
             onClaim={() =>
               onAction(
                 { type: "claim-winter-week" },
-                `${aura.name}, ${week.coins} Snowcoins y cargas de mejoras recolectadas.`,
+                `${aura.name}, ${week.coins} Snowcoins and boost charges claimed.`,
               )
             }
           />
@@ -1342,23 +1320,20 @@ function WinterChapter({
             <div>
               <h3>{week.name}</h3>
               {!past && (
-                <WinterCountdown
-                  until={week.start}
-                  label="El capítulo abre en"
-                />
+                <WinterCountdown until={week.start} label="Chapter opens in" />
               )}
               <p>{week.blurb}</p>
               <p>
                 <strong>{aura.name}</strong> · {week.coins} Snowcoins ·{" "}
-                {week.charges} {passBoostById(week.boost).name} cargas
+                {week.charges} {passBoostById(week.boost).name} charges
                 {week.ep ? ` · ${formatEP(week.ep)} EP` : ""}
               </p>
               <p>
                 {collected
-                  ? "Tu aura se conserva para siempre. Este capítulo no se puede reclamar dos veces."
+                  ? "Your aura is kept forever. This chapter cannot be claimed twice."
                   : past
-                    ? "La reclamación del aura de este capítulo ha terminado. Las recompensas y el progreso existentes se conservan."
-                    : `Se abre ${rngmasDateLabel(week.start)} UTC. Explora las recompensas ahora; juega cuando el capítulo se abra.`}
+                    ? "This chapter's aura claim has ended. Existing rewards and progress are kept."
+                    : `Opens ${rngmasDateLabel(week.start)} UTC. Explore the rewards now; play when the chapter opens.`}
               </p>
             </div>
           </div>
@@ -1397,29 +1372,26 @@ export function WinterChapters({
     >
       <div className="rngmas-section-heading">
         <div>
-          <p className="eyebrow">LA RUTA INVERNAL</p>
-          <h3 id="winter-trail-title">Una parada cada semana.</h3>
+          <p className="eyebrow">THE WINTER TRAIL</p>
+          <h3 id="winter-trail-title">One stop each week.</h3>
           <p>
-            Abre una zona para ver su actividad y recompensas. Las reclamaciones
-            semanales de auras expiran; los puestos desbloqueados siguen
-            abiertos hasta el 2 de enero UTC.
+            Open a zone to see its activity and rewards. Weekly aura claims
+            expire; unlocked stalls stay open until January 2 UTC.
           </p>
         </div>
       </div>
-      <div className="winter-passport" aria-label="Colección de capítulos">
+      <div className="winter-passport" aria-label="Chapter collection">
         <Gift size={20} aria-hidden="true" />
         <div>
           <strong>
-            {
-              RNGMAS_WEEKS.filter(
-                (week) => progress.rngmas.golems[week.id].defeated,
-              ).length
-            }{" "}
-            / 5 auras de capítulo recolectadas
+            {RNGMAS_WEEKS.filter(
+              (week) => progress.rngmas.golems[week.id].defeated,
+            ).length}{" "}
+            / 5 chapter auras collected
           </strong>
           <p>
-            Gana Snowcoins de tiradas online principales y recompensas de
-            capítulos. Gástalas en el mercado; sin dinero real.
+            Earn Snowcoins from primary online rolls and chapter rewards. Spend
+            them at the market; no real money.
           </p>
         </div>
       </div>
@@ -1464,7 +1436,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         kind: "error",
         text:
           error?.message ||
-          "La acción no se pudo completar. Tu progreso guardado no ha cambiado.",
+          "The action could not be completed. Your saved progress has not changed.",
       });
       return false;
     } finally {
@@ -1477,15 +1449,12 @@ export default function RngmasShelf({ progress, onAction, notify }) {
     run(
       { type: "claim-advent", day },
       day === ADVENT_FINALE.day
-        ? "La Estrella de RNGmas es tuya."
-        : `Puerta de adviento ${day} abierta.`,
+        ? "The RNGmas Star is yours."
+        : `Advent door ${day} opened.`,
     );
 
   const prepareStrike = (weekId) =>
-    run(
-      { type: "golem-smash", golemId: weekId },
-      "Golpe preparado para Golem Smash.",
-    );
+    run({ type: "golem-smash", golemId: weekId }, "Strike prepared for Golem Smash.");
 
   const now = status.now;
   const unlockedDays = Math.min(
@@ -1504,12 +1473,12 @@ export default function RngmasShelf({ progress, onAction, notify }) {
 
       <RngmasSnow />
 
-      <nav className="winter-wayfinding" aria-label="Zonas de RNGmas">
+      <nav className="winter-wayfinding" aria-label="RNGmas zones">
         {[
-          ["trail", "Calendario de adviento", CalendarDays],
-          ["village", "Mapa del pueblo", Gift],
-          ["festival", "Recompensas", ShoppingBag],
-          ["chapters", "Capítulos semanales", Clock3],
+          ["trail", "Advent trail", CalendarDays],
+          ["village", "Village map", Gift],
+          ["festival", "Rewards", ShoppingBag],
+          ["chapters", "Weekly chapters", Clock3],
         ].map(([id, label, Icon]) => (
           <button
             key={id}
@@ -1523,8 +1492,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
           </button>
         ))}
         <span>
-          <Coins size={16} /> {formatEP(progress.rngmas.snowcoins ?? 0)}{" "}
-          Snowcoins
+          <Coins size={16} /> {formatEP(progress.rngmas.snowcoins ?? 0)} Snowcoins
         </span>
       </nav>
 
@@ -1576,13 +1544,12 @@ export default function RngmasShelf({ progress, onAction, notify }) {
       </div>
       <p className="rngmas-shelf-fine">
         <a href={`${import.meta.env.BASE_URL}tasks?event=rngmas`}>
-          Abrir misiones de RNGmas en Tareas →
+          Open RNGmas missions in Tasks →
         </a>
       </p>
       <p className="rngmas-shelf-fine">
-        El calendario y las actividades semanales otorgan EP y auras
-        permanentes. Nada de esto cambia las probabilidades del sorteo, las
-        tablas de puntuación, los valores de insignias ni los enfriamientos.
+        The calendar and weekly activities award EP and permanent auras. Nothing
+        here changes roll odds, scoring tables, badge values or cooldowns.
       </p>
     </section>
   );
