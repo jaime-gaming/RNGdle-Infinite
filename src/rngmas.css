@@ -2446,6 +2446,7 @@
   margin-bottom: 14px;
 }
 
+/* Advent doors: clean states, smooth hover, gentle open animation. */
 .advent-door-card {
   display: flex;
   flex-direction: column;
@@ -2458,9 +2459,10 @@
   background: #071a12;
   cursor: pointer;
   transition:
-    border-color 0.18s ease,
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .advent-door-card:not(.is-unlocked) {
@@ -2482,6 +2484,7 @@
 
 .advent-door-card.is-open {
   border-color: #fbbf24;
+  background: #0c2116;
   box-shadow: 0 0 0 1px #fbbf2440;
 }
 
@@ -2528,6 +2531,10 @@
   border-radius: 50%;
   border: 2px solid #374151;
   background: #071a12;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .advent-door-card.is-unlocked .advent-door-seal {
@@ -2538,53 +2545,36 @@
 .advent-door-card.is-claimed .advent-door-seal {
   border-color: #4ade80;
   background: #062211;
+  box-shadow: 0 0 0 6px #4ade801a;
 }
 
 .advent-door-card.is-missed .advent-door-seal {
   border-color: #7f1d1d;
 }
 
-.advent-door-open-flap {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid #fbbf24;
-  animation: door-open 0.5s ease-out forwards;
-  opacity: 0;
-  transform-origin: center;
+.advent-door-card.is-open .advent-door-seal {
+  animation: door-open 0.55s ease-out forwards;
 }
 
-.advent-door-card.is-open .advent-door-open-flap {
-  opacity: 1;
-  animation: door-open 0.5s ease-out forwards;
-}
-
+/* Gentle open pulse: seal scales up and glows briefly when claimed. */
 @keyframes door-open {
   0% {
-    transform: scale(1) rotateX(0deg);
-    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 #fbbf2466;
   }
-  60% {
-    transform: scale(1.15) rotateX(60deg);
-    opacity: 0.4;
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 10px #fbbf2433;
   }
   100% {
-    transform: scale(1) rotateX(0deg);
-    opacity: 0;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 #fbbf2400;
   }
-}
-
-.advent-door-glow {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fbbf2440, transparent 70%);
-  opacity: 0;
-  animation: door-glow 1.2s ease-out forwards;
 }
 
 .advent-door-card.is-open .advent-door-glow {
   opacity: 1;
+  animation: door-glow 1s ease-out forwards;
 }
 
 @keyframes door-glow {

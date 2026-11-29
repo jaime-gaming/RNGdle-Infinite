@@ -833,15 +833,27 @@ footer button:hover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 26px;
+  height: 26px;
   color: #5865f2;
   text-decoration: none;
   padding: 0;
   background: none;
   border: none;
+  border-radius: 6px;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.header-discord svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 .header-discord:hover {
-  color: #4752c4;
+  background: color-mix(in srgb, #5865f2 12%, transparent);
+  transform: translateY(-1px);
 }
 .footer-discord {
   display: inline-flex;
