@@ -1,5 +1,16 @@
 export const CHANGELOG = [
   {
+    version: "v0.6.1fix1",
+    date: "2026-11-28",
+    title: "cloud accounts fixed · RNGmas hub redesign · Discord",
+    body: [
+      "Cloud saves are working again: write debounce, cooldown pre-check and automatic retry respecting Firestore's 2-second write limit.",
+      "RNGmas redesigned as an ordered hub: today's door and village activity first, then this week's chapter, your progress and all rewards — no more confusing zone switching.",
+      "Discord invite link added to the app header: https://discord.gg/sY5N9GAkqZ",
+      "All player-facing copy is English. Build, render tests, cloud sync simulation and worker smoke all pass.",
+    ],
+  },
+  {
     version: "v0.6.1",
     date: "2026-11-28",
     title: "rngmas: the winter village",

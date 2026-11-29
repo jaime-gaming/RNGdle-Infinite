@@ -2842,3 +2842,170 @@
     height: 38px;
   }
 }
+
+.rngmas-hub-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+.rngmas-hub-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.rngmas-hub-header h2 svg {
+  flex: none;
+}
+.rngmas-hub-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.rngmas-hub-stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rngmas-hub-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.rngmas-hub-stat strong {
+  font: 600 13px/1.2 var(--font-mono);
+  color: var(--text);
+}
+.rngmas-hub-stat span {
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+.rngmas-hub-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rngmas-hub-note .text-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: inherit;
+}
+.rngmas-hub-note .text-link:hover {
+  color: var(--accent-hover);
+}
+
+.rngmas-today-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.rngmas-today-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rngmas-today-card h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.rngmas-today-card p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rngmas-today-countdown {
+  margin-top: 8px;
+}
+
+.rngmas-hub-chapter-card {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rngmas-hub-chapter-card .winter-chapter {
+  margin: 0;
+  border: none;
+}
+
+.rngmas-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 16px 0;
+}
+.rngmas-progress-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rngmas-progress-card h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.rngmas-progress-card p {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.rngmas-progress-bar {
+  height: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.rngmas-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.text-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: inherit;
+}
+.text-link:hover {
+  color: var(--accent-hover);
+}
+
+@media (max-width: 640px) {
+  .rngmas-today-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rngmas-progress-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rngmas-hub-section {
+    padding: 14px;
+    margin: 24px 0;
+  }
+}
