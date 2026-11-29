@@ -333,13 +333,29 @@ function UnlockToast({ active, title, subtitle, onEnd }) {
 /* ------------------------------------------------------------------ */
 
 function WinterGolem({ record, goal }) {
+  const defeated = record.damage >= goal;
   return (
     <div
       className="winter-golem-scene"
       data-armed={record.armed}
-      data-finished={record.damage >= goal}
+      data-finished={defeated}
       aria-hidden="true"
     >
+      {defeated && (
+        <div className="golem-particles" aria-hidden="true">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <span
+              key={i}
+              className="golem-particle"
+              style={{
+                "--delay": `${i * 0.1}s`,
+                "--angle": `${(i * 30) % 360}deg`,
+                "--distance": `${40 + (i % 3) * 20}px`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <svg
         key={`${record.strikes}:${record.lastNumber}`}
         data-hit={record.lastNumber != null}
