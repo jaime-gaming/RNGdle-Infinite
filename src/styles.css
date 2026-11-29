@@ -313,6 +313,22 @@ svg .cut-line {
 .sign-in:hover {
   background: var(--hover);
 }
+.discord-button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 1px 2px #00000003;
+}
+.discord-button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
 .home-main {
   display: flex;
   align-items: center;
@@ -778,6 +794,7 @@ footer {
   min-height: 65px;
   padding: 18px 39px;
   border-top: 1px solid var(--border);
+  background: var(--bg);
   color: var(--muted);
   font-size: 10px;
 }
@@ -808,8 +825,48 @@ footer button,
   text-decoration: none;
 }
 footer button:hover,
-.footer-real-game:hover {
+.footer-real-game:hover,
+.footer-discord:hover {
   color: var(--text);
+}
+.header-discord {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: #5865f2;
+  text-decoration: none;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.header-discord svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.header-discord:hover {
+  background: color-mix(in srgb, #5865f2 12%, transparent);
+  transform: translateY(-1px);
+}
+.footer-discord {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.footer-discord:hover {
+  color: #5865f2;
 }
 .preview-label {
   display: flex;

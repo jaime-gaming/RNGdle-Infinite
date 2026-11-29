@@ -36,7 +36,7 @@ left. `sale-reward` history rows stay parseable and visible.
 RNGmas 2026 and the Battle Pass are the live event exceptions. RNGmas runs from
 1 December 2026 to 2 January 2027 (UTC) in `src/rngmas.js`: the temporary
 Frostfall theme in the Appearance menu (December 1–January 2, after First Light), a 24-door advent calendar on
-`/shop/rngmas`, and five weekly activities. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
+`/shop/rngmas`, and five weekly activities. The shop shelf presents them as an ordered hub: overview, advent tree, weekly path, gift market and village now. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
 Christmas Day-only star pays the RNGmas Star aura. Golem Smash uses the next normal online roll as damage after preparing a paid strike.
 `progress.rngmas` (`{ id, claimed, finale, golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) is part of the save
 contract and survives every reset, like permanent cosmetics.
@@ -467,7 +467,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1`; do not change it
+  flow. The current label is exactly `v0.6.1fix1`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -580,11 +580,11 @@ still event-gated; the preference is configurable outside the event. Never hide
 all seasonal scenery at the phone/tablet breakpoint: scale ornaments and keep
 snow banks and lights behind the content without intercepting input.
 
-`WinterChapters` renders five native details/summary zones. The current chapter
-opens automatically; other chapters can be explored, but only the live chapter
-can award its aura. The market and exchange live inside their zones and remain
-usable after their chapter ends until January 2. Summaries distinguish collected,
-ready, live, upcoming and closed states. The stall passport derives its marks
+`WinterChapters` renders the Weekly Path layout: five expandable chapter zones,
+with the live chapter opening first; other chapters can be explored, but only
+the live chapter awards its aura. The market and exchange live inside their
+zones and remain usable after their chapter ends until January 2. Summaries
+distinguish collected, ready, live, upcoming and closed states. The stall passport derives its marks
 from existing purchase receipts, not a new stamp currency.
 
 Chapter rewards now use `week.coins`, `week.boost` and `week.charges`: Golem
