@@ -3009,3 +3009,470 @@
     margin: 24px 0;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Advent Tree                                                       */
+/* ------------------------------------------------------------------ */
+
+.rngmas-advent-tree {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rngmas-tree-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.rngmas-tree-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rngmas-ornament {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.rngmas-ornament:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.rngmas-ornament:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.rngmas-ornament.is-unlocked {
+  border-color: var(--accent);
+}
+
+.rngmas-ornament.is-open {
+  border-color: #15803d;
+  background: #ecfdf5;
+}
+
+.rngmas-ornament.is-claimed {
+  border-color: #15803d;
+  background: #d1fae5;
+}
+
+.rngmas-ornament.is-missed {
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+
+.rngmas-ornament-number {
+  font: 700 11px/1 var(--font-mono);
+}
+
+.rngmas-tree-trunk {
+  width: 10px;
+  height: 24px;
+  background: #7c3a0e;
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+.rngmas-tree-countdown {
+  margin: 12px 0;
+  font: 500 11px/1.4 var(--font-mono);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Christmas Day star */
+.rngmas-star {
+  margin: 20px auto 0;
+  padding: 14px 16px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rngmas-star:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.rngmas-star:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.rngmas-star.is-open {
+  border-color: #fbbf24;
+  background: #fefce8;
+}
+
+.rngmas-star.is-claimed {
+  border-color: #15803d;
+  background: #d1fae5;
+}
+
+.rngmas-star-art {
+  flex: none;
+}
+
+.rngmas-star-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.rngmas-star-copy strong {
+  display: block;
+  font-size: 14px;
+}
+
+.rngmas-star-copy small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Weekly Path                                                       */
+/* ------------------------------------------------------------------ */
+
+.rngmas-weekly-path {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rngmas-path-line {
+  display: flex;
+  gap: 16px;
+  margin: 16px 0;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.rngmas-path-line::-webkit-scrollbar {
+  display: none;
+}
+
+.rngmas-path-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  width: 200px;
+}
+
+.rngmas-path-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rngmas-path-marker {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 11px/1 var(--font-mono);
+  z-index: 2;
+}
+
+.rngmas-path-marker.is-current {
+  border-color: var(--accent);
+  background: #eff6ff;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2);
+}
+
+.rngmas-path-marker.is-complete {
+  border-color: #15803d;
+  background: #d1fae5;
+  color: #15803d;
+}
+
+.rngmas-path-connector {
+  flex: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  position: relative;
+}
+
+.rngmas-path-connector.is-lit {
+  background: var(--accent);
+}
+
+.rngmas-path-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.rngmas-path-header {
+  display: flex;
+  justify-content: space-between;
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+
+.rngmas-path-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rngmas-path-blurb {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.rngmas-path-progress {
+  display: flex;
+  justify-content: space-between;
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+
+.rngmas-path-bar {
+  width: 100%;
+  height: 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  margin-top: 4px;
+}
+
+.rngmas-path-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rngmas-path-claimed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 10px/1.3 var(--font-mono);
+  color: #15803d;
+}
+
+.rngmas-path-chapters {
+  margin-top: 20px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Gift Market                                                       */
+/* ------------------------------------------------------------------ */
+
+.rngmas-gift-market {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rngmas-market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.rngmas-gift-item {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rngmas-gift-item.is-bought {
+  border-color: #15803d;
+  background: #f0fdf4;
+}
+
+.rngmas-gift-item.is-unaffordable {
+  opacity: 0.6;
+}
+
+.rngmas-gift-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+}
+
+.rngmas-gift-info h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.rngmas-gift-info p {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.rngmas-gift-meta {
+  display: flex;
+  gap: 8px;
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+
+.rngmas-exchange-desk {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.rngmas-exchange-desk h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.rngmas-exchange-desk p {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.rngmas-exchange-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 10px/1.3 var(--font-mono);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Village Now                                                       */
+/* ------------------------------------------------------------------ */
+
+.rngmas-village-now {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rngmas-village-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.rngmas-village-motif {
+  flex: none;
+}
+
+.rngmas-village-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rngmas-village-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.rngmas-village-body h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.rngmas-village-blurb {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.rngmas-village-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rngmas-village-progress-label {
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+}
+
+.rngmas-village-progress-bar {
+  width: 100%;
+  height: 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.rngmas-village-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rngmas-village-countdown {
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rngmas-village-upcoming {
+  margin-top: 12px;
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rngmas-village-claim {
+  width: 100%;
+}

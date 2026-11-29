@@ -794,6 +794,7 @@ footer {
   min-height: 65px;
   padding: 18px 39px;
   border-top: 1px solid var(--border);
+  background: var(--bg);
   color: var(--muted);
   font-size: 10px;
 }
@@ -824,8 +825,36 @@ footer button,
   text-decoration: none;
 }
 footer button:hover,
-.footer-real-game:hover {
+.footer-real-game:hover,
+.footer-discord:hover {
   color: var(--text);
+}
+.header-discord {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.header-discord:hover {
+  color: #5865f2;
+}
+.footer-discord {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.footer-discord:hover {
+  color: #5865f2;
 }
 .preview-label {
   display: flex;
