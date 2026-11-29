@@ -313,6 +313,22 @@ svg .cut-line {
 .sign-in:hover {
   background: var(--hover);
 }
+.discord-button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 1px 2px #00000003;
+}
+.discord-button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
 .home-main {
   display: flex;
   align-items: center;

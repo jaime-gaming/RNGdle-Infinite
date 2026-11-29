@@ -2728,6 +2728,91 @@
   color: #bbf7d0;
 }
 
+.rngmas-hub-section {
+  margin: 32px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.rngmas-hub-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.rngmas-hub-section h2 svg {
+  flex: none;
+}
+.rngmas-hub-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rngmas-hub-note .text-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: inherit;
+}
+.rngmas-hub-note .text-link:hover {
+  color: var(--accent-hover);
+}
+.rngmas-hub-door-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.advent-door-card.hub-door {
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  font-size: 11px;
+}
+.advent-door-card.hub-door .advent-door-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: 2px solid var(--border);
+  background: var(--panel);
+}
+.advent-door-card.hub-door .advent-door-number {
+  font: 700 14px var(--font-mono);
+}
+.advent-door-card.hub-door .advent-door-reward {
+  font: 500 10px/1.2 var(--font-mono);
+  text-align: center;
+  max-width: 60px;
+}
+.rngmas-hub-chapter-card {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rngmas-hub-chapter-card .winter-chapter {
+  margin: 0;
+  border: none;
+}
+.winter-wayfinding {
+  margin-bottom: 24px;
+}
+
 @media (max-width: 640px) {
   .advent-trail-grid {
     grid-template-columns: repeat(4, 1fr);
@@ -2735,5 +2820,25 @@
 
   .rngmas-village-map {
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .rngmas-hub-section {
+    padding: 14px;
+    margin: 24px 0;
+  }
+
+  .rngmas-hub-door-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .advent-door-card.hub-door {
+    min-height: 60px;
+    padding: 6px 2px;
+  }
+
+  .advent-door-card.hub-door .advent-door-seal {
+    width: 38px;
+    height: 38px;
   }
 }

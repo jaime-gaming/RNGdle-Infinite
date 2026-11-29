@@ -1418,7 +1418,6 @@ export function WinterChapters({
 export default function RngmasShelf({ progress, onAction, notify }) {
   const status = useRngmasStatus();
   const [pending, setPending] = useState(false);
-  const [zone, setZone] = useState("trail");
   const [celebrate, setCelebrate] = useState(false);
   const busy = useRef(false);
 
@@ -1461,6 +1460,16 @@ export default function RngmasShelf({ progress, onAction, notify }) {
     ADVENT_DAYS,
     Math.max(0, Math.floor((now - RNGMAS_START) / RNGMAS_DAY_MS) + 1),
   );
+  const opened = progress.rngmas.claimed?.length ?? 0;
+  const defeated = Object.values(progress.rngmas.golems ?? {}).filter(
+    (entry) => entry.defeated,
+  ).length;
+  const currentWeek = status.week;
+
+  function jumpTo(sectionId) {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <section
@@ -1473,58 +1482,260 @@ export default function RngmasShelf({ progress, onAction, notify }) {
 
       <RngmasSnow />
 
-      <nav className="winter-wayfinding" aria-label="RNGmas zones">
-        {[
-          ["trail", "Advent trail", CalendarDays],
-          ["village", "Village map", Gift],
-          ["festival", "Rewards", ShoppingBag],
-          ["chapters", "Weekly chapters", Clock3],
-        ].map(([id, label, Icon]) => (
-          <button
-            key={id}
-            className="secondary-button"
-            aria-pressed={zone === id}
-            aria-controls={`rngmas-zone-${id}`}
-            onClick={() => setZone(id)}
-          >
-            <Icon size={16} />
-            {label}
-          </button>
-        ))}
+      <nav className="winter-wayfinding" aria-label="RNGmas sections">
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => jumpTo("rngmas-section-village")}
+        >
+          <Snowflake size={16} />
+          Village now
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => jumpTo("rngmas-section-advent")}
+        >
+          <CalendarDays size={16} />
+          Advent calendar
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => jumpTo("rngmas-section-chapters")}
+        >
+          <Clock3 size={16} />
+          Weekly chapters
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => jumpTo("rngmas-section-rewards")}
+        >
+          <ShoppingBag size={16} />
+          Rewards
+        </button>
         <span>
           <Coins size={16} /> {formatEP(progress.rngmas.snowcoins ?? 0)} Snowcoins
         </span>
       </nav>
 
-      {zone === "trail" && (
-        <AdventTrail
-          record={progress.rngmas}
+      {/* ------------------------------------------------------------------ */}
+      {/*  Section 1: Village now — the current live activity (start here)    */}
+      {/* ------------------------------------------------------------------ */}
+      <section id="rngmas-section-village" className="rngmas-hub-section">
+        <div className="rngmas-section-heading">
+          <div>
+            <h2>
+              <Snowflake size={18} aria-hidden="true" />
+              Village now
+            </h2>
+            <p>
+              One village activity is open each day. This is where you play
+              right now.
+            </p>
+          </div>
+        </div>
+        <VillageNow
+          progress={progress}
           status={status}
-          onClaim={claim}
+          onAction={run}
           pending={pending}
+          onCelebrate={() => setCelebrate(true)}
         />
-      )}
-
-      {zone === "village" && (
-        <>
-          <VillageMap
-            progress={progress}
-            status={status}
-            onNavigate={(zoneId) => setZone(zoneId)}
-          />
-          <VillageNow
-            progress={progress}
-            status={status}
-            onAction={run}
-            pending={pending}
-            onCelebrate={() => setCelebrate(true)}
-          />
-        </>
-      )}
+        <p className="rngmas-hub-note">
+          Want to see every location?{" "}
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => jumpTo("rngmas-section-village-map")}
+          >
+            Open the village map →
+          </button>
+        </p>
+      </section>
 
       <ClaimConfetti active={celebrate} onEnd={() => setCelebrate(false)} />
 
-      <div id="rngmas-zone-festival" hidden={zone !== "festival"}>
+      {/* ------------------------------------------------------------------ */}
+      {/*  Section 2: Today's advent door                                      */}
+      {/* ------------------------------------------------------------------ */}
+      <section id="rngmas-section-advent" className="rngmas-hub-section">
+        <div className="rngmas-section-heading">
+          <div>
+            <h2>
+              <CalendarDays size={18} aria-hidden="true" />
+              Advent calendar
+            </h2>
+            <p>
+              One door unlocks each day from December 1. Claim it before
+              midnight UTC or lose it forever.
+            </p>
+          </div>
+          <span className="rngmas-section-stat">
+            {opened} / {ADVENT_DAYS} opened
+          </span>
+        </div>
+
+        {!status.over && (
+          <div className="rngmas-hub-door-grid">
+            {ADVENT_DOORS.filter((door) => {
+              const state = adventDoorAt(door.day, now);
+              return door.day === 1 || door.day === opened + 1 || door.day === ADVENT_FINALE.day || state.missed;
+            }).map((door) => {
+              const isUnlocked = doorUnlocked(door.day, now);
+              const isClaimed = new Set(progress.rngmas.claimed ?? []).has(door.day);
+              const claimable = new Set(adventClaimableDays(progress.rngmas, now)).has(door.day);
+              const state = adventDoorAt(door.day, now);
+              const isMissed = state.missed && !isClaimed;
+              return (
+                <button
+                  type="button"
+                  key={door.day}
+                  className={`advent-door-card hub-door ${
+                    isClaimed ? "is-claimed" : ""
+                  } ${claimable ? "is-open" : ""} ${isMissed ? "is-missed" : ""} ${
+                    !isUnlocked ? "" : "is-unlocked"
+                  }`}
+                  disabled={!isUnlocked || !claimable || pending}
+                  onClick={() => {
+                    if (claimable && !isClaimed) {
+                      void claim(door.day);
+                    }
+                  }}
+                  aria-label={
+                    "Advent door " +
+                    door.day +
+                    (isClaimed
+                      ? ", opened"
+                      : claimable
+                        ? ", open now"
+                        : isMissed
+                          ? ", missed"
+                          : ", locked until " + rngmasDateLabel(state.open))
+                  }
+                >
+                  <div className="advent-door-seal">
+                    <span className="advent-door-number">{door.day}</span>
+                    {isClaimed ? (
+                      <Check size={14} />
+                    ) : claimable ? (
+                      <Gift size={14} />
+                    ) : (
+                      <Lock size={12} />
+                    )}
+                    <div className="advent-door-open-flap" aria-hidden="true" />
+                    <div className="advent-door-glow" aria-hidden="true" />
+                  </div>
+                  <span className="advent-door-reward">
+                    {isClaimed || claimable
+                      ? doorRewardLabel(door)
+                      : isUnlocked
+                        ? "?"
+                        : "???"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!status.over && (
+          <WinterCountdown
+            until={
+              status.upcoming
+                ? status.start
+                : Math.floor(now / RNGMAS_DAY_MS) * RNGMAS_DAY_MS +
+                  RNGMAS_DAY_MS
+            }
+            label={status.upcoming ? "First door opens in" : "UTC daily reset in"}
+            className="advent-trail-countdown"
+          />
+        )}
+
+        <p className="rngmas-hub-note">
+          See all 24 doors and the Christmas Day star:{" "}
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => jumpTo("rngmas-section-advent-trail")}
+          >
+            Full advent calendar →
+          </button>
+        </p>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/*  Section 3: This week's chapter                                      */}
+      {/* ------------------------------------------------------------------ */}
+      <section id="rngmas-section-chapters" className="rngmas-hub-section">
+        <div className="rngmas-section-heading">
+          <div>
+            <h2>
+              <Clock3 size={18} aria-hidden="true" />
+              Weekly chapters
+            </h2>
+            <p>
+              One stop each week. Complete the activity and claim the aura
+              before the chapter ends.
+            </p>
+          </div>
+          <span className="rngmas-section-stat">
+            {defeated} / {RNGMAS_WEEKS.length} chapters claimed
+          </span>
+        </div>
+
+        {currentWeek && (
+          <div className="rngmas-hub-chapter-card">
+            <WinterChapter
+              week={currentWeek}
+              progress={progress}
+              status={status}
+              onAction={run}
+              onSmash={() => prepareStrike(currentWeek.id)}
+              pending={pending}
+              showServices={false}
+            />
+          </div>
+        )}
+
+        <p className="rngmas-hub-note">
+          All five chapters.{" "}
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => jumpTo("rngmas-section-all-chapters")}
+          >
+            View every chapter →
+          </button>
+        </p>
+        <div id="rngmas-section-all-chapters">
+          <WinterChapters
+            progress={progress}
+            status={status}
+            onAction={run}
+            onSmash={prepareStrike}
+            pending={pending}
+          />
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/*  Section 4: Progress summary                                         */}
+      {/* ------------------------------------------------------------------ */}
+      <section id="rngmas-section-rewards" className="rngmas-hub-section">
+        <div className="rngmas-section-heading">
+          <div>
+            <h2>
+              <ShoppingBag size={18} aria-hidden="true" />
+              Rewards
+            </h2>
+            <p>
+              Permanent auras, Snowcoins and boost bundles earned through the
+              event. Everything you unlock is yours forever.
+            </p>
+          </div>
+        </div>
         <WinterFestival
           collectionOnly
           progress={progress}
@@ -1532,16 +1743,37 @@ export default function RngmasShelf({ progress, onAction, notify }) {
           onAction={run}
           pending={pending}
         />
-      </div>
-      <div id="rngmas-zone-chapters" hidden={zone !== "chapters"}>
-        <WinterChapters
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/*  Detailed views (jump targets)                                       */}
+      {/* ------------------------------------------------------------------ */}
+      <section id="rngmas-section-village-map" className="rngmas-hub-section">
+        <div className="rngmas-section-heading">
+          <div>
+            <h2>Village map</h2>
+            <p>
+              Every location unlocks as the days go by. Revisit to claim what
+              you missed.
+            </p>
+          </div>
+        </div>
+        <VillageMap
           progress={progress}
           status={status}
-          onAction={run}
-          onSmash={prepareStrike}
+          onNavigate={(zoneId) => jumpTo(`rngmas-section-${zoneId}`)}
+        />
+      </section>
+
+      <section id="rngmas-section-advent-trail" className="rngmas-hub-section">
+        <AdventTrail
+          record={progress.rngmas}
+          status={status}
+          onClaim={claim}
           pending={pending}
         />
-      </div>
+      </section>
+
       <p className="rngmas-shelf-fine">
         <a href={`${import.meta.env.BASE_URL}tasks?event=rngmas`}>
           Open RNGmas missions in Tasks →
