@@ -49,7 +49,85 @@ function appBuildVersion() {
   };
 }
 
+function devGameAuthority() {
+  const ROLL_COUNT = 1_000_001;
+  function randomRollNumber() {
+    const limit = Math.floor(0x1_0000_0000 / ROLL_COUNT) * ROLL_COUNT;
+    const words = new Uint32Array(1);
+    let value;
+    do {
+      crypto.getRandomValues(words);
+      value = words[0];
+    } while (value >= limit);
+    return value % ROLL_COUNT;
+  }
+  return {
+    name: "dev-game-authority",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (() => {
+          try {
+            return new URL(req.url ?? "/", "http://vite.local").pathname;
+          } catch {
+            return req.url ?? "";
+          }
+        })();
+        if (!pathname.startsWith("/api/game/")) return next();
+
+        if (req.method === "GET" && pathname === "/api/game/status") {
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify({
+            ok: true,
+            security: { status: "clear", message: "" },
+          }));
+          return;
+        }
+
+        if (req.method === "POST" && pathname === "/api/game/roll") {
+          // Drain the request body so the connection closes cleanly
+          const chunks = [];
+          req.on("data", (chunk) => chunks.push(chunk));
+          req.on("end", () => {
+            const body = Buffer.concat(chunks).toString("utf8");
+            let profileId = "dev-profile";
+            try {
+              const parsed = JSON.parse(body);
+              if (typeof parsed.profileId === "string" && parsed.profileId)
+                profileId = parsed.profileId;
+            } catch {}
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.setHeader("Cache-Control", "no-store");
+            res.end(JSON.stringify({
+              ok: true,
+              rollId: crypto.randomUUID(),
+              profileId,
+              numbers: [randomRollNumber()],
+              drawCount: 1,
+              timing: { rollMS: 45000, cooldownMS: 60000 },
+              armedSkills: [],
+              firedSkills: [],
+              flywheel: null,
+              security: { status: "clear", message: "" },
+            }));
+          });
+          req.on("error", () => {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ ok: false, error: "read-error" }));
+          });
+          return;
+        }
+
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), appBuildVersion()],
+  plugins: [react(), appBuildVersion(), devGameAuthority()],
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
 });

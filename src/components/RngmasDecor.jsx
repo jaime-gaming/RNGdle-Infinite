@@ -23,7 +23,7 @@ const FLAKES = Array.from({ length: 22 }, (_, index) => {
     size: 3 + Math.round(spread * 6),
     delay: -(index * 1.7 + spread * 4),
     duration: 14 + Math.round(spread * 16),
-    drift: index % 2 ? 26 : -26,
+    drift: index % 2 ? 50 : -50,
   };
 });
 
