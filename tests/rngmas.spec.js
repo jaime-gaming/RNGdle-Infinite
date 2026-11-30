@@ -311,17 +311,18 @@ test("the shop grows an RNGmas door during the season", async ({ page }) => {
   await expect(page).toHaveURL(/\/shop\/rngmas$/);
   await expect(page.locator("#shop-rngmas")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /Advent calendar/ }),
+    page.getByRole("heading", { name: "Advent Tree", exact: true }),
   ).toBeVisible();
   await page.goto("/tasks?event=rngmas");
   await waitForApp(page);
   await page
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
+  const market = page.getByRole("link", { name: /Christmas market/i });
+  await expect(market).toBeVisible();
+  await market.click();
   await expect(
-    page
-      .getByRole("region", { name: "Weekly winter activity" })
-      .getByRole("heading", { name: "Christmas market", exact: true }),
+    page.getByRole("region", { name: "Christmas market chapter" }),
   ).toBeVisible();
 });
 
@@ -361,6 +362,7 @@ test("the golem preparation is saved without inventing damage", async ({
   await page
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
+  await page.getByRole("link", { name: /Golem Smash/i }).click();
   await page.getByRole("button", { name: /Prepare strike/ }).click();
   await expect(page.getByText(/Strike prepared\./).first()).toBeVisible();
   const saved = await readSavedProgress(page);
@@ -378,7 +380,7 @@ test("before the season the shop only teases RNGmas", async ({ page }) => {
   await page.goto("/shop");
   await waitForApp(page);
   await expect(page.getByTestId("rngmas-event-button")).toContainText(
-    "starts in",
+    "Opens in",
   );
   await expect(page.locator('[data-shelf="rngmas"]')).toContainText("Dec 1");
   await page.goto("/shop/rngmas");

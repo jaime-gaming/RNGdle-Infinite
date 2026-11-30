@@ -192,7 +192,13 @@ export default function AppearanceMenu({
               }}
             >
               <Snowflake size={16} aria-hidden="true" />
-              <span>Christmas mode</span>
+              <span className="appearance-christmas-label">
+                <span>Christmas mode</span>
+                <small>Dec 1, 2026 – Jan 2, 2027</small>
+              </span>
+              <span className="appearance-christmas-state" aria-hidden="true">
+                {rngmasActive && settings.christmasMode ? "On" : "Off"}
+              </span>
               <span className="appearance-switch" aria-hidden="true">
                 <i />
               </span>

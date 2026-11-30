@@ -81,8 +81,12 @@ browser receives `NT605`. Read that line in the Cloudflare dashboard
 | `cloud-game-session-binding-missing` | The `GAME_SESSIONS` Durable Object binding          | Deploy the binding and the `v1` SQLite migration.       |
 | `cloud-game-token-unavailable`       | The Firebase signing keys or the ID token           | Retry, then check `securetoken` reachability.           |
 | `cloud-game-session-unavailable`     | The Durable Object did not answer                   | Check the binding name against `wrangler.jsonc`.        |
-| `cloud-game-save-unavailable`        | The player save could not be read from Firestore    | Check the service account's Firestore access.           |
+| `cloud-game-save-unavailable`        | The player save could not be read from Firestore    | Check the player's token, Firestore rules and project.  |
 | `cloud-game-restriction-unavailable` | The enforcement record could not be read or written | Check Firestore access for the service account.         |
+
+For a full investigation of the fallback and production checks, see
+`docs-source/cloud-roll-investigation.md`. An unauthenticated 401 confirms only
+route and binding presence, not a working end-to-end Cloud roll.
 
 Each line also carries the failing detail (for example
 `reading the Cloud save answered 403` or `FIREBASE_SERVICE_ACCOUNT_JSON is not

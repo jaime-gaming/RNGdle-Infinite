@@ -21,11 +21,18 @@ export function installFetch({ fail }) {
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input), "https://game.example/");
     calls.push(`${options.method ?? "GET"} ${url.pathname}`);
-    if (url.pathname === "/api/game/status")
+    if (url.pathname === "/api/game/status") {
+      if (url.searchParams.get("checkSave") === "1" && fail.save)
+        return Response.json(
+          { ok: false, code: "cloud-save-unavailable" },
+          { status: 503 },
+        );
       return Response.json({
         ok: true,
+        saveChecked: true,
         security: { status: "clear", warningStage: 0, message: "" },
       });
+    }
     if (url.pathname === "/api/game/roll") {
       if (fail.roll)
         return Response.json(
@@ -197,10 +204,21 @@ export async function run() {
 
     // Cloud returns: the same account's status probe clears the pause. The
     // first probe is three seconds away, so the loop just waits it out.
-    const calls = installFetch({ fail: {} });
+    const failure = { save: true };
+    const calls = installFetch({ fail: failure });
+    await settle(3400);
+    check(
+      Boolean(readCloudOutage()),
+      "a healthy status cannot recover while the Cloud save read fails",
+    );
+    check(
+      calls.some((call) => call.includes("/api/game/status")),
+      "the failing recovery probe actually ran",
+    );
+    failure.save = false;
     const probesBefore = calls.length;
     let cleared = false;
-    for (let attempt = 0; attempt < 30 && !cleared; attempt++) {
+    for (let attempt = 0; attempt < 40 && !cleared; attempt++) {
       await settle(200);
       cleared = readCloudOutage() === null;
     }

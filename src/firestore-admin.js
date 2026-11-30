@@ -177,7 +177,9 @@ function documentUrl(projectId, collection, id) {
 function requestLabel(url) {
   try {
     const parsed = new URL(String(url));
-    return parsed.pathname.replace(/^\/v1\/projects\/[^/]+\//, "");
+    return parsed.pathname
+      .replace(/^\/v1\/projects\/[^/]+\//, "")
+      .replace(/(\/documents\/[^/]+)\/[^/]+/, "$1/[redacted]");
   } catch {
     return "the Firestore request";
   }

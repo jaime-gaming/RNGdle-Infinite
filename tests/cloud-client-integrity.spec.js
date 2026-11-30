@@ -159,3 +159,24 @@ test("a failed roll request cannot clear a previous restriction through its erro
   });
   expect(callbacks).toBe(0);
 });
+
+test("recovery requires an explicit save-read confirmation from the Worker", async ({
+  page,
+}) => {
+  const responses = [
+    { ok: true, security: { status: "clear" } },
+    { ok: true, security: { status: "clear" }, saveChecked: true },
+  ];
+  for (const [index, body] of responses.entries()) {
+    await page.route("**/api/game/status?checkSave=1", (route) =>
+      route.fulfill({ json: body }),
+    );
+    const result = await page.evaluate(async () => {
+      const { requestGameStatus } =
+        await import("/src/game-authority-client.js");
+      return requestGameStatus("account-a", null, { checkSave: true });
+    });
+    expect(result?.status ?? null).toBe(index ? "clear" : null);
+    await page.unroute("**/api/game/status?checkSave=1");
+  }
+});

@@ -351,17 +351,21 @@ export function createGameEndpoint({
     let cloudRestriction;
     try {
       [session, cloudRestriction] = await Promise.all([
-        sessionFor(env.GAME_SESSIONS, claims.sub),
+        sessionFor(env.GAME_SESSIONS, claims.sub).catch((error) => {
+          throw { fault: GAME_FAULTS.session, error };
+        }),
         readCloudRestriction({
           projectId,
           userId: claims.sub,
           serviceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON,
           fetcher,
           getAdminAccessToken,
+        }).catch((error) => {
+          throw { fault: GAME_FAULTS.restriction, error };
         }),
       ]);
-    } catch (error) {
-      return serviceUnavailable(GAME_FAULTS.session, describeFailure(error));
+    } catch (failure) {
+      return serviceUnavailable(failure.fault, describeFailure(failure.error));
     }
 
     if (
@@ -425,7 +429,8 @@ export function createGameEndpoint({
       });
     }
 
-    if (isStatus)
+    const checkSave = isStatus && url.searchParams.get("checkSave") === "1";
+    if (isStatus && !checkSave)
       return jsonResponse(200, {
         ok: true,
         security: session.status.security,
@@ -452,6 +457,12 @@ export function createGameEndpoint({
           "Your Cloud save could not be checked, so no roll was issued. Your saved progress is safe; try again later.",
       });
     }
+    if (isStatus)
+      return jsonResponse(200, {
+        ok: true,
+        security: session.status.security,
+        saveChecked: true,
+      });
     if (!savedProgress)
       return jsonResponse(409, {
         ok: false,

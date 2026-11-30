@@ -52,14 +52,12 @@ export async function checkDeploymentHealth(origin, fetcher = fetch) {
   try {
     body = await response.json();
   } catch {}
-  // Without a sign-in token the endpoint must refuse the request as a sign-in
-  // problem. That answer only exists after every binding has been checked, so
-  // it proves the deployment can verify Cloud rolls.
   if (response.status === 401 && body?.code === "sign-in-required")
     return {
       healthy: true,
-      message: `${url} answers 401 sign-in-required, so the deployment can verify Cloud rolls.`,
-      setup: "",
+      message: `${url} answers 401 sign-in-required: the route and binding presence checks passed, but Cloud rolls are not yet verified.`,
+      setup:
+        "Test an authenticated Cloud status and roll; check Worker logs for dependency failures.",
     };
   if (response.status === 503)
     return {

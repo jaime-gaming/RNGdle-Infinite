@@ -6,6 +6,12 @@ lists and README content. This is a documentation review, not a full source,
 asset-rights or security audit. File changes are confined to the active
 RNGdle-Infinite session branch; other repositories were inspected read-only.
 
+## Later licensing decision
+
+After this November 22 review, the maintainer selected CC BY-NC 4.0 for the
+original RNGdle Infinite project material. See the root `LICENSE` and
+`THIRD_PARTY_NOTICES.md`; the observations below describe the earlier review.
+
 ## GitHub metadata — proposed, not applied
 
 The connection reports ADMIN viewer permission but GitHub rejected repository

@@ -25,6 +25,12 @@ test("the original RNGdle Infinite wordmark links home and navigation keeps keyb
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label"))),
   ).toEqual(["Shop", "Pass", "Tasks", "Badges", "History"]);
   await logo.focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: "Join the Discord community" }),
+  ).toBeFocused();
   for (const name of ["Shop", "Pass", "Tasks", "Badges", "History"]) {
     await page.keyboard.press("Tab");
     await expect(nav.getByRole("button", { name, exact: true })).toBeFocused();

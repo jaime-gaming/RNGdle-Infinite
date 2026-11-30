@@ -2,13 +2,10 @@
 
 ## Project source
 
-No project-wide license for RNGdle Infinite's original source code is currently
-declared. Public repository access is not a general reuse or redistribution
-license. Contact [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com) about
-permissions. This document does not select a license or change existing rights.
-
-A maintainer decision is needed before adding a root `LICENSE` file. Do not infer
-MIT licensing from a dependency, the emoji package or another repository.
+RNGdle Infinite's original source code and other original project material are
+licensed under [CC BY-NC 4.0](LICENSE), as selected by the maintainer. This
+license applies only to material the licensors have authority to license. The
+third-party materials below retain their own licenses and notices.
 
 ## Bundled assets
 

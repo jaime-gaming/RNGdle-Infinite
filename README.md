@@ -227,11 +227,11 @@ when reproducing the seasonal capture.
 
 ## License and project policies
 
-No project-wide source-code license is currently declared. Contact the
-maintainer before assuming reuse or redistribution rights. A license must be
-chosen explicitly; this documentation does not add one. Third-party artwork,
-fonts and packages retain their own terms, documented in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+RNGdle Infinite's original code and other original project material are licensed
+under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE)
+(CC BY-NC 4.0). Attribution is required and licensed reuse is limited to
+noncommercial purposes. Third-party artwork, fonts and packages retain their own
+licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 - [Contribution guide](CONTRIBUTING.md)
 - [Private security reporting](SECURITY.md)

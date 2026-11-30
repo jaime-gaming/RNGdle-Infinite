@@ -3,14 +3,37 @@ import WinterEventGuide from "./WinterEventGuide.jsx";
 import { WINTER_GATHERINGS } from "../winter-festival.js";
 import { WINTER_ROTATIONS, winterSchedule } from "../winter-rotation.js";
 import WinterMotif from "./WinterMotif.jsx";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import WinterFestival from "./WinterFestival.jsx";
 import { WinterChapters } from "./Rngmas.jsx";
 
 import "../winter-village.css";
 
 export default function WinterTasks({ progress, status, onAction, notify }) {
-  const [view, setView] = useState("festival");
+  const chapterFromUrl = () =>
+    new URLSearchParams(globalThis.location?.search).get("week") || "";
+  const [selectedWeek, setSelectedWeek] = useState(chapterFromUrl);
+  const [view, setView] = useState(() =>
+    chapterFromUrl() ? "weekly" : "festival",
+  );
+  useEffect(() => {
+    const sync = () => {
+      const week = chapterFromUrl();
+      setSelectedWeek(week);
+      if (week) setView("weekly");
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  function selectWeek(week) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("event", "rngmas");
+    if (week) url.searchParams.set("week", week);
+    else url.searchParams.delete("week");
+    window.history.pushState(window.history.state, "", url);
+    setSelectedWeek(week || "");
+    setView("weekly");
+  }
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   async function run(action, message) {
@@ -45,7 +68,15 @@ export default function WinterTasks({ progress, status, onAction, notify }) {
         <button
           className="secondary-button"
           aria-pressed={view === "festival"}
-          onClick={() => setView("festival")}
+          onClick={() => {
+            if (selectedWeek) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("week");
+              window.history.pushState(window.history.state, "", url);
+              setSelectedWeek("");
+            }
+            setView("festival");
+          }}
         >
           Missions & live events
         </button>
@@ -67,6 +98,15 @@ export default function WinterTasks({ progress, status, onAction, notify }) {
       ) : (
         <WinterChapters
           showServices={false}
+          selectedWeek={selectedWeek}
+          onSelectWeek={selectWeek}
+          onFestival={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("week");
+            window.history.pushState(window.history.state, "", url);
+            setSelectedWeek("");
+            setView("festival");
+          }}
           progress={progress}
           status={status}
           onAction={run}

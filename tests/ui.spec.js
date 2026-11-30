@@ -162,6 +162,15 @@ test("the phone header carries the game logo in the middle", async ({
     Math.round(logo.x + logo.width / 2 - (header.x + header.width / 2)),
   ).toBe(0);
   expect(logo.x + logo.width).toBeLessThanOrEqual(controls.x);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const smallLogo = await page.locator(".wordmark").boundingBox();
+  const discord = await page.locator(".header-discord").boundingBox();
+  const smallControls = await page.locator(".header-right").boundingBox();
+  expect(discord.x + discord.width).toBeLessThanOrEqual(smallLogo.x);
+  expect(smallLogo.x + smallLogo.width).toBeLessThanOrEqual(smallControls.x);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

@@ -2271,3 +2271,26 @@ footer button:hover,
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.header-discord {
+  margin-inline: -15px;
+}
+@media (max-width: 1000px) {
+  .header-discord {
+    margin-inline: -8px;
+  }
+}
+@media (max-width: 760px) {
+  .header-discord {
+    margin-inline: -4px;
+  }
+}
+@media (max-width: 760px) {
+  .header .header-left {
+    position: relative;
+  }
+  .header .header-discord {
+    position: absolute;
+    right: calc(100% + 6px);
+    margin: 0;
+  }
+}

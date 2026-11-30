@@ -321,10 +321,12 @@ test("a heavy logo is shrunk to link size before it travels", async ({
     canvas.width = canvas.height = 200;
     const context = canvas.getContext("2d");
     let seed = 7;
-    const roll = () => (
-      (seed = (seed * 1103515245 + 12345) & 0x7fffffff),
-      seed
-    );
+    const roll = () => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return seed >>> 0;
+    };
     const noise = context.createImageData(200, 200);
     for (let i = 0; i < noise.data.length; i += 4) {
       noise.data[i] = roll() % 256;

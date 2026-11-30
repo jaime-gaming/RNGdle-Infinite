@@ -67,7 +67,7 @@ merging are maintainer actions, not a side effect of a successful build.
 
 ## License status
 
-No project-wide source-code license is currently declared. Ask the maintainer
-about intended contribution and reuse permissions before substantial work; this
-guide does not introduce a license or contributor agreement. Third-party assets
+Original project material is licensed under [CC BY-NC 4.0](LICENSE). Please
+contribute only material you have the right to submit under those terms. This
+guide does not establish a separate contributor agreement. Third-party assets
 retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
