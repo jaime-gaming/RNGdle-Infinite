@@ -45,6 +45,7 @@ import {
 } from "../rngmas.js";
 import { passBoostById } from "../battle-pass.js";
 import { formatEP } from "../roll-data.js";
+import { pathForSubpage } from "../router.js";
 import { waitText } from "../tasks.js";
 import { useModalDialog } from "../use-modal-dialog.js";
 import { useRngmasStatus } from "../use-rngmas.js";
@@ -1195,22 +1196,249 @@ export function WeeklyPath({ progress, status, onAction, onSmash, pending }) {
 /*  Winter chapters (kept for the WinterTasks page)                   */
 /* ------------------------------------------------------------------ */
 
+const CHAPTER_SCENES = {
+  hollow: {
+    icon: Hammer,
+    place: "The frostbound forge",
+    detail: "Prepare a strike and send your next roll into the ice.",
+  },
+  ember: {
+    icon: ShoppingBag,
+    place: "The lantern market",
+    detail: "Visit three different stalls beneath the winter lights.",
+  },
+  frost: {
+    icon: Snowflake,
+    place: "The ice exchange",
+    detail: "Turn EP into Snowcoins at the frozen counter.",
+  },
+  golem: {
+    icon: Gift,
+    place: "The gift workshop",
+    detail: "Find a zero in your main rolls to fill the workshop.",
+  },
+  newyear: {
+    icon: Sparkles,
+    place: "The midnight observatory",
+    detail: "Count down to a new year one roll at a time.",
+  },
+};
+
 export function WinterChapters({
-  showServices,
   progress,
   status,
   onAction,
   onSmash,
   pending,
+  selectedWeek,
+  onSelectWeek,
+  onFestival,
 }) {
+  const selected = RNGMAS_WEEKS.find((week) => week.id === selectedWeek);
+  if (!selected)
+    return (
+      <section className="winter-chapter-hub" aria-label="Weekly chapters">
+        <header className="winter-chapter-hub-heading">
+          <p className="eyebrow">THE WINTER ITINERARY</p>
+          <h2>Five weeks, five little worlds</h2>
+          <p>
+            Step inside a chapter for its activity, rules and rewards. Each
+            reward is available only during its own UTC window.
+          </p>
+        </header>
+        <div className="winter-chapter-cards">
+          {RNGMAS_WEEKS.map((week) => {
+            const scene = CHAPTER_SCENES[week.id];
+            const Icon = scene.icon;
+            const record = progress.rngmas.golems[week.id];
+            const current = status.week?.id === week.id;
+            const count = winterChapterCount(progress.rngmas, week);
+            const label = record.defeated
+              ? "Claimed"
+              : current
+                ? count >= week.goal
+                  ? "Reward ready"
+                  : "Live now"
+                : status.now >= week.end
+                  ? "Ended"
+                  : "Upcoming";
+            return (
+              <a
+                key={week.id}
+                href={`?event=rngmas&week=${week.id}`}
+                onClick={(event) => {
+                  if (
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  ) {
+                    event.preventDefault();
+                    onSelectWeek?.(week.id);
+                  }
+                }}
+                className="winter-chapter-card"
+                data-scene={week.id}
+              >
+                <span className="winter-chapter-card-icon">
+                  <Icon size={24} aria-hidden="true" />
+                </span>
+                <span className="winter-chapter-card-copy">
+                  <small>
+                    CHAPTER {week.index} · {rngmasDateLabel(week.start)} –{" "}
+                    {rngmasDateLabel(week.end)} UTC
+                  </small>
+                  <strong>{week.name}</strong>
+                  <span>{scene.place}</span>
+                </span>
+                <span className="winter-chapter-card-state">
+                  {label} <span aria-hidden="true">↗</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    );
+  const scene = CHAPTER_SCENES[selected.id];
+  const Icon = scene.icon;
+  const current = status.week?.id === selected.id && status.active;
+  const collected = progress.rngmas.golems[selected.id].defeated;
+  const past = status.now >= selected.end;
+  const aura = RNGMAS_COSMETICS_BY_ID.get(selected.reward);
+  const events = [...WINTER_GATHERINGS, ...WINTER_ROTATIONS]
+    .filter((event) => event.start < selected.end && event.end > selected.start)
+    .sort((a, b) => a.start - b.start);
+  const eventDate = (at) =>
+    new Date(at).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
+    });
   return (
-    <WeeklyPath
-      progress={progress}
-      status={status}
-      onAction={onAction}
-      onSmash={onSmash}
-      pending={pending}
-    />
+    <section
+      className="winter-chapter-page"
+      data-scene={selected.id}
+      aria-label={`${selected.name} chapter`}
+    >
+      <button
+        type="button"
+        className="winter-chapter-back"
+        onClick={() => onSelectWeek?.(null)}
+      >
+        ← All weekly chapters
+      </button>
+      <header className="winter-chapter-hero">
+        <div className="winter-chapter-hero-art" aria-hidden="true">
+          <Icon size={58} />
+          <span>✦</span>
+          <span>✧</span>
+        </div>
+        <div>
+          <p className="eyebrow">
+            CHAPTER {selected.index} · {rngmasDateLabel(selected.start)} –{" "}
+            {rngmasDateLabel(selected.end)} UTC
+          </p>
+          <h2>{selected.name}</h2>
+          <p>{scene.detail}</p>
+          <strong>
+            {collected
+              ? "Reward claimed"
+              : current
+                ? "Live now"
+                : past
+                  ? "Chapter ended"
+                  : "Coming soon"}
+          </strong>
+        </div>
+      </header>
+      <div className="winter-chapter-page-body">
+        {current ? (
+          <GolemSmash
+            progress={progress}
+            status={status}
+            onSmash={onSmash}
+            pending={pending}
+            onClaim={() =>
+              onAction(
+                { type: "claim-winter-week" },
+                `${aura.name}, ${selected.coins} Snowcoins and boost charges claimed.`,
+              )
+            }
+          />
+        ) : (
+          <div className="winter-chapter-preview">
+            <NumberBox value="2026" tier="rare" aura={aura.id} compact />
+            <div>
+              <h3>{aura.name}</h3>
+              <p>{selected.blurb}</p>
+              <p>
+                {selected.coins} Snowcoins · {selected.charges}{" "}
+                {passBoostById(selected.boost).name} charges
+                {selected.ep ? ` · ${formatEP(selected.ep)} EP` : ""}
+              </p>
+              <p>
+                {collected
+                  ? "Your reward is kept forever."
+                  : past
+                    ? "This chapter's claim window has closed."
+                    : `Opens ${rngmasDateLabel(selected.start)} UTC.`}
+              </p>
+            </div>
+          </div>
+        )}
+        {(selected.metric === "purchases" ||
+          selected.metric === "exchanged") && (
+          <a
+            className="winter-chapter-service"
+            href={pathForSubpage("shop", "rngmas")}
+          >
+            Visit the market &amp; exchange in Shop →
+          </a>
+        )}
+        <section
+          className="winter-chapter-events"
+          aria-label="Gatherings and commissions in this chapter"
+        >
+          <p className="eyebrow">AROUND THE VILLAGE</p>
+          <h3>Also happening this week</h3>
+          <p>
+            These gatherings and commissions have their own UTC windows, which
+            may cross chapter boundaries.
+          </p>
+          <ul>
+            {events.map((event) => (
+              <li key={event.id}>
+                <span>
+                  <strong>{event.name}</strong>
+                  <small>
+                    {event.group === "rotation" ? "Commission" : "Gathering"} ·{" "}
+                    {eventDate(event.start)} – {eventDate(event.end)} UTC
+                  </small>
+                </span>
+                <span>
+                  {status.now < event.start
+                    ? "Upcoming"
+                    : status.now >= event.end
+                      ? "Ended"
+                      : "Live"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onFestival}
+          >
+            Open missions &amp; live events
+          </button>
+        </section>
+      </div>
+    </section>
   );
 }
 

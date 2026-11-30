@@ -17,9 +17,7 @@ const state = () => ({
   totalEarned: 3000000,
 });
 const chapter = (page, name) =>
-  page
-    .locator(".winter-chapter")
-    .filter({ has: page.locator("summary", { hasText: name }) });
+  page.getByRole("link", { name: new RegExp(name, "i") });
 
 for (const [width, height] of [
   [360, 800],
@@ -84,15 +82,24 @@ test("weekly missions are in Tasks while old market services stay in Shop", asyn
   await page
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
-  await expect(page.locator(".winter-chapter")).toHaveCount(5);
-  const exchange = chapter(page, "Snowcoin exchange");
-  await expect(exchange).toHaveAttribute("open", "");
-  const market = chapter(page, "Christmas market");
-  await market.locator("summary").focus();
-  await page.keyboard.press("Enter");
-  await expect(market).toHaveAttribute("open", "");
+  await expect(page.locator(".winter-chapter-card")).toHaveCount(5);
+  await chapter(page, "Snowcoin exchange").click();
+  await expect(page).toHaveURL(/week=frost/);
   await expect(
-    market.getByRole("button", { name: /Spark Injector/ }),
+    page.locator('.winter-chapter-page[data-scene="frost"]'),
+  ).toBeVisible();
+  await page.reload();
+  await waitForApp(page);
+  await expect(
+    page.locator('.winter-chapter-page[data-scene="frost"]'),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /All weekly chapters/ }).click();
+  await chapter(page, "Christmas market").click();
+  await expect(
+    page.locator('.winter-chapter-page[data-scene="ember"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Spark Injector/ }),
   ).toHaveCount(0);
   await page.goto("/shop/rngmas");
   await waitForApp(page);
@@ -125,9 +132,8 @@ test("reduced motion disables new zone and toggle animations without removing sc
   await page
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
-  const content = chapter(page, "Snowcoin exchange").locator(
-    ".winter-chapter-content",
-  );
+  await chapter(page, "Snowcoin exchange").click();
+  const content = page.locator(".winter-chapter-page");
   expect(
     await content.evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");

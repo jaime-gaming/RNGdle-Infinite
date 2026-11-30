@@ -16,13 +16,15 @@ test("a deploy check reads the custom domain from the Worker config", () => {
   expect(workerDomain()).toBe("https://rngdle-infinite.jaime-gaming.com");
 });
 
-test("a deployment that can verify Cloud rolls passes its own health check", async () => {
+test("a 401 only passes the preliminary binding check, not end-to-end verification", async () => {
   const health = await checkDeploymentHealth(
     "https://game.example",
     respond(401, { ok: false, code: "sign-in-required" }),
   );
   expect(health.healthy).toBe(true);
   expect(health.message).toContain("401");
+  expect(health.message).toContain("not yet verified");
+  expect(health.setup).toContain("authenticated");
 });
 
 test("a deployment missing a binding fails the check and names the setup step", async () => {

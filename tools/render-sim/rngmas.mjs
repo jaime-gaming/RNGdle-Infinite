@@ -10,6 +10,7 @@ import {
   WinterChapters,
 } from "../../src/components/Rngmas.jsx";
 import RngmasAura from "../../src/components/RngmasAura.jsx";
+import WinterTasks from "../../src/components/WinterTasks.jsx";
 import RngmasDecor from "../../src/components/RngmasDecor.jsx";
 import { RNGMAS_WEEKS, emptyRngmas } from "../../src/rngmas.js";
 
@@ -158,10 +159,79 @@ export async function run() {
     );
     await settle();
     check(
-      host.querySelectorAll(".winter-chapter").length === 5,
-      "the season lists five expandable chapter zones",
+      host.querySelectorAll(".winter-chapter-card").length === 5,
+      "the season lists five chapter destinations",
     );
     act(() => root.unmount());
+  }
+
+  for (const week of RNGMAS_WEEKS) {
+    const { root, host } = mount(
+      <WinterChapters
+        progress={progress()}
+        status={{ ...status, now: week.start + 1000, week }}
+        selectedWeek={week.id}
+        onAction={() => {}}
+        onSelectWeek={() => {}}
+      />,
+    );
+    await settle();
+    check(
+      host.querySelector(`.winter-chapter-page[data-scene="${week.id}"]`) !==
+        null,
+      `${week.name} has its own themed page`,
+    );
+    check(
+      host.textContent.includes(week.name),
+      `${week.name} retains its activity`,
+    );
+    act(() => root.unmount());
+  }
+
+  {
+    history.replaceState({}, "", "/tasks?event=rngmas");
+    const { root, host } = mount(
+      <WinterTasks
+        progress={progress()}
+        status={{
+          ...status,
+          start: RNGMAS_WEEKS[0].start,
+          end: RNGMAS_WEEKS[4].end,
+        }}
+        onAction={async () => ({ ok: true })}
+      />,
+    );
+    await settle();
+    act(() =>
+      [...host.querySelectorAll("button")]
+        .find((button) => button.textContent === "Weekly chapters")
+        .click(),
+    );
+    await settle();
+    act(() =>
+      host.querySelector('[data-scene="frost"].winter-chapter-card').click(),
+    );
+    await settle();
+    check(
+      location.search.includes("week=frost"),
+      "opening a chapter updates its shareable URL",
+    );
+    check(
+      host.querySelector('.winter-chapter-page[data-scene="frost"]') !== null,
+      "the chapter page opens from its card",
+    );
+    check(
+      host.textContent.includes("Also happening this week"),
+      "the page lists overlapping mini-events",
+    );
+    act(() => host.querySelector(".winter-chapter-back").click());
+    await settle();
+    check(
+      !location.search.includes("week="),
+      "the chapter back button returns to the itinerary",
+    );
+    act(() => root.unmount());
+    history.replaceState({}, "", "/");
   }
 
   {

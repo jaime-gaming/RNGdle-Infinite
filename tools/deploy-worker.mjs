@@ -52,8 +52,9 @@ if (!dryRun) {
   if (origin) {
     const health = await checkDeploymentHealth(origin);
     if (health.healthy)
-      console.log(`\nDeployment check passed. ${health.message}`);
-    else {
+      console.log(`\nDeployment preliminary check passed. ${health.message}`);
+    if (health.healthy && health.setup) console.log(health.setup);
+    if (!health.healthy) {
       console.error(`\nDeployment check FAILED. ${health.message}`);
       console.error(health.setup);
       process.exitCode = 1;

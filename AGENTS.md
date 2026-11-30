@@ -534,7 +534,9 @@ Cloud request ID only after that local commit; failed saves retain their retry I
 
 Recovery probes stop at 40 attempts. A fresh validated status check (including
 on reload or explicit retry) can heal an exhausted session. Failed HTTP responses
-and unknown security states cannot mark Cloud recovered. Requests have 15-second
+and unknown security states cannot mark Cloud recovered. Recovery status must
+also confirm a user-token Firestore save read (`saveChecked`), except for an
+explicit restriction decision. Requests have 15-second
 fetch timeouts. Late responses from an old account cannot update the active
 account's security or commit a draw. Keep the ordinary Cloud-save reconciliation;
 never merge two different profiles to hide a conflict.
@@ -580,9 +582,9 @@ still event-gated; the preference is configurable outside the event. Never hide
 all seasonal scenery at the phone/tablet breakpoint: scale ornaments and keep
 snow banks and lights behind the content without intercepting input.
 
-`WinterChapters` renders the Weekly Path layout: five expandable chapter zones,
-with the live chapter opening first; other chapters can be explored, but only
-the live chapter awards its aura. The market and exchange live inside their
+`WinterChapters` renders five linked chapter destinations in Tasks. Each
+`?event=rngmas&week=<id>` page has its own scene and can be opened directly;
+other chapters can be explored, but only the live chapter awards its aura. The market and exchange live inside their
 zones and remain usable after their chapter ends until January 2. Summaries
 distinguish collected, ready, live, upcoming and closed states. The stall passport derives its marks
 from existing purchase receipts, not a new stamp currency.
@@ -688,3 +690,13 @@ receipt and does not pay into cycle-earned EP. Source-labelled collection cards
 clarify exact acquisition windows and base-companion requirements. Preserve all
 old earned amounts, cosmetic IDs, receipts and opt-outs. Firestore's 25-pin rules
 still need an explicit operator deployment; tests do not imply it happened.
+
+## Incident alert budget
+
+The incident.io HTTP source uses server-only URL and bearer-token secrets. The
+`INCIDENT_RATE_LIMIT` Durable Object enforces 20 outbound attempts per UTC day
+and a six-hour per-reference cooldown across Worker isolates. If the binding is
+unavailable, forwarding fails closed. Stable keys deduplicate firing events;
+resolution is manual. Never send account data or secrets. See
+`docs-source/incident-alerts.md`; local tests cannot verify deployed secrets or
+provider alert routing.

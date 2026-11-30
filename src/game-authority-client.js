@@ -140,17 +140,24 @@ function offline() {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
-export async function requestGameStatus(userId, onSecurity) {
+export async function requestGameStatus(
+  userId,
+  onSecurity,
+  { checkSave = false } = {},
+) {
   try {
     const token = await idTokenFor(userId);
-    const response = await fetch("/api/game/status", {
-      method: "GET",
-      cache: "no-store",
-      credentials: "same-origin",
-      headers: { Authorization: `Bearer ${token}` },
-      referrerPolicy: "same-origin",
-      signal: AbortSignal.timeout(15_000),
-    });
+    const response = await fetch(
+      checkSave ? "/api/game/status?checkSave=1" : "/api/game/status",
+      {
+        method: "GET",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Authorization: `Bearer ${token}` },
+        referrerPolicy: "same-origin",
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
     const body = await readJsonResponse(response);
     if (!validSecurity(body?.security)) return null;
     const decision =
@@ -158,6 +165,9 @@ export async function requestGameStatus(userId, onSecurity) {
       ["cloud-restricted", "restriction-pending"].includes(body?.code) &&
       ["restricted", "pending"].includes(body.security.status);
     if (!(response.ok && body?.ok === true) && !decision) return null;
+    // Older Workers ignore the query. Never mistake their status for a verified
+    // save read; explicit restriction decisions remain valid without it.
+    if (checkSave && !decision && body?.saveChecked !== true) return null;
     updateSecurity(onSecurity, body.security);
     return body.security;
   } catch {

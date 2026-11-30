@@ -46,8 +46,12 @@ test("incident reports are normalized, deduplicated, and omit user data", async 
       return new Response(null, { status: 202 });
     },
     clock: () => Date.UTC(2026, 10, 27, 13, 42),
+    reserveBudget: async () => true,
   });
-  const env = { INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl };
+  const env = {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+    INCIDENT_IO_ALERT_EVENTS_TOKEN: "test-token",
+  };
   const request = reportRequest({
     code: "CL301",
     source: "ui-notice",
@@ -62,11 +66,11 @@ test("incident reports are normalized, deduplicated, and omit user data", async 
   expect(sent[0].payload).toMatchObject({
     status: "firing",
     title: "RNGdle client error CL301",
-    deduplication_key: "rngdle:CL301:2026-11-27T13",
+    deduplication_key: "rngdle:CL301",
     metadata: { application: "RNGdle Infinite", reference: "CL301" },
   });
   expect(JSON.stringify(sent[0].payload)).not.toContain("must-not-forward");
-  expect(sent[0].options.headers.Authorization).toBeUndefined();
+  expect(sent[0].options.headers.Authorization).toBe("Bearer test-token");
 
   const repeated = await handler(reportRequest(), env);
   expect(repeated.status).toBe(202);
@@ -81,7 +85,10 @@ test("incident endpoint rejects cross-origin and non-operational game messages",
   const handler = createIncidentEndpoint({
     fetcher: async () => new Response(null, { status: 202 }),
   });
-  const env = { INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl };
+  const env = {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+    INCIDENT_IO_ALERT_EVENTS_TOKEN: "test-token",
+  };
   expect(
     (await handler(reportRequest(undefined, "https://evil.example"), env))
       .status,
@@ -103,4 +110,79 @@ test("only operational, account, and UI references are sent for triage", () => {
   expect(shouldReportIncident("AC401")).toBe(false);
   expect(shouldReportIncident("GM510")).toBe(false);
   expect(shouldReportIncident("unknown")).toBe(false);
+});
+
+test("configured URL without the source token cannot send an event", async () => {
+  let forwarded = 0;
+  const handler = createIncidentEndpoint({
+    fetcher: async () => {
+      forwarded++;
+      return new Response(null, { status: 202 });
+    },
+  });
+  const response = await handler(reportRequest(), {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+  });
+  expect(await response.json()).toMatchObject({
+    accepted: false,
+    reason: "not-configured",
+  });
+  expect(forwarded).toBe(0);
+});
+
+test("the incident endpoint fails closed if its global budget is unavailable", async () => {
+  let forwarded = 0;
+  const handler = createIncidentEndpoint({
+    fetcher: async () => {
+      forwarded++;
+      return new Response(null, { status: 202 });
+    },
+  });
+  const response = await handler(reportRequest(), {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+    INCIDENT_IO_ALERT_EVENTS_TOKEN: "test-token",
+  });
+  expect(await response.json()).toMatchObject({
+    accepted: false,
+    reason: "budget-unavailable-or-exhausted",
+  });
+  expect(forwarded).toBe(0);
+});
+
+test("global budget enforces 20 attempts per UTC day and a six-hour per-code cooldown across midnight", async () => {
+  const { IncidentRateLimitDurableObject } =
+    await import("../src/incident-rate-limit.js");
+  const data = new Map();
+  const storage = {
+    get: async (key) => structuredClone(data.get(key)),
+    put: async (key, value) => data.set(key, structuredClone(value)),
+    transaction: async (fn) => fn(storage),
+  };
+  const gate = new IncidentRateLimitDurableObject({ storage });
+  const original = Date.now;
+  let now = Date.UTC(2026, 10, 27, 23, 59);
+  Date.now = () => now;
+  const reserve = async (code) =>
+    (
+      await (
+        await gate.fetch(
+          new Request("https://limit/", {
+            method: "POST",
+            body: JSON.stringify({ code }),
+          }),
+        )
+      ).json()
+    ).allowed;
+  try {
+    expect(await reserve("NT605")).toBe(true);
+    now += 120_000;
+    expect(await reserve("NT605")).toBe(false);
+    for (let i = 0; i < 20; i++)
+      expect(await reserve(`UI${String(100 + i)}`)).toBe(true);
+    expect(await reserve("CL301")).toBe(false);
+    now += 24 * 60 * 60 * 1000;
+    expect(await reserve("CL301")).toBe(true);
+  } finally {
+    Date.now = original;
+  }
 });

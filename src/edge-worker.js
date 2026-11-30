@@ -132,11 +132,37 @@ function makeRateGate() {
   };
 }
 
+async function reserveIncidentBudget(env, code) {
+  const namespace = env.INCIDENT_RATE_LIMIT;
+  if (
+    !namespace ||
+    typeof namespace.idFromName !== "function" ||
+    typeof namespace.get !== "function"
+  )
+    return false;
+  try {
+    const stub = namespace.get(namespace.idFromName("global"));
+    const response = await stub.fetch(
+      new Request("https://incident-limit.internal/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      }),
+    );
+    if (!response.ok) return false;
+    return (await response.json())?.allowed === true;
+  } catch {
+    return false;
+  }
+}
+
 export function createIncidentEndpoint({
   fetcher = fetch,
   clock = () => Date.now(),
   rateLimited = makeRateGate(),
+  reserveBudget = reserveIncidentBudget,
 } = {}) {
+  let lastConfigWarning = Number.NEGATIVE_INFINITY;
   return async function incidentEndpoint(request, env = {}) {
     const url = new URL(request.url);
     if (url.pathname !== REPORT_PATH) return jsonResponse(404, { ok: false });
@@ -185,16 +211,33 @@ export function createIncidentEndpoint({
       });
 
     const target = configuredAlertUrl(env.INCIDENT_IO_ALERT_EVENTS_URL);
-    if (!target)
+    const token = env.INCIDENT_IO_ALERT_EVENTS_TOKEN;
+    if (
+      !target ||
+      typeof token !== "string" ||
+      !token.trim() ||
+      /[\r\n]/.test(token)
+    ) {
+      if (now - lastConfigWarning >= 300_000) {
+        lastConfigWarning = now;
+        console.warn(
+          "[RNGdle Worker] Incident alert source URL or token is not configured.",
+        );
+      }
       return jsonResponse(202, {
         ok: true,
         accepted: false,
         reason: "not-configured",
       });
-
-    const hour = new Date(now).toISOString().slice(0, 13);
+    }
+    if (!(await reserveBudget(env, code)))
+      return jsonResponse(202, {
+        ok: true,
+        accepted: false,
+        reason: "budget-unavailable-or-exhausted",
+      });
     const payload = {
-      deduplication_key: `rngdle:${code}:${hour}`,
+      deduplication_key: `rngdle:${code}`,
       description: `A client-side application error was reported. Reference ${code}; source ${source}. No user content or account data is attached.`,
       metadata: {
         application: "RNGdle Infinite",
@@ -209,17 +252,27 @@ export function createIncidentEndpoint({
     try {
       const response = await fetcher(target, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token.trim()}`,
+        },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(5_000),
       });
-      if (!response.ok)
+      if (!response.ok) {
+        console.error(
+          `[RNGdle Worker] Incident alert source rejected the event (HTTP ${response.status}).`,
+        );
         return jsonResponse(502, {
           ok: false,
           error: "incident-source-rejected",
         });
+      }
       return jsonResponse(202, { ok: true, accepted: true });
     } catch {
+      console.error(
+        "[RNGdle Worker] Incident alert source could not be reached.",
+      );
       return jsonResponse(502, {
         ok: false,
         error: "incident-source-unavailable",
@@ -237,6 +290,7 @@ import {
 import { GameSessionDurableObject } from "./game-session.js";
 
 export { GameSessionDurableObject };
+export { IncidentRateLimitDurableObject } from "./incident-rate-limit.js";
 
 const handleIncidentReport = createIncidentEndpoint();
 const handleGameRequest = createGameEndpoint();

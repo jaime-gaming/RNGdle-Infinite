@@ -75,13 +75,20 @@ function devGameAuthority() {
         if (!pathname.startsWith("/api/game/")) return next();
 
         if (req.method === "GET" && pathname === "/api/game/status") {
+          const checkSave =
+            new URL(req.url, "http://vite.local").searchParams.get(
+              "checkSave",
+            ) === "1";
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/json; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
-          res.end(JSON.stringify({
-            ok: true,
-            security: { status: "clear", message: "" },
-          }));
+          res.end(
+            JSON.stringify({
+              ok: true,
+              ...(checkSave ? { saveChecked: true } : {}),
+              security: { status: "clear", message: "" },
+            }),
+          );
           return;
         }
 
@@ -100,18 +107,20 @@ function devGameAuthority() {
             res.statusCode = 200;
             res.setHeader("Content-Type", "application/json; charset=utf-8");
             res.setHeader("Cache-Control", "no-store");
-            res.end(JSON.stringify({
-              ok: true,
-              rollId: crypto.randomUUID(),
-              profileId,
-              numbers: [randomRollNumber()],
-              drawCount: 1,
-              timing: { rollMS: 45000, cooldownMS: 60000 },
-              armedSkills: [],
-              firedSkills: [],
-              flywheel: null,
-              security: { status: "clear", message: "" },
-            }));
+            res.end(
+              JSON.stringify({
+                ok: true,
+                rollId: crypto.randomUUID(),
+                profileId,
+                numbers: [randomRollNumber()],
+                drawCount: 1,
+                timing: { rollMS: 45000, cooldownMS: 60000 },
+                armedSkills: [],
+                firedSkills: [],
+                flywheel: null,
+                security: { status: "clear", message: "" },
+              }),
+            );
           });
           req.on("error", () => {
             res.statusCode = 500;

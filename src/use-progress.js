@@ -345,10 +345,17 @@ export function useProgress({
       return () => {
         active = false;
       };
-    void requestGameStatus(userId, (security) => {
-      if (active && !recoverCloudStatus(userId, security))
-        setGameSecurity(security);
-    });
+    const checkSave = Boolean(outageForAccount(userId, localStorage));
+    void requestGameStatus(
+      userId,
+      (security) => {
+        if (!active) return;
+        // An outage may have started while this ordinary status was in flight.
+        if (!checkSave && outageForAccount(userId, localStorage)) return;
+        if (!recoverCloudStatus(userId, security)) setGameSecurity(security);
+      },
+      { checkSave },
+    );
     return () => {
       active = false;
     };
@@ -415,15 +422,17 @@ export function useProgress({
         schedule();
         return;
       }
-      const security = await requestGameStatus(userId, () => {});
+      const security = await requestGameStatus(userId, () => {}, {
+        checkSave: true,
+      });
       if (
         cancelled ||
         authRef.current.userId !== userId ||
         outageForAccount(userId, localStorage)?.sessionId !== sessionId
       )
         return;
-      // A security answer only exists after every binding was checked, so it is
-      // the signal that Cloud can verify rolls again. A paused account is
+      // A recovery status also verifies the player's Firestore save can be
+      // read. A paused account is
       // Cloud's decision, not an outage: stop probing and show the notice.
       if (security) {
         recoverCloudStatus(userId, security);
@@ -449,13 +458,18 @@ export function useProgress({
     if (!(current.cloudEnabled && current.authReady && current.userId))
       return null;
     if (current.localPlay) return null;
-    return requestGameStatus(current.userId, (security) => {
-      if (
-        authRef.current.userId === current.userId &&
-        !recoverCloudStatus(current.userId, security)
-      )
-        setGameSecurity(security);
-    });
+    const checkSave = Boolean(outageForAccount(current.userId, localStorage));
+    return requestGameStatus(
+      current.userId,
+      (security) => {
+        if (authRef.current.userId !== current.userId) return;
+        if (!checkSave && outageForAccount(current.userId, localStorage))
+          return;
+        if (!recoverCloudStatus(current.userId, security))
+          setGameSecurity(security);
+      },
+      { checkSave },
+    );
   }, []);
   const cloudGate = useRef({
     userId: null,
@@ -488,7 +502,7 @@ export function useProgress({
         status: "warning",
         warningStage: 1,
         message:
-          "Cloud rolls are unavailable right now, so this device is keeping score on its own. Your progress is safe: the game reconnects and syncs by itself as soon as Cloud answers again.",
+          "Cloud rolls are unavailable right now, so this device is keeping score on its own. Your progress is stored here. The game will check for recovery; if the outage lasts a long time, reload to check again.",
       });
     }
     return mark;
@@ -2118,6 +2132,11 @@ export function useProgress({
                   `[RNGdle] Cloud roll verification unavailable: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}.`,
                 );
               if (!allowsLocalFallback(error)) throw error;
+              if (error.status >= 500 && error.status <= 599)
+                reportIncident({
+                  code: error.reference || "NT605",
+                  source: "ui-notice",
+                });
               serverRoll = null;
             }
             if (serverRoll) {

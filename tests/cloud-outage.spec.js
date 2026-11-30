@@ -340,3 +340,72 @@ test("a failure that never reached the Worker is reported apart from a Worker an
   ).toMatchObject({ where: "the Worker rejected the sign-in" });
   expect(describeCloudVerificationFailure(null)).toBeNull();
 });
+
+test("recovery checks the player's Firestore read and does not expose the UID in network errors", async () => {
+  const session = new GameSessionDurableObject({
+    storage: makeDurableStorage(),
+  });
+  const env = {
+    FIREBASE_PROJECT_ID: PROJECT_ID,
+    FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+    GAME_SESSIONS: namespaceFor(session),
+  };
+  let saveAvailable = false;
+  const endpoint = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+    getAdminAccessToken: async () => "admin-token",
+    fetcher: async (input) => {
+      const path = new URL(input).pathname;
+      if (path.includes("cloud_security_status"))
+        return new Response("", { status: 404 });
+      if (path.includes("player_saves")) {
+        if (!saveAvailable) throw new Error("network down");
+        return new Response("", { status: 404 });
+      }
+      throw new Error("unexpected request");
+    },
+  });
+  const request = (query = "") =>
+    new Request(`https://game.example/api/game/status${query}`, {
+      headers: { Authorization: "Bearer firebase-id-token" },
+    });
+  expect((await endpoint(request(), env)).status).toBe(200);
+  let result;
+  const log = await captureWorkerLog(async () => {
+    result = await endpoint(request("?checkSave=1"), env);
+  });
+  expect(result.status).toBe(503);
+  expect(await result.json()).toMatchObject({
+    code: "cloud-save-unavailable",
+    hint: "save",
+  });
+  expect(log).toContain(GAME_FAULTS.save);
+  expect(log).not.toContain(UID);
+  saveAvailable = true;
+  result = await endpoint(request("?checkSave=1"), env);
+  expect(result.status).toBe(200);
+  expect(await result.json()).toMatchObject({ ok: true, saveChecked: true });
+});
+
+test("Firestore enforcement failures are diagnosed separately from Durable Object failures", async () => {
+  const session = new GameSessionDurableObject({
+    storage: makeDurableStorage(),
+  });
+  const endpoint = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+    getAdminAccessToken: async () => {
+      throw new FirestoreServiceUnavailable("token endpoint answered 403");
+    },
+  });
+  let result;
+  const log = await captureWorkerLog(async () => {
+    result = await endpoint(statusRequest(), {
+      FIREBASE_PROJECT_ID: PROJECT_ID,
+      FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+      GAME_SESSIONS: namespaceFor(session),
+    });
+  });
+  expect(result.status).toBe(503);
+  expect(log).toContain(GAME_FAULTS.restriction);
+  expect(log).not.toContain(GAME_FAULTS.session);
+});

@@ -12,12 +12,20 @@
         "name": "GAME_SESSIONS",
         "class_name": "GameSessionDurableObject",
       },
+      {
+        "name": "INCIDENT_RATE_LIMIT",
+        "class_name": "IncidentRateLimitDurableObject",
+      },
     ],
   },
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["GameSessionDurableObject"],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["IncidentRateLimitDurableObject"],
     },
   ],
   "assets": {
