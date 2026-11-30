@@ -189,6 +189,11 @@ Do not interpret a static preview as verification of Firebase or production
 secrets. The legacy mirror uses `npm run build:github-pages` to generate `docs/`
 with the `/RNGdle-Infinite/` base path; do not edit generated bundles by hand.
 
+Google sign-in uses a custom Firebase Hosting authentication domain in the
+production build. Its OAuth allowlists and deployment checks are documented in
+[Google sign-in setup](docs-source/google-auth-custom-domain.md). The DNS,
+HTTPS, OAuth setup and a real signed-in test must be verified separately.
+
 ### Optional Cloud development
 
 `npm run dev` loads the checked-in development Firebase Web configuration and

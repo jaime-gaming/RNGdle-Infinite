@@ -236,7 +236,9 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   in the browser build.
 - Enable Email/Password and Google in Firebase Authentication; Google is
   already enabled for `rngdle-infinite-jg`. Add
-  `rngdle-infinite.jaime-gaming.com` and `localhost` to authorized domains.
+  `rngdle-infinite.jaime-gaming.com`, `auth.jaime-gaming.com` and `localhost` to authorized domains. Production
+  uses `auth.jaime-gaming.com` as the Firebase Hosting auth domain; see
+  `docs-source/google-auth-custom-domain.md` and verify OAuth before deploying.
   This Firebase Console change is required before cloud sign-in works on the
   custom host; it is separate from the Cloudflare Worker/DNS setup. Create
   Firestore in a European location and publish `firestore.rules` before testing
