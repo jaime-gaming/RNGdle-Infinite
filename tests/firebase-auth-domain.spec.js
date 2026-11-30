@@ -13,13 +13,15 @@ const environment = (file) =>
       }),
   );
 
-test("the production Firebase auth helper uses the custom hostname, not a URL", () => {
+test("production keeps the established Firebase auth hostname", () => {
   const env = environment(".env.production");
   expect(env.VITE_FIREBASE_PROJECT_ID).toBe("rngdle-infinite-jg");
-  expect(env.VITE_FIREBASE_AUTH_DOMAIN).toBe("auth.jaime-gaming.com");
+  expect(env.VITE_FIREBASE_AUTH_DOMAIN).toBe(
+    "rngdle-infinite-jg.firebaseapp.com",
+  );
   expect(
     new URL(`https://${env.VITE_FIREBASE_AUTH_DOMAIN}/__/auth/handler`).href,
-  ).toBe("https://auth.jaime-gaming.com/__/auth/handler");
+  ).toBe("https://rngdle-infinite-jg.firebaseapp.com/__/auth/handler");
   expect(environment(".env.example").VITE_FIREBASE_AUTH_DOMAIN).toBe(
     env.VITE_FIREBASE_AUTH_DOMAIN,
   );
