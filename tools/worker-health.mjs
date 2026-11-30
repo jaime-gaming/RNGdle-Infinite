@@ -52,9 +52,6 @@ export async function checkDeploymentHealth(origin, fetcher = fetch) {
   try {
     body = await response.json();
   } catch {}
-  // Without a sign-in token the endpoint must refuse the request as a sign-in
-  // problem. This only checks that the bindings exist; it does not validate
-  // their contents or exercise Google, Firestore, or the Durable Object.
   if (response.status === 401 && body?.code === "sign-in-required")
     return {
       healthy: true,

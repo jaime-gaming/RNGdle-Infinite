@@ -186,3 +186,64 @@ test("global budget enforces 20 attempts per UTC day and a six-hour per-code coo
     Date.now = original;
   }
 });
+
+test("incident query authentication preserves the secret URL without an Authorization header", async () => {
+  const sent = [];
+  const handler = createIncidentEndpoint({
+    fetcher: async (url, options) => {
+      sent.push({ url, options });
+      return new Response(null, { status: 202 });
+    },
+    reserveBudget: async () => true,
+  });
+  const response = await handler(reportRequest(), {
+    INCIDENT_IO_ALERT_EVENTS_URL: `${sourceUrl}?token=test-secret`,
+  });
+  expect(await response.json()).toMatchObject({ accepted: true });
+  expect(sent[0].url).toBe(`${sourceUrl}?token=test-secret`);
+  expect(sent[0].options.headers.Authorization).toBeUndefined();
+  expect(sent[0].options.redirect).toBe("error");
+});
+
+test("incident URLs with unexpected query parameters or unsafe destinations fail closed", async () => {
+  for (const url of [
+    `${sourceUrl}?token=`,
+    `${sourceUrl}?token=x&other=y`,
+    `${sourceUrl}?token=x&token=y`,
+    "https://evil.example/v2/alert_events/http/id?token=x",
+    `${sourceUrl}?token=x#fragment`,
+  ]) {
+    let forwarded = false;
+    const handler = createIncidentEndpoint({
+      fetcher: async () => {
+        forwarded = true;
+        return new Response(null, { status: 202 });
+      },
+      reserveBudget: async () => true,
+    });
+    const response = await handler(reportRequest(), {
+      INCIDENT_IO_ALERT_EVENTS_URL: url,
+    });
+    expect(await response.json()).toMatchObject({
+      accepted: false,
+      reason: "not-configured",
+    });
+    expect(forwarded).toBe(false);
+  }
+});
+
+test("incident bearer configuration accepts the full header value without a double prefix", async () => {
+  let authorization;
+  const handler = createIncidentEndpoint({
+    fetcher: async (_, options) => {
+      authorization = options.headers.Authorization;
+      return new Response(null, { status: 202 });
+    },
+    reserveBudget: async () => true,
+  });
+  await handler(reportRequest(), {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+    INCIDENT_IO_ALERT_EVENTS_TOKEN: "Bearer test-token",
+  });
+  expect(authorization).toBe("Bearer test-token");
+});

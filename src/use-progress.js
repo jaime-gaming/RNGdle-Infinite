@@ -350,7 +350,6 @@ export function useProgress({
       userId,
       (security) => {
         if (!active) return;
-        // An outage may have started while this ordinary status was in flight.
         if (!checkSave && outageForAccount(userId, localStorage)) return;
         if (!recoverCloudStatus(userId, security)) setGameSecurity(security);
       },
@@ -431,9 +430,6 @@ export function useProgress({
         outageForAccount(userId, localStorage)?.sessionId !== sessionId
       )
         return;
-      // A recovery status also verifies the player's Firestore save can be
-      // read. A paused account is
-      // Cloud's decision, not an outage: stop probing and show the notice.
       if (security) {
         recoverCloudStatus(userId, security);
         return;

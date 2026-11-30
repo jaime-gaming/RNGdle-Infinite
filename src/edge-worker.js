@@ -50,7 +50,11 @@ function configuredAlertUrl(value) {
       url.pathname.length > INCIDENT_PATH_PREFIX.length &&
       !url.username &&
       !url.password &&
-      !url.search &&
+      !url.port &&
+      (!url.search ||
+        (url.searchParams.size === 1 &&
+          url.searchParams.has("token") &&
+          Boolean(url.searchParams.get("token")))) &&
       !url.hash
       ? url.href
       : "";
@@ -212,16 +216,16 @@ export function createIncidentEndpoint({
 
     const target = configuredAlertUrl(env.INCIDENT_IO_ALERT_EVENTS_URL);
     const token = env.INCIDENT_IO_ALERT_EVENTS_TOKEN;
-    if (
-      !target ||
-      typeof token !== "string" ||
-      !token.trim() ||
-      /[\r\n]/.test(token)
-    ) {
+    const queryToken = target && new URL(target).searchParams.has("token");
+    const headerToken =
+      typeof token === "string" && token.trim() && !/[\r\n]/.test(token)
+        ? token.trim().replace(/^Bearer\s+/i, "")
+        : "";
+    if (!target || (!queryToken && !headerToken)) {
       if (now - lastConfigWarning >= 300_000) {
         lastConfigWarning = now;
         console.warn(
-          "[RNGdle Worker] Incident alert source URL or token is not configured.",
+          "[RNGdle Worker] Incident alert source URL or authentication is not configured.",
         );
       }
       return jsonResponse(202, {
@@ -254,8 +258,11 @@ export function createIncidentEndpoint({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token.trim()}`,
+          ...(!queryToken && headerToken
+            ? { Authorization: `Bearer ${headerToken}` }
+            : {}),
         },
+        redirect: "error",
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(5_000),
       });

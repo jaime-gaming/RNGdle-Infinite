@@ -6,6 +6,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import WinterEventHeader from "./WinterEventHeader.jsx";
 import WinterEventGuide from "./WinterEventGuide.jsx";
+import WinterFestival from "./WinterFestival.jsx";
 import {
   CalendarDays,
   Check,
@@ -45,7 +46,7 @@ import {
 } from "../rngmas.js";
 import { passBoostById } from "../battle-pass.js";
 import { formatEP } from "../roll-data.js";
-import { pathForSubpage } from "../router.js";
+import { pathForPage, pathForSubpage } from "../router.js";
 import { waitText } from "../tasks.js";
 import { useModalDialog } from "../use-modal-dialog.js";
 import { useRngmasStatus } from "../use-rngmas.js";
@@ -252,57 +253,18 @@ function doorRewardLabel(door) {
 
 function weekRulesTextFor(week) {
   if (week.metric === "purchases") {
-    return "Buy from three distinct stalls below, then claim this chapter's aura before December 15 UTC. Each stall can be bought once.";
+    return "Buy from three distinct stalls in Shop → RNGmas, then claim before December 15 UTC. Each stall can be bought once.";
   }
   if (week.metric === "exchanged") {
-    return "Exchange 100 Snowcoins below, then claim this chapter's aura before December 22 UTC. Coins earned from rolls do not count toward the exchange goal.";
+    return "Exchange 100 Snowcoins in Shop → RNGmas, then claim before December 22 UTC. Coins earned from rolls do not count toward this goal.";
   }
   if (week.metric === "contains0") {
-    return "Finish 120 online rolls that contain the digit 0 before December 29 UTC. Claim this chapter's aura when done.";
+    return `Finish ${week.goal} main online rolls containing the digit 0 before December 29 UTC. Claim this chapter's aura when done.`;
   }
   if (week.metric === "rolls") {
-    return "Finish 150 online rolls before January 2 UTC. Claim this chapter's aura when done.";
+    return `Finish ${week.goal} main online rolls before January 2 UTC. Claim this chapter's aura when done.`;
   }
   return "Progress comes from your primary online roll only. Auto-Roll counts. Claim before this chapter ends; there is no catch-up.";
-}
-
-const SNOW_COLORS = ["#ffffff", "#e2e8f0", "#cbd5e1"];
-
-function RngmasSnow({ count = 26 }) {
-  const [flakes] = React.useState(() =>
-    Array.from({ length: count }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      delay: Math.random() * 12,
-      duration: 10 + Math.random() * 10,
-      size: 3 + Math.random() * 6,
-      color: SNOW_COLORS[Math.floor(Math.random() * SNOW_COLORS.length)],
-    })),
-  );
-  const prefersReduced =
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced) return null;
-  return (
-    <div className="rngmas-snow" aria-hidden="true">
-      {flakes.map((flake) => (
-        <div
-          key={flake.id}
-          className="rngmas-snow-flake"
-          style={{
-            left: `${flake.left}vw`,
-            width: `${flake.size}px`,
-            height: `${flake.size}px`,
-            background: flake.color,
-            "--dx": `${(Math.random() - 0.5) * 60}vw`,
-            "animation-delay": `${flake.delay}s`,
-            "animation-duration": `${flake.duration}s`,
-            opacity: Math.random() * 0.6 + 0.2,
-          }}
-        />
-      ))}
-    </div>
-  );
 }
 
 function UnlockToast({ active, title, subtitle, onEnd }) {
@@ -734,7 +696,7 @@ export function AdventTree({ record, status, onClaim, pending }) {
                     }
                   }}
                   aria-label={
-                    "Ornament " +
+                    "Advent door " +
                     day +
                     (isClaimed
                       ? ", lit"
@@ -900,7 +862,7 @@ export function AdventTrail({ record, status, onClaim, pending }) {
           </span>
           <span className="rngmas-trail-stat">
             <strong>{Math.max(0, unlockedDays - opened)}</strong>
-            <small>waiting to open</small>
+            <small>not opened</small>
           </span>
         </div>
       )}
@@ -996,7 +958,9 @@ export function AdventTrail({ record, status, onClaim, pending }) {
           } ${claimable.has(ADVENT_FINALE.day) ? "is-open" : ""} ${
             !doorUnlocked(ADVENT_FINALE.day, now) ? "" : "is-unlocked"
           }`}
-          disabled={!doorUnlocked(ADVENT_FINALE.day, now) || pending}
+          disabled={
+            !claimable.has(ADVENT_FINALE.day) || finaleClaimed || pending
+          }
           onClick={() => {
             if (claimable.has(ADVENT_FINALE.day) && !finaleClaimed) {
               const result = onClaim(ADVENT_FINALE.day);
@@ -1450,6 +1414,15 @@ export function GiftMarket({ progress, status, onAction, pending }) {
   const record = progress.rngmas;
   const index = status.week?.index ?? 0;
   const exchanged = record.snowcoinsExchanged ?? 0;
+  const [amount, setAmount] = useState("1");
+  const quantity = Number(amount);
+  const exchangeAllowed =
+    status.active &&
+    index >= 3 &&
+    Number.isInteger(quantity) &&
+    quantity > 0 &&
+    quantity <= SNOWCOIN_EXCHANGE_CAP - exchanged &&
+    progress.balance >= quantity * SNOWCOIN_EXCHANGE_EP;
 
   return (
     <section className="rngmas-gift-market" aria-label="Gift market">
@@ -1469,6 +1442,21 @@ export function GiftMarket({ progress, status, onAction, pending }) {
         </span>
       </div>
 
+      <div
+        className="winter-stamps"
+        aria-label={`${(record.marketPurchases ?? []).filter((id) => ACTIVE_WINTER_MARKET.some((item) => item.id === id)).length} of ${ACTIVE_WINTER_MARKET.length} stalls visited`}
+      >
+        {ACTIVE_WINTER_MARKET.map((item) => (
+          <span
+            key={item.id}
+            data-earned={(record.marketPurchases ?? []).includes(item.id)}
+            title={item.name}
+          >
+            <ShoppingBag size={14} aria-hidden="true" />
+          </span>
+        ))}
+        <p>Market stalls visited</p>
+      </div>
       <div className="rngmas-market-grid">
         {ACTIVE_WINTER_MARKET.map((item) => {
           const bought = (record.marketPurchases ?? []).includes(item.id);
@@ -1515,7 +1503,13 @@ export function GiftMarket({ progress, status, onAction, pending }) {
               <button
                 type="button"
                 className="secondary-button"
-                disabled={pending || index < 2 || bought || !affordable}
+                disabled={
+                  pending ||
+                  !status.active ||
+                  index < 2 ||
+                  bought ||
+                  !affordable
+                }
                 onClick={() =>
                   onAction(
                     { type: "winter-market-buy", id: item.id },
@@ -1523,45 +1517,55 @@ export function GiftMarket({ progress, status, onAction, pending }) {
                   )
                 }
               >
-                {bought ? "Claimed" : item.price + " coins"}
+                {bought
+                  ? "Claimed"
+                  : `Buy ${item.name}${boost ? ` ×${item.charges ?? 1}` : ""} · ${item.price} coins`}
               </button>
             </article>
           );
         })}
       </div>
 
-      {index >= 3 && (
-        <div className="rngmas-exchange-desk">
-          <h3>EP → Snowcoins</h3>
-          <p>
-            1 Snowcoin costs {formatEP(SNOWCOIN_EXCHANGE_EP)} EP. One-way
-            conversion, no refunds. Maximum {SNOWCOIN_EXCHANGE_CAP} converted
-            during the event.
-          </p>
-          <div className="rngmas-exchange-control">
-            <span>
-              {exchanged} / {SNOWCOIN_EXCHANGE_CAP} converted
-            </span>
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={
-                pending ||
-                exchanged >= SNOWCOIN_EXCHANGE_CAP ||
-                progress.balance < SNOWCOIN_EXCHANGE_EP
-              }
-              onClick={() =>
-                onAction(
-                  { type: "winter-exchange", amount: 1 },
-                  "1 Snowcoin exchanged for EP.",
-                )
-              }
-            >
-              Buy 1 Snowcoin · {formatEP(SNOWCOIN_EXCHANGE_EP)} EP
-            </button>
-          </div>
+      <div className="rngmas-exchange-desk">
+        <h3>EP → Snowcoins</h3>
+        <p>
+          1 Snowcoin costs {formatEP(SNOWCOIN_EXCHANGE_EP)} EP. One-way
+          conversion, no refunds. Maximum {SNOWCOIN_EXCHANGE_CAP} converted
+          during the event.
+        </p>
+        <div className="rngmas-exchange-control">
+          <span>
+            {exchanged} / {SNOWCOIN_EXCHANGE_CAP} converted
+          </span>
+          <label>
+            Snowcoins to exchange{" "}
+            <input
+              aria-label="Snowcoins to exchange"
+              type="number"
+              min="1"
+              max={SNOWCOIN_EXCHANGE_CAP - exchanged}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={pending || !exchangeAllowed}
+            onClick={() =>
+              onAction(
+                { type: "winter-exchange", amount: quantity },
+                `${quantity} Snowcoins exchanged for EP.`,
+              )
+            }
+          >
+            Exchange EP for Snowcoins
+          </button>
         </div>
-      )}
+        {!status.active || index < 3 ? (
+          <p>Exchange opens December 15 UTC.</p>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -1736,133 +1740,90 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         : `Ornament ${day} lit.`,
     );
 
-  const prepareStrike = (weekId) =>
-    run({ type: "golem-smash", golemId: weekId }, "Strike prepared.");
-
-  const now = status.now;
+  const [view, setView] = useState("calendar");
   const record = progress.rngmas;
-  const opened = record.claimed?.length ?? 0;
-  const defeated = Object.values(record.golems ?? {}).filter(
-    (entry) => entry.defeated,
-  ).length;
-
-  function jumpTo(sectionId) {
-    const el = document.getElementById(sectionId);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   return (
     <section
       className="shop-category rngmas-shelf winter-event"
       id="shop-rngmas"
       tabIndex={-1}
     >
-      <RngmasSnow />
-
-      {/* ------------------------------------------------------------------ */}
-      {/*  Section 0: Overview                                               */}
-      {/* ------------------------------------------------------------------ */}
-      <section className="rngmas-hub-section" id="rngmas-section-overview">
-        <div className="rngmas-hub-header">
-          <div>
-            <h1>
-              <Snowflake size={22} aria-hidden="true" />
-              RNGmas 2026
-            </h1>
-            <p>
-              {rngmasRangeLabel()} · all times UTC ·{" "}
-              {status.active ? "live now" : "starts soon"}
-            </p>
-          </div>
-          <div className="rngmas-hub-stats">
-            <div className="rngmas-hub-stat">
-              <strong>
-                {opened} / {ADVENT_DAYS}
-              </strong>
-              <span>ornaments lit</span>
-            </div>
-            <div className="rngmas-hub-stat">
-              <strong>
-                {defeated} / {RNGMAS_WEEKS.length}
-              </strong>
-              <span>chapters claimed</span>
-            </div>
-            <div className="rngmas-hub-stat">
-              <strong>{(record.snowcoins ?? 0).toLocaleString("en-US")}</strong>
-              <span>Snowcoins</span>
-            </div>
-          </div>
-        </div>
-        <p className="rngmas-hub-note">
-          What to do first:{" "}
+      <WinterEventHeader status={status} heading="h1" />
+      <WinterEventGuide status={status} />
+      <div className="winter-shelf-wallet" aria-label="Your winter progress">
+        <span>
+          <strong>
+            {record.claimed?.length ?? 0} / {ADVENT_DAYS}
+          </strong>{" "}
+          ornaments lit
+        </span>
+        <span>
+          <strong>
+            {
+              Object.values(record.golems ?? {}).filter(
+                (entry) => entry.defeated,
+              ).length
+            }{" "}
+            / {RNGMAS_WEEKS.length}
+          </strong>{" "}
+          chapters claimed
+        </span>
+        <span>
+          <strong>{(record.snowcoins ?? 0).toLocaleString("en-US")}</strong>{" "}
+          Snowcoins
+        </span>
+      </div>
+      <nav
+        className="festival-tabs winter-shop-tabs"
+        aria-label="RNGmas shop sections"
+      >
+        {[
+          ["calendar", "Advent tree"],
+          ["rewards", "Rewards"],
+          ["market", "Market & exchange"],
+        ].map(([id, label]) => (
           <button
             type="button"
-            className="text-link"
-            onClick={() => jumpTo("rngmas-section-tree")}
+            className="secondary-button"
+            key={id}
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
           >
-            light today's ornament →
+            {label}
           </button>
-          , then walk the Weekly Path.
-        </p>
-      </section>
-
-      {/* ------------------------------------------------------------------ */}
-      {/*  Section 1: Advent Tree                                            */}
-      {/* ------------------------------------------------------------------ */}
-      <section className="rngmas-hub-section" id="rngmas-section-tree">
-        <AdventTree
-          record={record}
-          status={status}
-          onClaim={claim}
-          pending={pending}
-        />
-      </section>
-
-      {/* ------------------------------------------------------------------ */}
-      {/*  Section 2: Weekly Path                                            */}
-      {/* ------------------------------------------------------------------ */}
-      <section className="rngmas-hub-section" id="rngmas-section-path">
-        <WeeklyPath
-          progress={progress}
-          status={status}
-          onAction={run}
-          onSmash={prepareStrike}
-          pending={pending}
-        />
-      </section>
-
-      {/* ------------------------------------------------------------------ */}
-      {/*  Section 3: Gift Market                                            */}
-      {/* ------------------------------------------------------------------ */}
-      <section className="rngmas-hub-section" id="rngmas-section-market">
-        <GiftMarket
-          progress={progress}
-          status={status}
-          onAction={run}
-          pending={pending}
-        />
-      </section>
-
-      {/* ------------------------------------------------------------------ */}
-      {/*  Section 4: Village Now                                            */}
-      {/* ------------------------------------------------------------------ */}
-      <section className="rngmas-hub-section" id="rngmas-section-village">
-        <VillageNow
-          progress={progress}
-          status={status}
-          onAction={run}
-          pending={pending}
-        />
-      </section>
-
+        ))}
+      </nav>
+      <div className="rngmas-hub-section winter-shop-content">
+        {view === "calendar" && (
+          <AdventTree
+            record={record}
+            status={status}
+            onClaim={claim}
+            pending={pending}
+          />
+        )}
+        {view === "rewards" && (
+          <WinterFestival
+            progress={progress}
+            status={status}
+            onAction={run}
+            pending={pending}
+            collectionOnly
+          />
+        )}
+        {view === "market" && (
+          <GiftMarket
+            progress={progress}
+            status={status}
+            onAction={run}
+            pending={pending}
+          />
+        )}
+      </div>
       <p className="rngmas-shelf-fine">
-        <a href={`${import.meta.env.BASE_URL}tasks?event=rngmas`}>
-          Open RNGmas missions in Tasks →
+        <a href={`${pathForPage("tasks")}?event=rngmas`}>
+          Explore weekly chapters and missions in Tasks →
         </a>
-      </p>
-      <p className="rngmas-shelf-fine">
-        The calendar and weekly activities award EP and permanent auras. Nothing
-        here changes roll odds, scoring tables, badge values or cooldowns.
       </p>
     </section>
   );

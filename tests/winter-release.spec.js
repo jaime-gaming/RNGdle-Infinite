@@ -203,3 +203,21 @@ test("announcement, Tasks, Shop and the winter pass share opaque evergreen styli
   await expect(page.locator(".winter-pass")).toBeVisible();
   await expect(page.locator(".winter-pass .winter-countdown")).toBeVisible();
 });
+
+test("Christmas mode shows its date range and an explicit off state outside the season", async ({
+  page,
+}) => {
+  await seedProgress(page, saved());
+  await pauseClockAt(page, Date.UTC(2026, 10, 28));
+  await page.goto("/tasks?event=rngmas");
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  const control = page.getByRole("menuitemcheckbox", {
+    name: "Christmas mode",
+    exact: true,
+  });
+  await expect(control).toBeDisabled();
+  await expect(control).toHaveAttribute("aria-checked", "false");
+  await expect(control).toContainText("Dec 1, 2026 – Jan 2, 2027");
+  await expect(control).toContainText("Off");
+});

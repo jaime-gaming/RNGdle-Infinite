@@ -47,7 +47,8 @@ for (const [width, height] of [
     });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-checked", "true");
-    await expect(toggle).toHaveText("Christmas mode");
+    await expect(toggle).toContainText("Christmas mode");
+    await expect(toggle).toContainText("Dec 1, 2026 – Jan 2, 2027");
     await expect(group.locator(".appearance-season-note")).toHaveCount(0);
     await toggle.focus();
     await page.keyboard.press("Space");
@@ -210,22 +211,21 @@ test("collecting a live chapter updates its passport and cannot pay again after 
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
   const market = chapter(page, "Christmas market");
-  await expect(market.locator("summary")).toContainText("Reward ready");
-  await market
-    .getByRole("button", { name: "Collect Emberlight", exact: true })
+  await expect(market).toContainText("Reward ready");
+  await market.click();
+  await page
+    .getByRole("button", { name: "Claim Emberlight", exact: true })
     .click();
   await expect
     .poll(async () => (await readSavedProgress(page)).rngmas.snowcoins)
     .toBe(15);
-  await expect(market.locator("summary")).toContainText("Collected");
-  await expect(page.getByLabel("Chapter collection")).toContainText("1 / 5");
+  await expect(page.locator(".winter-chapter-hero")).toContainText(
+    "Reward claimed",
+  );
   await page.reload();
   await waitForApp(page);
-  await page
-    .getByRole("button", { name: "Weekly chapters", exact: true })
-    .click();
   await expect(
-    market.getByRole("button", { name: "In your collection", exact: true }),
+    page.getByRole("button", { name: "In your collection", exact: true }),
   ).toBeDisabled();
   const restored = await readSavedProgress(page);
   expect(restored.rngmas.snowcoins).toBe(15);
@@ -310,6 +310,7 @@ for (const theme of ["Light", "Dark"])
       )
       .evaluateAll((nodes) =>
         nodes.map((node) => ({
+          className: `${node.className} parent=${node.parentElement?.className} winter=${Boolean(node.closest(".winter-tasks"))} image=${getComputedStyle(node).backgroundImage}`,
           color: getComputedStyle(node).backgroundColor,
           opacity: getComputedStyle(node).opacity,
         })),
@@ -317,7 +318,7 @@ for (const theme of ["Light", "Dark"])
     expect(surfaces.length).toBeGreaterThan(4);
     for (const surface of surfaces) {
       expect(surface.opacity).toBe("1");
-      expect(surface.color).toMatch(/^(rgb|oklch|oklab)\(/);
+      expect(surface.color, surface.className).toMatch(/^(rgb|oklch|oklab)\(/);
       expect(surface.color).not.toContain("/");
     }
   });

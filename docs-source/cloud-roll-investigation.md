@@ -36,8 +36,11 @@ Firestore, so its rolls cannot establish production health.
 
 ## Production diagnosis
 
-The reported Worker log `cloud-game-service-account-missing` explicitly confirms
-that `FIREBASE_SERVICE_ACCOUNT_JSON` is absent from that Worker. Create a dedicated
+The earlier Worker log `cloud-game-service-account-missing` confirmed that
+`FIREBASE_SERVICE_ACCOUNT_JSON` was absent at that time. The operator has since
+added the secret, so the current cause is not yet established. Confirm the
+correct Worker, environment, and deployed version, then obtain fresh sanitized
+logs before assuming that the secret is still absent. If still needed, create a dedicated
 Google service account with suitable Firestore access, and install its complete
 JSON as a Cloudflare Worker secret using `npx wrangler secret put
 FIREBASE_SERVICE_ACCOUNT_JSON`. Do not paste it into chat, source code, a Vite

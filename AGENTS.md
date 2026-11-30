@@ -36,7 +36,7 @@ left. `sale-reward` history rows stay parseable and visible.
 RNGmas 2026 and the Battle Pass are the live event exceptions. RNGmas runs from
 1 December 2026 to 2 January 2027 (UTC) in `src/rngmas.js`: the temporary
 Frostfall theme in the Appearance menu (December 1–January 2, after First Light), a 24-door advent calendar on
-`/shop/rngmas`, and five weekly activities. The shop shelf presents them as an ordered hub: overview, advent tree, weekly path, gift market and village now. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
+`/shop/rngmas`, and five weekly activities. The shop shelf presents the advent tree, reward collection, gift market and exchange; weekly chapters and missions live in Tasks. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
 Christmas Day-only star pays the RNGmas Star aura. Golem Smash uses the next normal online roll as damage after preparing a paid strike.
 `progress.rngmas` (`{ id, claimed, finale, golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) is part of the save
 contract and survives every reset, like permanent cosmetics.
@@ -93,6 +93,10 @@ guessing from product kinds, so a `pet-variant` is never listed as handed back.
 Badge gates round up over `BADGE_TOTAL`, so each rung prints the exact badge
 count beside the round share (`badgeGatePercent`) and never the nominal slice.
 Only rolls fund a cycle gate.
+
+Original project material is licensed under CC BY-NC 4.0; third-party assets
+and dependencies retain their own licenses and notices. See `LICENSE` and
+`THIRD_PARTY_NOTICES.md`.
 
 ## Architecture
 
@@ -467,7 +471,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix1`; do not change it
+  flow. The current label is exactly `v0.6.1fix2`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -584,8 +588,7 @@ snow banks and lights behind the content without intercepting input.
 
 `WinterChapters` renders five linked chapter destinations in Tasks. Each
 `?event=rngmas&week=<id>` page has its own scene and can be opened directly;
-other chapters can be explored, but only the live chapter awards its aura. The market and exchange live inside their
-zones and remain usable after their chapter ends until January 2. Summaries
+other chapters can be explored, but only the live chapter awards its aura. The market and exchange live in Shop and remain usable after their chapter ends until January 2. Summaries
 distinguish collected, ready, live, upcoming and closed states. The stall passport derives its marks
 from existing purchase receipts, not a new stamp currency.
 
@@ -600,9 +603,9 @@ reduced-motion path. Keep source/release changelog history untouched.
 
 ## Launch preparation: festival and Legacy deadline
 
-Christmas mode now shows only its name and the activation switch under TEMPORAL:
-a snowflake icon, with no status subtitle or explanatory paragraph. Keep its existing
-accessible checkbox state, persistence and responsive decoration behavior.
+Christmas mode shows its name, date range, on/off state and activation switch
+under TEMPORAL, without an explanatory paragraph. Keep its existing accessible
+checkbox state, persistence and responsive decoration behavior.
 
 `src/winter-festival.js` defines three season-long tasks, four explicitly timed
 live activities. RNGmas offers eight event auras and five companion skins,
@@ -693,7 +696,8 @@ still need an explicit operator deployment; tests do not imply it happened.
 
 ## Incident alert budget
 
-The incident.io HTTP source uses server-only URL and bearer-token secrets. The
+The incident.io HTTP source uses a server-only URL with a query token or a URL
+and bearer-token secret. The
 `INCIDENT_RATE_LIMIT` Durable Object enforces 20 outbound attempts per UTC day
 and a six-hour per-reference cooldown across Worker isolates. If the binding is
 unavailable, forwarding fails closed. Stable keys deduplicate firing events;

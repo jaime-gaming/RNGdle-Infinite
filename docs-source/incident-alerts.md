@@ -1,29 +1,29 @@
 # incident.io alert source and quota protection
 
-The HTTP alert source requires both its URL and its bearer token. Store them as
-separate Cloudflare Worker secrets, never in a Vite variable, Git, browser code,
-logs, or chat:
+The source setup may display **URL, Headers and Body**, not a separate token.
+Sorry: the earlier instruction that a separate token was always shown was wrong.
+Choose **Query authentication** if available and copy the entire URL, including
+`?token=...`, into the Cloudflare Worker secret `INCIDENT_IO_ALERT_EVENTS_URL`.
+The full URL is a secret; never post it in Git, browser code, logs, or chat.
 
-```sh
-npx wrangler secret put INCIDENT_IO_ALERT_EVENTS_URL
-npx wrangler secret put INCIDENT_IO_ALERT_EVENTS_TOKEN
-```
+Alternatively, for header authentication, store the URL without query parameters
+in `INCIDENT_IO_ALERT_EVENTS_URL` and the value from the source's Authorization
+header in `INCIDENT_IO_ALERT_EVENTS_TOKEN`. The Worker accepts the token with or
+without the `Bearer ` prefix. Other header names or custom payload transforms
+are not supported. The Worker sends its own default HTTP alert-event JSON body;
+the example Body in incident.io is not a secret to configure in the Worker.
+Use a default HTTP alert source, enable an alert route and test it on the provider
+side. HTTP success means accepted, not necessarily notified. See
+https://docs.incident.io/api-reference/alert-events-v2/create.
 
-Use the URL and token from the incident.io HTTP alert source. The URL must be
-`https://api.incident.io/v2/alert_events/http/<source-id>`. The Worker sends the
-source token in `Authorization: Bearer ...`. The source configuration and an
-incident.io alert route must be enabled and tested on the provider side; an HTTP
-success means the event was accepted, not that a notification or incident was
-necessarily created. See https://docs.incident.io/integrations/declare-incidents-automatically.
-
-Deploy the Worker with the `INCIDENT_RATE_LIMIT` binding and `v2` SQLite Durable
-Object migration in `wrangler.jsonc`. It fails closed when the limiter or either
-secret is missing: it does not forward unbounded traffic. The endpoint returns
+Set Worker secrets via the dashboard or `npx wrangler secret put` without putting
+values in commands or chat. Deploy the Worker with the `INCIDENT_RATE_LIMIT`
+binding and `v2` SQLite Durable Object migration in `wrangler.jsonc`. It fails
+closed when authentication or the limiter is missing. The endpoint returns
 `not-configured`, `throttled`, or `budget-unavailable-or-exhausted` for a
 suppressed report. A provider rejection is HTTP 502 and logs its HTTP status,
-without the URL, token, or response body. A network failure also logs a sanitized
-message. Use the browser Network panel to inspect `/api/client-errors`; do not
-share the authorization headers or any secret.
+without the URL, token, or response body. Inspect `/api/client-errors` in the
+browser Network panel without sharing credentials.
 
 The browser sends only allowlisted references, only in production, and suppresses
 the same code for five minutes per tab. Worker isolates have a per-IP minute

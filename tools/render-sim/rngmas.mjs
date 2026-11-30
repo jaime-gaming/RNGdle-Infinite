@@ -6,9 +6,12 @@ import { act } from "react";
 import {
   AdventTrail,
   GolemSmash,
+  GiftMarket,
+  AdventTree,
   RngmasEventNotice,
   WinterChapters,
 } from "../../src/components/Rngmas.jsx";
+import RngmasShelf from "../../src/components/Rngmas.jsx";
 import RngmasAura from "../../src/components/RngmasAura.jsx";
 import WinterTasks from "../../src/components/WinterTasks.jsx";
 import RngmasDecor from "../../src/components/RngmasDecor.jsx";
@@ -304,6 +307,130 @@ export async function run() {
       decor?.querySelectorAll(".rngmas-pine, .rngmas-gift, .rngmas-bell")
         .length >= 5,
       "the side ornaments are drawn",
+    );
+    act(() => root.unmount());
+  }
+
+  {
+    const winterProgress = progress();
+    winterProgress.rngmas.snowcoins = 50;
+    const actions = [];
+    const marketStatus = { ...status, week: RNGMAS_WEEKS[2] };
+    const { root, host } = mount(
+      <GiftMarket
+        progress={winterProgress}
+        status={marketStatus}
+        pending={false}
+        onAction={(action) => actions.push(action)}
+      />,
+    );
+    await settle();
+    const buy = [...host.querySelectorAll("button")].find((button) =>
+      button.textContent.includes("Spark Injector ×1"),
+    );
+    check(
+      Boolean(buy) && !buy.disabled,
+      "an affordable market stall can be purchased",
+    );
+    act(() => buy.click());
+    check(
+      actions[0]?.type === "winter-market-buy" &&
+        actions[0]?.id === "snow-spark",
+      "market purchase dispatches the correct action",
+    );
+    const exchange = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Exchange EP for Snowcoins",
+    );
+    check(
+      Boolean(exchange) && !exchange.disabled,
+      "exchange is available during its window",
+    );
+    act(() => exchange.click());
+    check(
+      actions[1]?.type === "winter-exchange" && actions[1]?.amount === 1,
+      "exchange dispatches the selected amount",
+    );
+    act(() =>
+      root.render(
+        <GiftMarket
+          progress={winterProgress}
+          status={{
+            ...marketStatus,
+            active: false,
+            upcoming: true,
+            week: null,
+          }}
+          pending={false}
+          onAction={() => {}}
+        />,
+      ),
+    );
+    check(
+      [...host.querySelectorAll(".rngmas-gift-item button")].every(
+        (button) => button.disabled,
+      ),
+      "market remains closed during preview",
+    );
+    check(
+      host.querySelector(".rngmas-exchange-control button").disabled,
+      "exchange remains closed during preview",
+    );
+    act(() => root.unmount());
+  }
+  {
+    const { root, host } = mount(
+      <AdventTree
+        record={progress().rngmas}
+        status={status}
+        pending={false}
+        onClaim={() => {}}
+      />,
+    );
+    await settle();
+    check(
+      host.querySelectorAll(".rngmas-ornament").length === 24,
+      "the shop tree has 24 accessible daily ornaments",
+    );
+    check(
+      host.querySelectorAll(".rngmas-ornament:not(:disabled)").length === 1,
+      "the shop tree only enables today's ornament",
+    );
+    act(() => root.unmount());
+  }
+
+  {
+    const { root, host } = mount(
+      <RngmasShelf
+        progress={progress()}
+        onAction={async () => ({ ok: true })}
+      />,
+    );
+    await settle();
+    check(
+      Boolean(host.querySelector(".winter-village-header h1")),
+      "Shop shares the village header",
+    );
+    check(
+      Boolean(host.querySelector(".winter-event-guide")),
+      "Shop includes the beginner guide",
+    );
+    check(
+      host.querySelectorAll(".rngmas-ornament").length === 24,
+      "Shop opens on the Advent tree",
+    );
+    const button = (text) =>
+      [...host.querySelectorAll(".winter-shop-tabs button")].find(
+        (entry) => entry.textContent === text,
+      );
+    act(() => button("Rewards").click());
+    check(
+      Boolean(host.querySelector(".festival-collection")),
+      "Shop can display the winter collection",
+    );
+    act(() => button("Market & exchange").click());
+    check(
+      Boolean(host.querySelector(".rngmas-gift-market")),
+      "Shop can display the market and exchange",
     );
     act(() => root.unmount());
   }

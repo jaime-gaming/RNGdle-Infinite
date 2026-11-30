@@ -436,8 +436,6 @@ export function createGameEndpoint({
         security: session.status.security,
       });
 
-    // Recovery must also test the user-token Firestore read used by rolls.
-    // A missing document is not an outage: reconciliation can create it later.
     let savedProgress;
     try {
       savedProgress = await readPlayerSave({

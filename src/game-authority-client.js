@@ -165,8 +165,6 @@ export async function requestGameStatus(
       ["cloud-restricted", "restriction-pending"].includes(body?.code) &&
       ["restricted", "pending"].includes(body.security.status);
     if (!(response.ok && body?.ok === true) && !decision) return null;
-    // Older Workers ignore the query. Never mistake their status for a verified
-    // save read; explicit restriction decisions remain valid without it.
     if (checkSave && !decision && body?.saveChecked !== true) return null;
     updateSecurity(onSecurity, body.security);
     return body.security;

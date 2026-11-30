@@ -3,14 +3,10 @@ import { pathForPage, pathForSubpage } from "../router.js";
 
 export default function WinterEventGuide({ status }) {
   return (
-    <details
-      className="winter-event-guide"
-      aria-label="How RNGmas works"
-      open={!status.active}
-    >
+    <details className="winter-event-guide" aria-label="How RNGmas works" open>
       <summary>
-        <strong>How RNGmas works</strong>
-        <span>Tasks for missions · Shop for calendar & market</span>
+        <strong>Welcome to the snow village</strong>
+        <span>How to help prepare the great tree</span>
       </summary>
       <div>
         <strong>
@@ -18,31 +14,33 @@ export default function WinterEventGuide({ status }) {
         </strong>
         <p>
           {status.active
-            ? "Main online rolls progress several activities together. Auto-Roll counts; offline and extra skill rolls do not."
-            : "The November 28 update is a preview. Playing starts December 1 at 00:00 UTC; Christmas mode remains off until then."}
+            ? "Help the village prepare its great tree! Your own rolls and claims fill your personal itinerary; there is no shared village counter."
+            : status.over
+              ? "The season has ended. Your permanent rewards are still yours."
+              : "The November 28 update is a preview. The snow village opens December 1 at 00:00 UTC; Christmas mode remains off until then."}
         </p>
       </div>
       <ol>
         <li>
-          <strong>Roll & complete</strong>
+          <strong>Help the village</strong>
           <span>
-            Tasks → RNGmas: three season missions, rotating commissions,
-            gatherings and weekly chapter claims.
+            Main online rolls earn Snowcoins and progress missions in Tasks →
+            RNGmas. Auto-Roll counts; offline and extra skill rolls do not.
           </span>
         </li>
         <li>
-          <strong>Claim on time</strong>
+          <strong>Light the tree</strong>
           <span>
-            Collect each mission inside its UTC window. In Shop, claim today's
-            Advent door before midnight. No catch-up.
+            In Shop → RNGmas, open today's Advent door before midnight UTC.
+            Claim weekly chapters and timed activities before they close; missed
+            windows cannot be caught up.
           </span>
         </li>
         <li>
-          <strong>Keep your rewards</strong>
+          <strong>Visit the market</strong>
           <span>
-            Eight event auras and five companion skins stay yours. Boosts are
-            banked for you to activate; Snowcoins buy market rewards until
-            January 2.
+            Spend Snowcoins on winter rewards in Shop. Auras and companion skins
+            are permanent; boosts are banked for the Pass.
           </span>
         </li>
       </ol>
@@ -59,7 +57,8 @@ export default function WinterEventGuide({ status }) {
       </div>
       <p className="winter-guide-fine">
         No altered odds or cooldowns. Base companions are required to equip
-        their skins. Unspent event currency expires with the market.
+        their skins. Unspent Snowcoins can only be spent while the market is
+        open.
       </p>
     </details>
   );
