@@ -69,10 +69,13 @@ never included in `dist/`.
 ## Diagnosing a 503
 
 A `503` from `/api/game/status` or `/api/game/roll` means the Worker could not
-verify the request. It is a deployment fault, not a player fault, and the
-browser cannot repair it. The Worker writes one line to its log before the
-browser receives `NT605`. Read that line in the Cloudflare dashboard
-(**Workers → rngdle-infinite → Logs**) or with `npx wrangler tail`:
+verify the request. It is a service or deployment fault, not a player fault,
+and the browser cannot repair it. The Worker writes one line to its log before
+the browser receives a coarse reference: `CL316` for deployment setup, `CL317`
+for the player-save read, or `CL318` for another Worker dependency. A request
+that never reaches the Worker keeps `NT605`. Read the internal log line in the
+Cloudflare dashboard (**Workers → rngdle-infinite → Logs**) or with
+`npx wrangler tail`:
 
 | Worker log tag                       | What is missing                                     | Setup step                                              |
 | ------------------------------------ | --------------------------------------------------- | ------------------------------------------------------- |
@@ -100,16 +103,21 @@ If a roll error shows a `Reference` code, include that code when asking for help
 It identifies the kind of failure without containing an account ID, save data,
 roll number, or browser identifier. Common references are:
 
-| Reference | Meaning                                                         |
-| --------- | --------------------------------------------------------------- |
-| `NT605`   | The Cloud-roll verification service is temporarily unavailable. |
-| `CL303`   | Cloud access is paused for this account.                        |
-| `CL304`   | The Cloud save service could not be reached.                    |
-| `CL307`   | The signed-in account changed; reload before retrying.          |
-| `CL314`   | Online play is waiting for the Cloud save to finish syncing.    |
-| `GM504`   | The server cooldown has not finished.                           |
-| `NT604`   | The server response could not be checked.                       |
-| `NT606`   | This browser could not prepare a secure roll request.           |
+| Reference | Meaning                                                               |
+| --------- | --------------------------------------------------------------------- |
+| `CL301`   | Cloud progress could not be loaded.                                   |
+| `CL302`   | Cloud progress could not be synchronized.                             |
+| `CL303`   | Cloud access is paused for this account.                              |
+| `CL304`   | The Cloud save service could not be reached.                          |
+| `CL307`   | The signed-in account changed; reload before retrying.                |
+| `CL314`   | Online play is waiting for the Cloud save to finish syncing.          |
+| `CL316`   | Cloud Worker setup needs attention; check deployment bindings/config. |
+| `CL317`   | The Worker could not check the player save; check Firestore access.   |
+| `CL318`   | A Worker dependency failed; check its detailed log tag.               |
+| `NT605`   | No stage hint was available; check the request and Worker logs.       |
+| `GM504`   | The server cooldown has not finished.                                 |
+| `NT604`   | The server response could not be checked.                             |
+| `NT606`   | This browser could not prepare a secure roll request.                 |
 
 The message next to the reference explains what to do; these references are for
 support and diagnostics, not a statement that the player did anything wrong.
