@@ -38,7 +38,11 @@ import {
 } from "../src/progress.js";
 import { readSavedRaw, readSavedProgress } from "./helpers/save.js";
 import { gzipSync, strToU8 } from "fflate";
-import { LEGACY_SAVE_VAULT_TAG } from "../src/save-codec.js";
+import {
+  LEGACY_SAVE_VAULT_TAG,
+  PREVIOUS_SAVE_VAULT_TAG,
+  SAVE_COMPACT_KEY_NAMES,
+} from "../src/save-codec.js";
 
 function fakeStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -68,7 +72,7 @@ test("the backup copy is compressed, exact and about twenty times smaller", () =
   expect(isReadableSave(raw)).toBe(true);
 });
 
-test("legacy vault payloads remain readable while new writes use compact keys", () => {
+test("old Base64 vault payloads remain readable while new writes use compact Base85 keys", () => {
   const legacyRaw = save(1234);
   const legacyBytes = gzipSync(strToU8(legacyRaw));
   const legacyBinary = Array.from(legacyBytes, (byte) =>
@@ -76,6 +80,31 @@ test("legacy vault payloads remain readable while new writes use compact keys", 
   ).join("");
   const legacyPacked = `${LEGACY_SAVE_VAULT_TAG}${btoa(legacyBinary)}`;
   expect(unpackVaultSave(legacyPacked)).toBe(legacyRaw);
+
+  const names = new Map(
+    SAVE_COMPACT_KEY_NAMES.map((name, index) => [
+      name,
+      `~${index.toString(36)}`,
+    ]),
+  );
+  const compact = (value) => {
+    if (Array.isArray(value)) return value.map(compact);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        names.get(key) ?? key,
+        compact(entry),
+      ]),
+    );
+  };
+  const previousBytes = gzipSync(
+    strToU8(`J${JSON.stringify(compact(JSON.parse(legacyRaw)))}`),
+  );
+  const previousBinary = Array.from(previousBytes, (byte) =>
+    String.fromCharCode(byte),
+  ).join("");
+  const previousPacked = `${PREVIOUS_SAVE_VAULT_TAG}${btoa(previousBinary)}`;
+  expect(unpackVaultSave(previousPacked)).toBe(legacyRaw);
 
   const detailed = JSON.stringify({
     ...emptyProgress(),
@@ -86,6 +115,9 @@ test("legacy vault payloads remain readable while new writes use compact keys", 
   const packed = packVaultSave(detailed);
   expect(unpackVaultSave(packed)).toBe(detailed);
   expect(packed.startsWith(SAVE_VAULT_TAG)).toBe(true);
+  expect([...packed].every((character) => character.charCodeAt(0) < 128)).toBe(
+    true,
+  );
 });
 
 test("vault decompression refuses a gzip bomb beyond the save-size ceiling", () => {
@@ -485,14 +517,17 @@ test("playing the game keeps a compressed backup in this browser", async ({
       page.evaluate((key) => localStorage.getItem(key), SAVE_VAULT_KEY),
     )
     .toBeTruthy();
-  const vault = await page.evaluate((key) => {
-    const envelope = JSON.parse(localStorage.getItem(key));
-    return {
-      packed: typeof envelope.raw === "string",
-      compressed: envelope.raw.startsWith("rngvault2:"),
-      bigger: envelope.raw.length,
-    };
-  }, SAVE_VAULT_KEY);
+  const vault = await page.evaluate(
+    ({ key, tag }) => {
+      const envelope = JSON.parse(localStorage.getItem(key));
+      return {
+        packed: typeof envelope.raw === "string",
+        compressed: envelope.raw.startsWith(tag),
+        bigger: envelope.raw.length,
+      };
+    },
+    { key: SAVE_VAULT_KEY, tag: SAVE_VAULT_TAG },
+  );
   const decoded = await readSavedRaw(page);
   expect(vault.packed).toBe(true);
   expect(vault.compressed).toBe(true);

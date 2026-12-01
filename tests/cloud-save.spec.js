@@ -814,11 +814,11 @@ test("Firestore payloads use the vault compression and round-trip the whole save
   };
   const packed = encodeCloudSave(save);
 
-  expect(packed.startsWith("rngvault2:")).toBe(true);
+  expect(packed.startsWith(SAVE_VAULT_TAG)).toBe(true);
   expect(decodeCloudSave(packed)).toEqual(save);
 });
 
-test("12,500 history entries and a maximum avatar fit within the Cloud save byte budget", () => {
+test("12,500 history entries and a maximum avatar fit within Firestore's 900 KB save budget", () => {
   const prefix = "data:image/png;base64,";
   const avatar = `${prefix}${randomBytes(180_000)
     .toString("base64")
@@ -870,10 +870,19 @@ test("12,500 history entries and a maximum avatar fit within the Cloud save byte
     })),
   };
   const packed = encodeCloudSave(save);
-  expect(new TextEncoder().encode(packed).byteLength).toBeLessThan(1_000_000);
+  expect(new TextEncoder().encode(packed).byteLength).toBeLessThan(900_000);
   const restored = decodeCloudSave(packed);
   expect(restored.profile.avatar).toBe(avatar);
   expect(restored.history).toHaveLength(HISTORY_LIMIT);
+  expect(restored).toEqual(save);
+});
+
+test("Cloud encoding refuses payloads above the Firestore rules limit before any write", () => {
+  const oversized = {
+    ...emptyProgress(),
+    padding: randomBytes(1_000_000).toString("base64"),
+  };
+  expect(() => encodeCloudSave(oversized)).toThrow(/too large to back up/);
 });
 
 test("uncompressed legacy save documents remain readable", () => {

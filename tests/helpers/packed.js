@@ -9,9 +9,15 @@ const fflateUmd = fs.readFileSync(
 export async function installPackedSaveDecoder(page) {
   await page.addInitScript({ content: fflateUmd });
   await page.addInitScript((keyNames) => {
-    const currentTag = "rngvault2:",
+    const currentTag = "rngvault3:",
+      previousTag = "rngvault2:",
       legacyTag = "rngvault1:",
-      marker = "~";
+      marker = "~",
+      alphabet =
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+    const values = new Int16Array(128).fill(-1);
+    for (let index = 0; index < alphabet.length; index++)
+      values[alphabet.charCodeAt(index)] = index;
     const names = new Map(
       keyNames.map((name, index) => [`${marker}${index.toString(36)}`, name]),
     );
@@ -27,21 +33,57 @@ export async function installPackedSaveDecoder(page) {
         }),
       );
     };
+    const decode85 = (text) => {
+      const separator = text.indexOf(":");
+      if (separator < 1) return null;
+      const lengthText = text.slice(0, separator);
+      if (!/^[0-9a-z]+$/.test(lengthText)) return null;
+      const length = Number.parseInt(lengthText, 36);
+      if (!Number.isSafeInteger(length) || length < 1 || length > 2_000_000)
+        return null;
+      const encoded = text.slice(separator + 1);
+      const blocks = Math.ceil(length / 4);
+      if (encoded.length !== blocks * 5) return null;
+      const bytes = new Uint8Array(blocks * 4);
+      for (let offset = 0; offset < encoded.length; offset += 5) {
+        let value = 0;
+        for (let index = 0; index < 5; index++) {
+          const code = encoded.charCodeAt(offset + index);
+          if (code >= values.length || values[code] < 0) return null;
+          value = value * 85 + values[code];
+          if (value > 0xffffffff) return null;
+        }
+        const target = (offset / 5) * 4;
+        bytes[target] = Math.floor(value / 0x1000000);
+        bytes[target + 1] = Math.floor(value / 0x10000) & 255;
+        bytes[target + 2] = Math.floor(value / 0x100) & 255;
+        bytes[target + 3] = value & 255;
+      }
+      return bytes.subarray(0, length);
+    };
     window.decodePackedSave = (value) => {
       if (typeof value !== "string") return value;
       const current = value.startsWith(currentTag);
+      const compact = current || value.startsWith(previousTag);
       const tag = current
         ? currentTag
-        : value.startsWith(legacyTag)
-          ? legacyTag
-          : "";
+        : compact
+          ? previousTag
+          : value.startsWith(legacyTag)
+            ? legacyTag
+            : "";
       if (!tag) return value;
-      const binary = atob(value.slice(tag.length));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1)
-        bytes[i] = binary.charCodeAt(i);
+      let bytes;
+      if (current) bytes = decode85(value.slice(tag.length));
+      else {
+        const binary = atob(value.slice(tag.length));
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1)
+          bytes[i] = binary.charCodeAt(i);
+      }
+      if (!bytes) return "";
       const raw = window.fflate.strFromU8(window.fflate.gunzipSync(bytes));
-      if (!current) return raw;
+      if (!compact) return raw;
       if (raw[0] === "R") return raw.slice(1);
       if (raw[0] !== "J") return "";
       return JSON.stringify(expand(JSON.parse(raw.slice(1))));

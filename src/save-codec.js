@@ -1,11 +1,17 @@
 import { gzipSync, gunzipSync, strToU8, strFromU8 } from "fflate";
 
-export const SAVE_VAULT_TAG = "rngvault2:";
+export const SAVE_VAULT_TAG = "rngvault3:";
+export const PREVIOUS_SAVE_VAULT_TAG = "rngvault2:";
 export const LEGACY_SAVE_VAULT_TAG = "rngvault1:";
 
 export const MAX_SAVE_OUTPUT_BYTES = 10_000_000;
 const MAX_PACKED_SAVE_CHARS = 2_000_000;
 const COMPACT_KEY_PREFIX = "~";
+const BASE85_ALPHABET =
+  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+const BASE85_VALUES = new Int16Array(128).fill(-1);
+for (let index = 0; index < BASE85_ALPHABET.length; index++)
+  BASE85_VALUES[BASE85_ALPHABET.charCodeAt(index)] = index;
 const SAVE_KEYS = [
   "id",
   "type",
@@ -61,6 +67,55 @@ function fromBase64(text) {
   return bytes;
 }
 
+function toBase85(bytes) {
+  let data = "";
+  for (let offset = 0; offset < bytes.length; offset += 4) {
+    let value = 0;
+    for (let index = 0; index < 4; index++)
+      value = value * 256 + (bytes[offset + index] ?? 0);
+    let block = "";
+    for (let index = 0; index < 5; index++) {
+      block = BASE85_ALPHABET[value % 85] + block;
+      value = Math.floor(value / 85);
+    }
+    data += block;
+  }
+  return `${bytes.length.toString(36)}:${data}`;
+}
+
+function fromBase85(text) {
+  const separator = text.indexOf(":");
+  if (separator < 1) return null;
+  const lengthText = text.slice(0, separator);
+  if (!/^[0-9a-z]+$/.test(lengthText)) return null;
+  const byteLength = Number.parseInt(lengthText, 36);
+  if (
+    !Number.isSafeInteger(byteLength) ||
+    byteLength < 1 ||
+    byteLength > MAX_PACKED_SAVE_CHARS
+  )
+    return null;
+  const data = text.slice(separator + 1);
+  const blockCount = Math.ceil(byteLength / 4);
+  if (data.length !== blockCount * 5) return null;
+  const output = new Uint8Array(blockCount * 4);
+  for (let offset = 0; offset < data.length; offset += 5) {
+    let value = 0;
+    for (let index = 0; index < 5; index++) {
+      const code = data.charCodeAt(offset + index);
+      if (code >= BASE85_VALUES.length || BASE85_VALUES[code] < 0) return null;
+      value = value * 85 + BASE85_VALUES[code];
+      if (value > 0xffffffff) return null;
+    }
+    const target = (offset / 5) * 4;
+    output[target] = Math.floor(value / 0x1000000);
+    output[target + 1] = Math.floor(value / 0x10000) & 0xff;
+    output[target + 2] = Math.floor(value / 0x100) & 0xff;
+    output[target + 3] = value & 0xff;
+  }
+  return output.subarray(0, byteLength);
+}
+
 function remapSaveKeys(value, direction) {
   if (Array.isArray(value))
     return value.map((entry) => remapSaveKeys(entry, direction));
@@ -94,8 +149,10 @@ function compactSavePayload(raw) {
   }
 }
 
-function unpackCompressedSave(encoded, compact) {
-  const bytes = gunzipSync(fromBase64(encoded), {
+function unpackCompressedSave(encoded, compact, decode = fromBase64) {
+  const compressed = decode(encoded);
+  if (!compressed) return "";
+  const bytes = gunzipSync(compressed, {
     out: new Uint8Array(MAX_SAVE_OUTPUT_BYTES + 1),
   });
   if (bytes.length > MAX_SAVE_OUTPUT_BYTES) return "";
@@ -119,13 +176,20 @@ function unpackCompressedSave(encoded, compact) {
 
 const FAST_COMPRESSION_BYTES = 200_000;
 
-export function packVaultSave(raw) {
+export function packVaultSave(raw, { level: requestedLevel } = {}) {
   if (typeof raw !== "string" || !raw) return "";
   try {
     const payload = compactSavePayload(raw);
     const input = strToU8(`${payload.mode}${payload.raw}`);
-    const level = input.length >= FAST_COMPRESSION_BYTES ? 4 : 6;
-    return `${SAVE_VAULT_TAG}${toBase64(gzipSync(input, { level }))}`;
+    const level =
+      Number.isInteger(requestedLevel) &&
+      requestedLevel >= 1 &&
+      requestedLevel <= 9
+        ? requestedLevel
+        : input.length >= FAST_COMPRESSION_BYTES
+          ? 4
+          : 6;
+    return `${SAVE_VAULT_TAG}${toBase85(gzipSync(input, { level }))}`;
   } catch {
     return raw;
   }
@@ -136,7 +200,22 @@ export function unpackVaultSave(packed) {
   if (packed.startsWith(SAVE_VAULT_TAG)) {
     if (packed.length > MAX_PACKED_SAVE_CHARS) return "";
     try {
-      return unpackCompressedSave(packed.slice(SAVE_VAULT_TAG.length), true);
+      return unpackCompressedSave(
+        packed.slice(SAVE_VAULT_TAG.length),
+        true,
+        fromBase85,
+      );
+    } catch {
+      return "";
+    }
+  }
+  if (packed.startsWith(PREVIOUS_SAVE_VAULT_TAG)) {
+    if (packed.length > MAX_PACKED_SAVE_CHARS) return "";
+    try {
+      return unpackCompressedSave(
+        packed.slice(PREVIOUS_SAVE_VAULT_TAG.length),
+        true,
+      );
     } catch {
       return "";
     }

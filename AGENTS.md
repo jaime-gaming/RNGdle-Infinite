@@ -113,8 +113,8 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   data, records repairs and backs up original bytes. New fields need a default
   in `emptyProgress()`, defensive parsing, and a malformed-save test.
 - **Compressed primary saves.** `writeDeviceSave` always writes the bounded
-  gzip envelope (plain JSON only when gzip is unavailable); a failed write
-  leaves the previous save untouched. Old JSON saves stay readable. Always read
+  gzip, compact-key, Base85 envelope (older Base64 and plain JSON saves remain
+  readable); a failed write leaves the previous save untouched. Always read
   via `parseProgress`/`parseAndRepairProgress` (or decode with
   `unpackVaultSave` for raw JSON consumers). Never delete history, recovery
   slots or owner markers to fit a new save. The activity log keeps 12,500
@@ -247,8 +247,9 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   the security boundary. Do not reintroduce per-request attestation; a visible
   CAPTCHA, if ever needed, must be limited to sign-in only.
 - Saves use one Firestore document per UID at `player_saves/{uid}`. The JSON
-  snapshot is compressed with the existing vault codec to stay below Firestore's
-  1 MiB document limit. Rules are the security boundary.
+  snapshot is compressed with the vault codec; the client rejects payloads over
+  900,000 bytes, matching the Firestore rule and leaving room below its 1 MiB
+  document limit. Rules are the security boundary.
 - `src/firebase.js` creates the app/Auth/Firestore clients;
   `src/use-firebase-auth.js` handles email/password, Google popup/redirect and
   required password linking after Google sign-in; `src/cloud-save.js` owns

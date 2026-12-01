@@ -50,7 +50,7 @@ const CLOUD_DIRTY_USER_PREFIX = `${CLOUD_DIRTY_KEY}:`;
 const CLOUD_CACHE_PREFIX = "rng-infinite-cloud-cache-v1:";
 const UNKNOWN_CLOUD_CACHE_KEY = `${CLOUD_CACHE_PREFIX}unknown-owner`;
 
-const FIRESTORE_SAVE_LIMIT_BYTES = 1_000_000;
+const FIRESTORE_SAVE_LIMIT_BYTES = 900_000;
 
 function storageRef(storage) {
   try {
@@ -950,7 +950,7 @@ export function encodeCloudSave(progress) {
   const raw = JSON.stringify(progress);
   if (!isReadableSave(raw))
     throw new Error("The saved progress could not be opened.");
-  const packed = packVaultSave(raw);
+  const packed = packVaultSave(raw, { level: 6 });
   const bytes = new TextEncoder().encode(packed).byteLength;
   if (bytes > FIRESTORE_SAVE_LIMIT_BYTES)
     throw new Error(
