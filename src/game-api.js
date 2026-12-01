@@ -117,9 +117,8 @@ function jsonResponse(status, body) {
 export function logCloudFault(fault, detail = "", setup = "") {
   try {
     console.error(
-      `[RNGdle Worker] Cloud roll verification unavailable: ${fault}${detail ? ` (${detail})` : ""}.`,
+      `[RNGdle Worker] Cloud roll verification unavailable: ${fault}${detail ? ` (${detail})` : ""}.${setup ? ` Fix: ${setup}` : ""}`,
     );
-    if (setup) console.error(`[RNGdle Worker] Fix this deployment: ${setup}`);
   } catch {}
 }
 

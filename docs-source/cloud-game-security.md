@@ -149,3 +149,14 @@ writing a Cloud save. Migrate save writes through that trusted path while
 keeping local-only play client-side and keeping a read/export/delete path for
 existing saves. Add versioned compatibility and recovery before changing the
 Cloud save write rules.
+
+## Log budget
+
+The Worker configuration disables per-invocation log entries and persists a
+25% head sample of Worker logs. Sampling is per invocation, including errors:
+missing entries do not prove a request succeeded. Query strings are redacted.
+This reduces volume but is not a hard daily quota or guarantee of staying under
+any plan limit. Inspect usage in the Cloudflare dashboard; temporarily raise the
+sampling rate when diagnosing a rare failure, then restore it. These settings
+apply only after deploying the Worker. See `docs-source/winter-sandbox.md` for
+local-only event previews; those previews do not exercise Cloud verification.
