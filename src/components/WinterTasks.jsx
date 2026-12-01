@@ -13,9 +13,7 @@ export default function WinterTasks({ progress, status, onAction, notify }) {
   const chapterFromUrl = () =>
     new URLSearchParams(globalThis.location?.search).get("week") || "";
   const [selectedWeek, setSelectedWeek] = useState(chapterFromUrl);
-  const [view, setView] = useState(() =>
-    chapterFromUrl() ? "weekly" : "festival",
-  );
+  const [view, setView] = useState("weekly");
   useEffect(() => {
     const sync = () => {
       const week = chapterFromUrl();
@@ -110,10 +108,10 @@ export default function WinterTasks({ progress, status, onAction, notify }) {
           progress={progress}
           status={status}
           onAction={run}
-          onSmash={() =>
+          onSmash={(quantity = 1) =>
             run(
-              { type: "golem-smash", golemId: status.week?.id },
-              "Strike prepared. Your next main online roll supplies the damage.",
+              { type: "golem-smash", golemId: status.week?.id, quantity },
+              `${quantity} strike${quantity === 1 ? "" : "s"} prepared. Each main online roll supplies one strike.`,
             )
           }
           pending={pending}

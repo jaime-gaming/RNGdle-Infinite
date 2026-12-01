@@ -400,6 +400,7 @@ export function saveHasProgress(progress) {
       record?.defeated ||
       safeAmount(record?.damage) > 0 ||
       safeAmount(record?.count) > 0 ||
+      safeAmount(record?.gameRounds) > 0 ||
       record?.armed === true
     )
       return true;
@@ -507,7 +508,7 @@ export function saveProgressScore(progress) {
   score += uniqueIds(progress.rngmas?.marketPurchases).size * 25;
   for (const record of Object.values(progress.rngmas?.golems ?? {})) {
     if (record?.defeated) score += 200;
-    score += safeAmount(record?.count);
+    score += safeAmount(record?.count) + safeAmount(record?.gameRounds);
     score += Math.min(200, Math.round(safeAmount(record?.damage) / 10000));
   }
   score += Math.round(
@@ -656,6 +657,13 @@ export function compareSaveRichness(local, cloud) {
   ])) {
     compareNumber(localGolems[id]?.damage, cloudGolems[id]?.damage);
     compareNumber(localGolems[id]?.count, cloudGolems[id]?.count);
+    compareNumber(localGolems[id]?.gameRounds, cloudGolems[id]?.gameRounds);
+    if (
+      !localGolems[id]?.defeated &&
+      !cloudGolems[id]?.defeated &&
+      localGolems[id]?.strikes === cloudGolems[id]?.strikes
+    )
+      compareNumber(localGolems[id]?.queued, cloudGolems[id]?.queued);
     compareFlag(localGolems[id]?.defeated, cloudGolems[id]?.defeated);
   }
   compareNumber(passLifetimeXp(local), passLifetimeXp(cloud));

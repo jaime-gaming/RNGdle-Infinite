@@ -293,6 +293,8 @@ test("the RNGmas record repairs junk", () => {
     strikes: 0,
     count: 0,
     armed: false,
+    queued: 0,
+    gameRounds: 0,
     lastNumber: null,
     defeated: false,
   });

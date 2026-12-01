@@ -1,3 +1,4 @@
+import { winterGameRound, winterChapterReady } from "./winter-games.js";
 import {
   winterCompanionSkin,
   WINTER_COMPANION_SKINS,
@@ -1162,6 +1163,7 @@ const RNGMAS_PARTICIPATION_ACTIONS = new Set([
   "winter-exchange",
   "winter-market-buy",
   "golem-smash",
+  "winter-game-answer",
   "claim-winter-week",
 ]);
 
@@ -1656,7 +1658,11 @@ function applyEvent(state, action) {
       ]),
     };
   }
-  if (action.type === "golem-smash" || action.type === "claim-winter-week") {
+  if (
+    ["golem-smash", "claim-winter-week", "winter-game-answer"].includes(
+      action.type,
+    )
+  ) {
     const at = action.at ?? Math.ceil(gameNow());
     if (!validAmount(at) || at > 8640000000000000)
       throw new Error("Invalid activity time");
@@ -1665,6 +1671,25 @@ function applyEvent(state, action) {
     const rngmas = state.rngmas ?? emptyRngmas();
     const record = rngmas.golems[week.id];
     if (record.defeated) throw new Error("Reward already collected.");
+    if (action.type === "winter-game-answer") {
+      if (action.weekId !== week.id)
+        throw new Error("This chapter is not open.");
+      const round = winterGameRound(week.id, record.gameRounds ?? 0);
+      if (!round || action.round !== (record.gameRounds ?? 0))
+        throw new Error("This round is no longer available.");
+      if (!Number.isInteger(action.answer) || action.answer !== round.answer)
+        throw new Error("Not quite. Try another answer.");
+      return {
+        ...state,
+        rngmas: {
+          ...rngmas,
+          golems: {
+            ...rngmas.golems,
+            [week.id]: { ...record, gameRounds: (record.gameRounds ?? 0) + 1 },
+          },
+        },
+      };
+    }
     if (action.type === "golem-smash") {
       if (week.metric !== "damage")
         throw new Error("Golem Smash is not open this week.");
@@ -1673,19 +1698,25 @@ function applyEvent(state, action) {
       if (record.damage >= week.hp)
         throw new Error("The golem is defeated. Collect your reward.");
       if (state.pendingRoll) throw new Error("Finish your current roll first.");
-      if (state.balance < GOLEM_SMASH_COST)
+      const quantity = action.quantity ?? 1;
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)
+        throw new Error("Choose between one and ten strikes.");
+      if (state.balance < GOLEM_SMASH_COST * quantity)
         throw new Error("Not enough EP to prepare a strike.");
       return {
         ...state,
-        balance: state.balance - GOLEM_SMASH_COST,
+        balance: state.balance - GOLEM_SMASH_COST * quantity,
         rngmas: {
           ...rngmas,
-          golems: { ...rngmas.golems, [week.id]: { ...record, armed: true } },
+          golems: {
+            ...rngmas.golems,
+            [week.id]: { ...record, armed: true, queued: quantity },
+          },
         },
       };
     }
     const count = winterChapterCount(rngmas, week);
-    if (count < week.goal)
+    if (count < week.goal && !winterChapterReady(rngmas, week))
       throw new Error("Complete this week's activity first.");
     if (
       !validAmount(state.balance + week.ep) ||
@@ -1715,7 +1746,7 @@ function applyEvent(state, action) {
         snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + week.coins,
         golems: {
           ...rngmas.golems,
-          [week.id]: { ...record, defeated: true, armed: false },
+          [week.id]: { ...record, defeated: true, armed: false, queued: 0 },
         },
       },
       history: appendHistory(state.history, [

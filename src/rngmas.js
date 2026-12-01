@@ -1,3 +1,4 @@
+import { winterChapterReady } from "./winter-games.js";
 import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
 import {
   WINTER_EXCLUSIVES,
@@ -279,7 +280,7 @@ export const RNGMAS_WEEKS = [
     end: Date.UTC(2026, 11, 15),
     name: "Christmas market",
     blurb:
-      "Buy from any three winter stalls this week to earn Emberlight. The market stays open until January 2.",
+      "Find the best stall prices, or buy from three different winter stalls. The market stays open until January 2.",
     metric: "purchases",
     goal: 3,
     hp: 1000000,
@@ -297,7 +298,7 @@ export const RNGMAS_WEEKS = [
     end: Date.UTC(2026, 11, 22),
     name: "Snowcoin exchange",
     blurb:
-      "Exchange EP for 100 Snowcoins to earn Frostbound. Conversion is one-way and capped at 200 coins.",
+      "Solve the ice exchange puzzles, or exchange 100 Snowcoins. Conversion is one-way and capped at 200 coins.",
     metric: "exchanged",
     goal: 100,
     hp: 1000000,
@@ -314,7 +315,8 @@ export const RNGMAS_WEEKS = [
     start: Date.UTC(2026, 11, 22),
     end: Date.UTC(2026, 11, 29),
     name: "Gift workshop",
-    blurb: "Finish 80 online rolls containing a 0.",
+    blurb:
+      "Complete ribbon patterns, or finish 80 online rolls containing a 0.",
     metric: "contains0",
     goal: 80,
     hp: 1000000,
@@ -331,7 +333,8 @@ export const RNGMAS_WEEKS = [
     start: Date.UTC(2026, 11, 29),
     end: RNGMAS_END,
     name: "Midnight countdown",
-    blurb: "Finish 100 online rolls before the year-end event closes.",
+    blurb:
+      "Solve the countdown puzzles, or finish 100 online rolls before the event closes.",
     metric: "rolls",
     goal: 100,
     hp: 1000000,
@@ -477,7 +480,13 @@ export function recordWinterRoll(record, result, at) {
         ...record.golems,
         [week.id]: {
           ...previous,
-          armed: false,
+          armed:
+            previous.damage + result.number < week.hp &&
+            (previous.queued ?? 1) > 1,
+          queued:
+            previous.damage + result.number >= week.hp
+              ? 0
+              : Math.max(0, (previous.queued ?? 1) - 1),
           damage: Math.min(
             week.hp,
             previous.damage + golemStrikeFor(result.number).damage,
@@ -521,6 +530,8 @@ export function emptyRngmas() {
           strikes: 0,
           count: 0,
           armed: false,
+          queued: 0,
+          gameRounds: 0,
           lastNumber: null,
         },
       ]),
@@ -572,6 +583,18 @@ export function parseRngmas(value, receipts = {}) {
         week.metric === "damage" &&
         record.armed === true &&
         record.defeated !== true,
+      queued:
+        week.metric === "damage" &&
+        record.armed === true &&
+        record.defeated !== true
+          ? validCount(record.queued) && record.queued > 0
+            ? Math.min(record.queued, 10)
+            : 1
+          : 0,
+      gameRounds:
+        week.metric !== "damage" && validCount(record.gameRounds)
+          ? Math.min(record.gameRounds, 5)
+          : 0,
       lastNumber:
         validCount(record.lastNumber) && record.lastNumber <= 1000000
           ? record.lastNumber
@@ -716,7 +739,8 @@ export function winterReadyCount(record, at = gameNow()) {
   if (
     week &&
     !record?.golems?.[week.id]?.defeated &&
-    winterChapterCount(record, week) >= week.goal
+    (winterChapterCount(record, week) >= week.goal ||
+      winterChapterReady(record, week))
   )
     ready++;
   return ready;

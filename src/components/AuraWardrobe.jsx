@@ -17,6 +17,7 @@ const tiers = [
 export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
   const [previewTier, setPreviewTier] = useState("rare");
   const [collection, setCollection] = useState("all");
+  const [search, setSearch] = useState("");
   const [pending, setPending] = useState(false);
   const auras = auraProducts.filter((item) => progress.owned.includes(item.id));
   const hasSpecial = auras.some((item) => item.eventOnly);
@@ -24,8 +25,9 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
     collection === "legacy" && !hasSpecial ? "all" : collection;
   const shownAuras = auras.filter(
     (item) =>
-      visibleCollection === "all" ||
-      (visibleCollection === "legacy" ? item.eventOnly : !item.eventOnly),
+      (visibleCollection === "all" ||
+        (visibleCollection === "legacy" ? item.eventOnly : !item.eventOnly)) &&
+      item.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const equipped = progress.equipped ?? "none";
   const total = auraProducts.filter(
@@ -55,6 +57,26 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
 
   return (
     <div className="wardrobe">
+      <section
+        className="wardrobe-feature"
+        aria-label="Currently equipped aura"
+      >
+        <div className="wardrobe-feature-preview">
+          <NumberBox
+            value="123456"
+            tier={previewTier}
+            aura={equipped === "none" ? undefined : equipped}
+            compact
+          />
+        </div>
+        <div>
+          <span className="wardrobe-kicker">CURRENT LOOK</span>
+          <h3>{productById.get(equipped)?.name ?? "Original"}</h3>
+          <p>
+            Auras are cosmetic. Switching is free and never changes your rolls.
+          </p>
+        </div>
+      </section>
       <div className="wardrobe-head">
         <p className="wardrobe-count">
           <strong>
@@ -79,6 +101,15 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
       </div>
       {auras.length ? (
         <>
+          <label className="wardrobe-search">
+            Search your collection
+            <input
+              type="search"
+              placeholder="Search auras"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
           <div
             className="wardrobe-collections"
             role="group"
@@ -105,6 +136,9 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
                 ? "Special & Limiteds collection"
                 : "No special or limited auras in this save"}
             </h3>
+          )}
+          {!shownAuras.length && (
+            <p className="wardrobe-no-results">No auras match this filter.</p>
           )}
           <ul className="wardrobe-grid">
             <li>
@@ -145,6 +179,13 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
                       <Check size={13} aria-hidden="true" />
                     )}
                   </span>
+                  <small className="wardrobe-slot-state">
+                    {equipped === item.id
+                      ? "Equipped"
+                      : item.eventOnly
+                        ? "Limited · Equip"
+                        : "Equip"}
+                  </small>
                 </button>
               </li>
             ))}

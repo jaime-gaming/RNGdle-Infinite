@@ -3,7 +3,7 @@ import { pathForPage, pathForSubpage } from "../router.js";
 
 export default function WinterEventGuide({ status }) {
   return (
-    <details className="winter-event-guide" aria-label="How RNGmas works" open>
+    <details className="winter-event-guide" aria-label="How RNGmas works">
       <summary>
         <strong>Welcome to the snow village</strong>
         <span>How to help prepare the great tree</span>

@@ -16,6 +16,7 @@ import RngmasAura from "../../src/components/RngmasAura.jsx";
 import WinterTasks from "../../src/components/WinterTasks.jsx";
 import RngmasDecor from "../../src/components/RngmasDecor.jsx";
 import { RNGMAS_WEEKS, emptyRngmas } from "../../src/rngmas.js";
+import { winterGameRound } from "../../src/winter-games.js";
 
 const results = [];
 function check(ok, label) {
@@ -134,6 +135,31 @@ export async function run() {
     check(prepared === 1, "preparation is wired");
     act(() => root.unmount());
   }
+  for (const week of RNGMAS_WEEKS.slice(1)) {
+    let submitted = null;
+    const { root, host } = mount(
+      <GolemSmash
+        progress={progress()}
+        status={{ ...status, now: week.start + 1000, week }}
+        pending={false}
+        onAction={(action) => {
+          submitted = action;
+        }}
+      />,
+    );
+    await settle();
+    const buttons = host.querySelectorAll(".winter-game-options button");
+    check(buttons.length === 3, `${week.name} shows its interactive puzzle`);
+    act(() => buttons[winterGameRound(week.id, 0).answer].click());
+    check(
+      submitted?.type === "winter-game-answer" &&
+        submitted?.weekId === week.id &&
+        submitted?.round === 0,
+      `${week.name} submits its answer`,
+    );
+    act(() => root.unmount());
+  }
+
   {
     const state = progress();
     state.rngmas.golems.ember.defeated = true;
