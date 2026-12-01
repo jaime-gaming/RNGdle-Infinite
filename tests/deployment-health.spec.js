@@ -34,7 +34,33 @@ test("a deployment missing a binding fails the check and names the setup step", 
   );
   expect(health.healthy).toBe(false);
   expect(health.message).toContain("game-security-unavailable");
+  expect(health.message).toContain("NT605");
   expect(health.setup).toContain("cloud-game-security.md");
+});
+
+test("a 503 health check uses the coarse stage hint without exposing Worker tags", async () => {
+  const deployment = await checkDeploymentHealth(
+    "https://game.example",
+    respond(503, {
+      ok: false,
+      code: "game-security-unavailable",
+      hint: "deployment",
+    }),
+  );
+  expect(deployment.message).toContain("CL316");
+  expect(deployment.setup).toContain("Worker variables");
+  expect(deployment.message).not.toContain("cloud-game-");
+
+  const save = await checkDeploymentHealth(
+    "https://game.example",
+    respond(503, {
+      ok: false,
+      code: "cloud-save-unavailable",
+      hint: "save",
+    }),
+  );
+  expect(save.message).toContain("CL317");
+  expect(save.setup).toContain("Firestore rules");
 });
 
 test("an unreachable or unexpected answer is a failed deploy check, not a pass", async () => {

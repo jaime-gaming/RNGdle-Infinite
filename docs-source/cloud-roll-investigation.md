@@ -3,16 +3,20 @@
 ## Meaning and limitations
 
 The banner appears after a roll request fails with a network error (HTTP 0) or
-HTTP 500–599 and the device saves a replacement roll. It does not by itself
-identify the failed dependency. Restrictions, 401/403/409/429 decisions, invalid
-responses and account changes must not activate the fallback.
+HTTP 500–599 and the device saves a replacement roll. Its reference gives a
+coarse stage for classified Worker failures; the Worker log tag identifies the
+specific dependency. Restrictions, 401/403/409/429 decisions, invalid responses
+and account changes must not activate the fallback.
 
 The production path is Firebase session and ID token → `/api/game/roll` Worker →
 Firebase public signing keys → account Durable Object and restriction record read
 with the service account → `player_saves` read with the player's token → roll
 plan → Durable Object. Cloud synchronization separately uses the Firebase
 client and Firestore rules. A 503 may come from any of these dependencies;
-HTTP 0 may mean a network block, timeout or failure before reaching the Worker.
+`CL316`, `CL317` and `CL318` identify deployment setup, player-save read and
+other Worker dependencies, respectively. `NT605` means the response lacked a
+more specific stage. HTTP 0 may mean a network block, timeout or failure before
+reaching the Worker.
 
 ## Defects corrected locally
 
@@ -30,6 +34,11 @@ HTTP 0 may mean a network block, timeout or failure before reaching the Worker.
   The limit remains to avoid indefinite traffic, and the text now says to reload
   after a long outage. A successful read does not guarantee the next write or roll;
   reconciliation retains its own rules.
+- Cloud roll failures now retain the Worker’s coarse `hint` as a support
+  reference (`CL316` setup, `CL317` player-save read, `CL318` dependency), while
+  keeping detailed `cloud-game-*` tags and messages in server logs only. The
+  automatic-local-play warning shows that reference; Cloud save load and sync
+  errors show their `CL301`/`CL302` references in Cloud Account.
 
 Vite development uses a simulated authority and does not verify Firebase or
 Firestore, so its rolls cannot establish production health.
@@ -49,24 +58,50 @@ status and roll; further failures may reveal additional permissions or service
 issues. The change to the secret and any production deployment require authorized
 operator access and are not performed by local tests.
 
-If the problem persists:
+## Manual production verification
 
-1. Reproduce it and record the status and `code`/`hint` of `/api/game/roll` or
-   `/api/game/status` from the browser Network panel. Never share Authorization
-   headers, tokens, save content or account identifiers. HTTP 0 is a local/network
-   failure or timeout; 503 is a service answer; 401 is authentication; 403/409/429
-   have different meanings and are not generic outages.
-2. Check **Workers → rngdle-infinite → Logs** or `npx wrangler tail`. The
-   `cloud-game-*` tags in `cloud-game-security.md` identify the dependencies. An
-   older Worker may log restriction-read failures under the session tag: inspect
-   the detail as well.
-3. Verify the project, secret validity, IAM permissions and `GAME_SESSIONS`
-   binding/migration. A `player_saves` 403 requires checking the player's token,
-   rules and project, not only service-account permissions.
-4. With the correct Worker and rules deployed, test authenticated save read and
-   write, status with the recovery save check, a real roll, and fallback followed
-   by reconciliation. An anonymous 401 or a Vite test is not sufficient.
+The repository tests cannot establish live Firebase, Firestore, Cloudflare or DNS
+health. No production deploy or rules update was performed. The current cause
+remains unknown until the live account is tested.
 
-Local simulations cannot establish production DNS, Cloudflare configuration,
-Firebase permissions or incident.io routing. No production data or rules were
-changed by this investigation.
+1. In **Cloudflare → Workers & Pages → rngdle-infinite → Settings → Variables
+   and Secrets**, confirm `FIREBASE_PROJECT_ID` is `rngdle-infinite-jg` and the
+   `FIREBASE_SERVICE_ACCOUNT_JSON` secret exists in the production environment.
+   Do not paste or share its value. Confirm the `GAME_SESSIONS` binding and `v1`
+   SQLite migration are deployed from `wrangler.jsonc`. A secret-name listing
+   does not prove that its JSON or IAM permissions are valid.
+2. In **Firebase Console → Authentication**, confirm Email/Password and Google
+   are enabled and `rngdle-infinite.jaime-gaming.com` is an authorized domain.
+   `npm run check:firebase` can check the public Auth provider/domain settings
+   from a machine that can reach Firebase; it does not test Firestore or Worker
+   permissions.
+3. Confirm Firestore rules match this repository's `firestore.rules` in
+   project `rngdle-infinite-jg`. If the live rules are stale, review and then
+   run `npm run deploy:rules` from an authenticated operator shell; this updates
+   production rules and is not done by the app. The save document must remain
+   readable to its owner, and the private `cloud_security_status` document must
+   remain client-inaccessible.
+4. Confirm the intended Worker release is deployed to
+   `rngdle-infinite.jaime-gaming.com`. `npm run deploy:worker` deploys the
+   Worker and its Durable Object migration; it is a production action, so run
+   it only through the approved release process. The anonymous deployment check
+   only proves the route responds, not that a signed-in save or roll works.
+5. Sign in with a test Cloud Account, open **Settings → Cloud Account**, and
+   confirm the save status changes to **Progress backed up**. Make a harmless
+   progress change, wait for sync, and verify in DevTools Network that the
+   authenticated `/api/game/roll` succeeds and the save write succeeds. Confirm
+   the corresponding `player_saves` document updates in Firestore without
+   copying its contents or UID into chat. Then sign in on a second browser and
+   confirm the same Cloud profile loads without replacing local progress.
+6. If a roll fails, record only the HTTP status, `Reference` code and broad
+   `hint`; never share Authorization headers, Firebase tokens, account IDs or
+   save bodies. Check **Workers → rngdle-infinite → Logs** or run
+   `npx wrangler tail`. `CL316` points to Worker setup, `CL317` to the player
+   save read, and `CL318` to another Worker dependency. Follow the matching
+   `cloud-game-*` log tag in `cloud-game-security.md`; `CL301`/`CL302` in Cloud
+   Account point to save load/sync instead. HTTP 0 is a client/network failure;
+   401 is sign-in; 403/409/429 are decisions, not generic outages.
+
+An unauthenticated 401, local Vite authority simulation or passing repository
+tests is not sufficient proof of production Cloud health. No production data or
+rules were changed by this investigation.

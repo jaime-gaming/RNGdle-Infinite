@@ -98,9 +98,14 @@ test("the outage mark belongs to one account and one session", () => {
 
 test("an outage is kept per account, so signing in elsewhere does not inherit it", () => {
   const storage = memoryStorage();
-  const first = beginCloudOutage("uid-a", { profileId: "profile-a" }, storage);
+  const first = beginCloudOutage(
+    "uid-a",
+    { profileId: "profile-a", reference: "CL317" },
+    storage,
+  );
   expect(first?.userId).toBe("uid-a");
   expect(first?.sessionId).toMatch(/^outage-/);
+  expect(first?.reference).toBe("CL317");
   // Hitting the same outage again resumes it instead of restarting the backoff.
   expect(beginCloudOutage("uid-a", {}, storage)?.sessionId).toBe(
     first.sessionId,
@@ -199,6 +204,8 @@ test("malformed outage counters and timestamps cannot activate local fallback", 
     at: Date.now(),
     profileId: "profile",
   };
+  storage.setItem(key, JSON.stringify({ ...valid, reference: "internal-tag" }));
+  expect(readCloudOutage(storage)?.reference).toBe("NT605");
   for (const change of [
     { attempts: "1" },
     { attempts: -1 },

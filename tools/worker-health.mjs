@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { gameAuthorityErrorReference } from "../src/error-codes.js";
 
 const WORKER_CONFIG = new URL("../wrangler.jsonc", new URL(import.meta.url));
 
@@ -29,10 +30,6 @@ export function workerDomain() {
   }
 }
 
-// A deployed Worker that never received its secret, or lost its Durable Object
-// binding, answers 503 here with a support reference and no clue for the
-// player. Asking the health endpoint right after the upload turns that into a
-// deployment message while the terminal is still open.
 export async function checkDeploymentHealth(origin, fetcher = fetch) {
   const url = `${origin}/api/game/status`;
   let response;
@@ -59,13 +56,27 @@ export async function checkDeploymentHealth(origin, fetcher = fetch) {
       setup:
         "Test an authenticated Cloud status and roll; check Worker logs for dependency failures.",
     };
-  if (response.status === 503)
+  if (response.status === 503) {
+    const reference = gameAuthorityErrorReference(
+      body?.code ?? "game-security-unavailable",
+      body?.message ?? "",
+      body?.hint ?? "",
+    );
+    const setup = {
+      deployment:
+        "Check Worker variables, secrets and Durable Object bindings, then follow docs-source/cloud-game-security.md.",
+      save: "Check the player token, Firestore rules and Firebase project, then follow docs-source/cloud-game-security.md.",
+      dependency:
+        "Read the matching cloud-game-* Worker log tag, then follow docs-source/cloud-game-security.md.",
+    }[body?.hint];
     return {
       healthy: false,
-      message: `${url} answers 503 ${body?.code ?? "game-security-unavailable"}: this deployment cannot verify Cloud rolls.`,
+      message: `${url} answers 503 ${body?.code ?? "game-security-unavailable"}: this deployment cannot verify Cloud rolls. Reference ${reference}.`,
       setup:
+        setup ??
         "Read the Worker log line for the missing binding, then follow docs-source/cloud-game-security.md.",
     };
+  }
   return {
     healthy: false,
     message: `${url} answered ${response.status} instead of the expected 401.`,

@@ -14,6 +14,7 @@ import {
 import { isEmailPasswordOnlyUser } from "../use-firebase-auth.js";
 import { pathForPage } from "../router.js";
 import { publicProfileId } from "../public-profile.js";
+import { isErrorReference } from "../error-codes.js";
 import "../profile.css";
 import "../cloud-account.css";
 
@@ -683,11 +684,27 @@ export default function CloudAccount({
               {cloud.notice && !cloud.conflict && cloud.notice !== notice && (
                 <p className="cloud-account-note" role="status">
                   {cloud.notice}
+                  {!cloud.error && isErrorReference(cloud.reference) && (
+                    <small
+                      className="cloud-error-reference"
+                      data-testid="cloud-error-reference"
+                    >
+                      Reference {cloud.reference}
+                    </small>
+                  )}
                 </p>
               )}
               {cloud.error && cloud.error !== error && (
                 <p className="profile-error" role="alert">
                   {cloud.error}
+                  {isErrorReference(cloud.reference) && (
+                    <small
+                      className="cloud-error-reference"
+                      data-testid="cloud-error-reference"
+                    >
+                      Reference {cloud.reference}
+                    </small>
+                  )}
                 </p>
               )}
               {auth.error && (

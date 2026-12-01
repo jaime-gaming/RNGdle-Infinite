@@ -114,6 +114,8 @@ import {
 
 const CLOUD_INITIAL_LOAD_TIMEOUT_MS = 5_000;
 const OFFLINE_SETTLE_CHUNK = 48;
+const CLOUD_OUTAGE_WARNING =
+  "Cloud rolls are unavailable right now, so this device is keeping score on its own. Your progress is stored here. The game will check for recovery; if the outage lasts a long time, reload to check again.";
 
 function repairWarning(repairs) {
   if (!repairs.length) return "";
@@ -372,6 +374,12 @@ export function useProgress({
     }
     outageSession.current = mark.sessionId;
     cloudBlocked.current = false;
+    setGameSecurity({
+      status: "warning",
+      warningStage: 1,
+      reference: isErrorReference(mark.reference) ? mark.reference : "NT605",
+      message: CLOUD_OUTAGE_WARNING,
+    });
     setOutageEpoch((epoch) => epoch + 1);
   }, [localPlay, userId]);
 
@@ -408,6 +416,7 @@ export function useProgress({
         sessionId,
         attempts,
         profileId: mark.profileId,
+        reference: mark.reference,
       });
     async function probe() {
       const mark = outageForAccount(userId, localStorage);
@@ -472,33 +481,44 @@ export function useProgress({
     ready: !cloudEnabled || (authReady && !userId),
   });
   function updateCloud(next) {
-    if (next.status === "error" && next.error)
-      reportIncident({
-        code: errorReference(next.error, "CL302"),
-        source: "ui-notice",
-      });
+    if (next.status === "error") {
+      const reference = next.error
+        ? errorReference(next.error, "CL302")
+        : isErrorReference(next.reference)
+          ? next.reference
+          : "";
+      if (reference) next = { ...next, reference };
+      else if (next.reference) {
+        const withoutReference = { ...next };
+        delete withoutReference.reference;
+        next = withoutReference;
+      }
+      if (next.error) reportIncident({ code: reference, source: "ui-notice" });
+    } else if (next.reference) {
+      const withoutReference = { ...next };
+      delete withoutReference.reference;
+      next = withoutReference;
+    }
     cloudRef.current = next;
     setCloudState(next);
   }
   // While Cloud cannot verify rolls, play continues on this device. The mark
   // keeps the player on local play across tabs and reloads, and lets the probe
   // resume after a reload without being asked anything.
-  function beginOutage(activeUserId, profileId) {
+  function beginOutage(activeUserId, profileId, reference = "NT605") {
     const mark = beginCloudOutage(
       activeUserId,
-      { active: true, profileId },
+      { active: true, profileId, reference },
       localStorage,
     );
     if (mark) {
       outageSession.current = mark.sessionId;
       setOutageEpoch((epoch) => epoch + 1);
-      // Local play is automatic, so the only thing the player is told is that it
-      // happened and that it will undo itself. No button, no choice.
       setGameSecurity({
         status: "warning",
         warningStage: 1,
-        message:
-          "Cloud rolls are unavailable right now, so this device is keeping score on its own. Your progress is stored here. The game will check for recovery; if the outage lasts a long time, reload to check again.",
+        reference: isErrorReference(reference) ? reference : "NT605",
+        message: CLOUD_OUTAGE_WARNING,
       });
     }
     return mark;
@@ -855,6 +875,7 @@ export function useProgress({
         status: "error",
         ready: localCopyIsOwned,
         userId,
+        reference: "CL301",
         error: localCopyIsOwned
           ? ""
           : "Cloud progress could not be loaded yet. Try again, or sign out to start playing locally; your online save is safe.",
@@ -969,6 +990,7 @@ export function useProgress({
         status: "error",
         ready: localCopyIsOwned,
         userId,
+        reference: "CL301",
         error: localCopyIsOwned
           ? ""
           : "Your online progress could not be loaded. Try again before changing anything." +
@@ -1213,6 +1235,7 @@ export function useProgress({
                 ready: true,
                 userId,
                 updatedAt: cloudRef.current.updatedAt ?? null,
+                reference: "CL302",
                 error: "",
                 notice:
                   "Your device copy is saved. Cloud sync hit a temporary connection or write limit; the game will try again automatically.",
@@ -1952,7 +1975,8 @@ export function useProgress({
           committed,
           presence,
           serverRollRequestKey = null,
-          fallbackAccount = null;
+          fallbackAccount = null,
+          fallbackReference = "";
         if (action.type.startsWith("offline-")) {
           if (!previous.profile || !previous.owned.includes("offline-roller"))
             throw new Error(
@@ -2128,6 +2152,9 @@ export function useProgress({
                   `[RNGdle] Cloud roll verification unavailable: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}.`,
                 );
               if (!allowsLocalFallback(error)) throw error;
+              fallbackReference = isErrorReference(error.reference)
+                ? error.reference
+                : "NT605";
               if (error.status >= 500 && error.status <= 599)
                 reportIncident({
                   code: error.reference || "NT605",
@@ -2203,6 +2230,7 @@ export function useProgress({
             fallbackAccount = {
               userId: auth.userId,
               profileId: previous.profile?.id,
+              reference: fallbackReference,
             };
           const firedPicks = new Set((picks ?? []).map((pick) => pick.skill));
           const fired = serverRoll
@@ -2535,7 +2563,11 @@ export function useProgress({
             } else markLocalCloudDirty();
             if (fallbackAccount) {
               acknowledgeServerRoll();
-              beginOutage(fallbackAccount.userId, fallbackAccount.profileId);
+              beginOutage(
+                fallbackAccount.userId,
+                fallbackAccount.profileId,
+                fallbackAccount.reference,
+              );
             }
             healthy.current = true;
             unsaved.current = new Set();

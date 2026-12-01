@@ -171,6 +171,29 @@ export async function run() {
     sessionStorage.clear();
     rememberCloudOutage({
       userId: UID,
+      sessionId: "outage-reloaded-reference",
+      profileId: PROFILE,
+      reference: "CL317",
+    });
+    installFetch({ fail: { save: true } });
+    fixture = await mount();
+    try {
+      assert.equal(fixture.session.gameSecurity.reference, "CL317");
+      assert.match(
+        fixture.session.gameSecurity.message,
+        /keeping score on its own/,
+      );
+      console.log(
+        "   PASS a reload keeps the Cloud failure reference beside the local-play warning",
+      );
+    } finally {
+      await fixture.unmount();
+    }
+
+    localStorage.clear();
+    sessionStorage.clear();
+    rememberCloudOutage({
+      userId: UID,
       sessionId: "outage-restricted",
       profileId: PROFILE,
     });

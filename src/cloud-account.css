@@ -148,6 +148,12 @@
   font-size: 11.5px;
   line-height: 1.65;
 }
+.cloud-error-reference {
+  display: block;
+  margin-top: 4px;
+  color: color-mix(in srgb, currentColor 78%, transparent);
+  font: 600 10px var(--roll-font);
+}
 .cloud-migration-note {
   margin: 14px 0 2px;
   padding: 11px 12px;

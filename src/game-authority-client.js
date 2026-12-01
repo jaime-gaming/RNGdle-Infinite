@@ -126,7 +126,7 @@ function authorityError(
 ) {
   const error = new Error(message);
   error.code = code;
-  error.reference = gameAuthorityErrorReference(code, message);
+  error.reference = gameAuthorityErrorReference(code, message, hint);
   // A support reference alone cannot tell a provider outage from a blocked
   // request. The HTTP status travels with the error so the notice and the
   // console warning say which one happened.
