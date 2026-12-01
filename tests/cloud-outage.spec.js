@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { webcrypto } from "node:crypto";
 import { emptyProgress } from "../src/progress.js";
-import { cloudUnavailableReason } from "../src/error-codes.js";
+import {
+  cloudUnavailableReason,
+  gameAuthorityErrorReference,
+} from "../src/error-codes.js";
 import {
   createGameEndpoint,
   describeFailure,
@@ -375,10 +378,18 @@ test("recovery checks the player's Firestore read and does not expose the UID in
     result = await endpoint(request("?checkSave=1"), env);
   });
   expect(result.status).toBe(503);
-  expect(await result.json()).toMatchObject({
+  const saveFailure = await result.json();
+  expect(saveFailure).toMatchObject({
     code: "cloud-save-unavailable",
     hint: "save",
   });
+  expect(
+    gameAuthorityErrorReference(
+      saveFailure.code,
+      saveFailure.message,
+      saveFailure.hint,
+    ),
+  ).toBe("CL317");
   expect(log).toContain(GAME_FAULTS.save);
   expect(log).not.toContain(UID);
   saveAvailable = true;

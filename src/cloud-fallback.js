@@ -1,3 +1,5 @@
+import { isErrorReference } from "./error-codes.js";
+
 // A Cloud outage must not become a manual decision. While the Worker cannot
 // verify rolls, the game keeps playing on this device; a short probe keeps
 // asking whether Cloud is back, and when it answers the saved progress is
@@ -54,6 +56,9 @@ export function readCloudOutage(storage) {
       ...stored,
       attempts: Math.min(stored.attempts ?? 0, CLOUD_RECOVERY_MAX_ATTEMPTS),
       profileId: stored.profileId ?? "",
+      reference: isErrorReference(stored.reference)
+        ? stored.reference
+        : "NT605",
     };
   } catch {
     return null;
@@ -61,7 +66,14 @@ export function readCloudOutage(storage) {
 }
 
 export function rememberCloudOutage(
-  { userId, sessionId, attempts = 0, at = Date.now(), profileId = "" } = {},
+  {
+    userId,
+    sessionId,
+    attempts = 0,
+    at = Date.now(),
+    profileId = "",
+    reference = "NT605",
+  } = {},
   storage,
 ) {
   try {
@@ -78,6 +90,7 @@ export function rememberCloudOutage(
           Math.max(0, Math.trunc(Number(attempts) || 0)),
         ),
         profileId: typeof profileId === "string" ? profileId : "",
+        reference: isErrorReference(reference) ? reference : "NT605",
         at,
       }),
     );
@@ -112,14 +125,14 @@ export function outageForAccount(userId, storage) {
 
 export function beginCloudOutage(
   userId,
-  { active = true, profileId } = {},
+  { active = true, profileId, reference = "NT605" } = {},
   storage,
 ) {
   if (!active || typeof userId !== "string" || !userId) return null;
   const existing = outageForAccount(userId, storage);
   if (existing) return existing;
   const sessionId = `outage-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  rememberCloudOutage({ userId, sessionId, profileId }, storage);
+  rememberCloudOutage({ userId, sessionId, profileId, reference }, storage);
   return outageForAccount(userId, storage);
 }
 

@@ -12,6 +12,15 @@ export function installDom(url = "http://localhost/") {
   globalThis.HTMLElement = win.HTMLElement;
   globalThis.Element = win.Element;
   globalThis.Node = win.Node;
+  const ResizeObserverImpl =
+    win.ResizeObserver ??
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  win.ResizeObserver = ResizeObserverImpl;
+  globalThis.ResizeObserver = ResizeObserverImpl;
   globalThis.Event = win.Event;
   globalThis.CustomEvent = win.CustomEvent;
   globalThis.getComputedStyle = win.getComputedStyle.bind(win);

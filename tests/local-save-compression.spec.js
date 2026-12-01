@@ -154,7 +154,7 @@ test("every primary write is compressed, even with free storage", () => {
   expect(unpackVaultSave(store.getItem(PROGRESS_KEY))).toBe('{"ok":true}');
 });
 
-test("a full 10,000-entry log round-trips inside a tight storage quota", () => {
+test("a full 12,500-entry log round-trips inside a tight storage quota", () => {
   const full = {
     ...state,
     history: Array.from({ length: HISTORY_LIMIT }, (_, i) => ({

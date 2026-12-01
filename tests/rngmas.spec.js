@@ -10,6 +10,7 @@ import {
   ADVENT_FINALE,
   recordWinterRoll,
   GOLEM_SMASH_COST,
+  RNGMAS_ID,
   RNGMAS_WEEKS,
   adventDoorAt,
   adventFinaleAt,
@@ -146,6 +147,33 @@ const completeNumber = (state, number, id, source) =>
     result: evaluate(number),
     ...(source ? { source } : {}),
   });
+
+test("first live online participation is saved once while offline and preview rolls stay unstamped", () => {
+  const start = { ...emptyProgress(), profile: testProfile };
+  const preview = applyProgress(start, {
+    type: "complete",
+    id: "before-season",
+    at: BEFORE,
+    cooldownUntil: 0,
+    result: evaluate(1337),
+  });
+  expect(preview.events[RNGMAS_ID]).toBeUndefined();
+
+  const offline = completeNumber(start, 123456, "offline-roll", "offline");
+  expect(offline.events[RNGMAS_ID]).toBeUndefined();
+
+  const online = completeNumber(start, 123456, "online-roll");
+  expect(online.events[RNGMAS_ID]).toEqual({ at: GOLEM_AT });
+  const later = applyProgress(online, {
+    type: "claim-advent",
+    day: 2,
+    at: GOLEM_AT,
+  });
+  expect(later.events[RNGMAS_ID]).toEqual({ at: GOLEM_AT });
+  expect(parseProgress(JSON.stringify(later)).events[RNGMAS_ID]).toEqual({
+    at: GOLEM_AT,
+  });
+});
 
 test("a paid strike uses one real online result and survives save/reload", () => {
   let state = { ...emptyProgress(), profile: testProfile, balance: 6000000 };

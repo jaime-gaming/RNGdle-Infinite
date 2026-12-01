@@ -160,6 +160,53 @@ test("a failed roll request cannot clear a previous restriction through its erro
   expect(callbacks).toBe(0);
 });
 
+test("Worker hints map to similar but distinct player references without exposing log tags", async ({
+  page,
+}) => {
+  for (const { hint, reference } of [
+    { hint: "deployment", reference: "CL316" },
+    { hint: "save", reference: "CL317" },
+    { hint: "dependency", reference: "CL318" },
+    { hint: "unknown", reference: "NT605" },
+  ]) {
+    await page.route("**/api/game/roll", (route) =>
+      route.fulfill({
+        status: 503,
+        json: {
+          ok: false,
+          code: "game-security-unavailable",
+          hint,
+          message:
+            "Cloud rolls cannot be verified right now. Your saved progress is safe; try again later or continue locally.",
+        },
+      }),
+    );
+    const failure = await page.evaluate(async () => {
+      const { describeCloudVerificationFailure, requestServerRoll } =
+        await import("/src/game-authority-client.js");
+      try {
+        await requestServerRoll("account-a", "test-profile");
+      } catch (error) {
+        return {
+          message: error.message,
+          reference: error.reference,
+          details: describeCloudVerificationFailure(error),
+        };
+      }
+      return null;
+    });
+    expect(failure.reference).toBe(reference);
+    expect(failure.details).toMatchObject({
+      reference,
+      hint,
+      status: 503,
+      where: "the Worker could not verify the roll",
+    });
+    expect(failure.message).not.toContain("cloud-game-");
+    await page.unroute("**/api/game/roll");
+  }
+});
+
 test("recovery requires an explicit save-read confirmation from the Worker", async ({
   page,
 }) => {

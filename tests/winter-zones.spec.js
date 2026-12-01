@@ -19,6 +19,35 @@ const state = () => ({
 const chapter = (page, name) =>
   page.getByRole("link", { name: new RegExp(name, "i") });
 
+test("selected RNGmas tabs use winter green and brass instead of the sale accent", async ({
+  page,
+}) => {
+  await seedProgress(page, state());
+  await pauseClockAt(page, AT);
+  await page.goto("/shop/rngmas");
+  await waitForApp(page);
+  const inspectSelectedTab = async (selector) => {
+    const tab = page.locator(`${selector} button[aria-pressed="true"]`).first();
+    await expect(tab).toBeVisible();
+    const style = await tab.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return {
+        background: computed.backgroundColor,
+        border: computed.borderColor,
+        shadow: computed.boxShadow,
+      };
+    });
+    expect(style.background).toBe("rgb(23, 75, 61)");
+    expect(style.border).toBe("rgb(213, 169, 79)");
+    expect(style.shadow).not.toContain("220, 38, 38");
+  };
+  await inspectSelectedTab(".winter-shop-tabs");
+
+  await page.goto("/tasks?event=rngmas");
+  await waitForApp(page);
+  await inspectSelectedTab(".winter-tasks .festival-tabs");
+});
+
 for (const [width, height] of [
   [360, 800],
   [768, 1024],

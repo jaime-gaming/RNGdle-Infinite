@@ -189,9 +189,17 @@ export async function run() {
         /keeping score on its own/.test(notice.message ?? ""),
       "the player is told the game switched to local play by itself",
     );
+    check(
+      notice.reference === "CL316",
+      "the local-play warning keeps the Cloud failure stage reference",
+    );
     const mark = readCloudOutage();
     check(Boolean(mark), "the outage leaves a mark for this account");
     check(mark?.userId === UID, "the mark records which account hit it");
+    check(
+      mark?.reference === "CL316",
+      "the outage mark keeps the failure reference",
+    );
     check(
       sessionStorage.getItem("rng-infinite-pending-game-roll-v1") === null,
       "a committed local replacement cannot later replay the abandoned Cloud request",

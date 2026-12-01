@@ -77,6 +77,7 @@ import {
   capHistory,
   HISTORY_LIMIT,
   HISTORY_WARNING,
+  isEventRecord,
   pruneCycle,
   pruneOldest,
 } from "./history-log.js";
@@ -164,6 +165,7 @@ import {
   ADVENT_FINALE,
   GOLEM_SMASH_COST,
   RNGMAS_COSMETICS_BY_ID,
+  RNGMAS_ID,
   RNGMAS_WEEKS,
   adventDoorAt,
   adventFinaleAt,
@@ -297,7 +299,7 @@ export function emptyProgress() {
   };
 }
 
-const KNOWN_EVENTS = new Set([RNGWEEN_ID]);
+const KNOWN_EVENTS = new Set([RNGWEEN_ID, RNGMAS_ID]);
 
 function parseEvents(value) {
   const events = {};
@@ -1152,9 +1154,44 @@ function ensurePassSeason(state, at) {
   return next;
 }
 
+const RNGMAS_PARTICIPATION_ACTIONS = new Set([
+  "complete",
+  "claim-advent",
+  "winter-special-claim",
+  "winter-parcel",
+  "winter-exchange",
+  "winter-market-buy",
+  "golem-smash",
+  "claim-winter-week",
+]);
+
+function rngmasParticipationAt(action) {
+  if (
+    !RNGMAS_PARTICIPATION_ACTIONS.has(action?.type) ||
+    (action.type === "complete" && action.source === "offline")
+  )
+    return null;
+  const at =
+    action.at ?? Math.ceil(action.type === "complete" ? Date.now() : gameNow());
+  return validAmount(at) && at > 0 && rngmasWeekAt(at) ? at : null;
+}
+
+function recordRngmasParticipation(progress, at) {
+  const previous = progress.events?.[RNGMAS_ID]?.at;
+  if (validAmount(previous) && previous > 0 && previous <= 8640000000000000)
+    return progress;
+  return {
+    ...progress,
+    events: { ...(progress.events ?? {}), [RNGMAS_ID]: { at } },
+  };
+}
+
 export function applyProgress(state, action) {
-  const next = applyEvent(state, action);
+  let next = applyEvent(state, action);
   if (next === state || !Array.isArray(next.history)) return next;
+  const participatedAt = rngmasParticipationAt(action);
+  if (participatedAt !== null)
+    next = recordRngmasParticipation(next, participatedAt);
   if (next.history.length <= HISTORY_LIMIT) return next;
 
   const cut = capHistory(next.history, next.bookmarks);
@@ -1349,7 +1386,7 @@ function applyEvent(state, action) {
       loadouts: state.loadouts ?? [],
       goalId: state.goalId ?? null,
       events: state.events ?? {},
-      history: [keepsake],
+      history: [...(state.history ?? []).filter(isEventRecord), keepsake],
     };
     return preservePermanentCosmetics(state, next);
   }

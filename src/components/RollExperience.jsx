@@ -258,7 +258,9 @@ export default function RollExperience({
   // same reassurance plus the action that helps with this specific failure.
   const cloudUnavailable =
     !session.pendingRoll &&
-    ["NT605", "CL304", "AC402"].includes(errorReferenceCode);
+    ["NT605", "CL304", "CL316", "CL317", "CL318", "AC402"].includes(
+      errorReferenceCode,
+    );
   function recordSettlementError(outcome) {
     const message = outcome.ok ? "" : (outcome.message ?? "");
     setSettleError(message);

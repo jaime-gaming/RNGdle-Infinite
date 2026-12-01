@@ -48,7 +48,10 @@ import CloudProfile from "./components/CloudProfile.jsx";
 import LegalPage from "./components/LegalPage.jsx";
 import { shareCardFromLocation } from "./profile-card.js";
 import { cloudGameAccess } from "./auth-gate.js";
-import { gameAuthorityErrorReference } from "./error-codes.js";
+import {
+  gameAuthorityErrorReference,
+  isErrorReference,
+} from "./error-codes.js";
 import {
   chooseLocalPlay,
   localPlayEnabled,
@@ -471,14 +474,14 @@ function App() {
       notify({
         kind: "warning",
         title: "Entry space is full",
-        text: "The oldest entries now make room for new rolls.",
+        text: "The oldest unprotected entries now make room for new rolls.",
         action: openHistory,
       });
     else if (before < HISTORY_WARNING && historySize >= HISTORY_WARNING)
       notify({
         kind: "warning",
         title: "Low entry space",
-        text: "Open History to bulk delete old entries.",
+        text: "Open History to bulk delete unprotected old entries.",
         action: openHistory,
       });
   }, [historySize]);
@@ -1100,6 +1103,15 @@ function App() {
                     ? cloud.error ||
                       "Cloud progress is unavailable right now. Your online save is safe."
                     : "Cloud progress is checking in the background. You can start locally now."}
+                  {cloud.status === "error" &&
+                    isErrorReference(cloud.reference) && (
+                      <small
+                        className="cloud-error-reference"
+                        data-testid="cloud-error-reference"
+                      >
+                        Reference {cloud.reference}
+                      </small>
+                    )}
                 </span>
                 <div className="cloud-load-actions">
                   {cloud.status === "error" && (
@@ -1180,14 +1192,17 @@ function App() {
                 data-testid="game-security-status"
               >
                 <span>{gameSecurity.message}</span>
-                {gameSecurity.status !== "warning" && (
+                {(gameSecurity.status !== "warning" ||
+                  isErrorReference(gameSecurity.reference)) && (
                   <small className="game-security-reference">
                     Reference{" "}
-                    {gameAuthorityErrorReference(
-                      gameSecurity.status === "restricted"
-                        ? "cloud-restricted"
-                        : "restriction-pending",
-                    )}
+                    {isErrorReference(gameSecurity.reference)
+                      ? gameSecurity.reference
+                      : gameAuthorityErrorReference(
+                          gameSecurity.status === "restricted"
+                            ? "cloud-restricted"
+                            : "restriction-pending",
+                        )}
                   </small>
                 )}
                 {gameSecurity.status === "pending" &&

@@ -1,9 +1,9 @@
-export const HISTORY_LIMIT = 10_000;
+export const HISTORY_LIMIT = 12_500;
 
 export const BOOKMARK_LIMIT = 25;
 export const PROFILE_PIN_PREVIEW_LIMIT = 10;
 
-export const HISTORY_WARNING = 7_500;
+export const HISTORY_WARNING = 10_000;
 
 export function isCycleMarker(entry) {
   return (
@@ -14,9 +14,28 @@ export function isCycleMarker(entry) {
   );
 }
 
+const EVENT_HISTORY_TYPES = new Set([
+  "advent-claim",
+  "golem-smash",
+  "golem-reward",
+  "sale-reward",
+]);
+
+export function isEventRecord(entry) {
+  const type = entry?.type;
+  return (
+    typeof type === "string" &&
+    (type.startsWith("rngween-") ||
+      type.startsWith("winter-") ||
+      type.startsWith("pass-") ||
+      EVENT_HISTORY_TYPES.has(type))
+  );
+}
+
 function isKeptEntry(entry, bookmarks = []) {
   return (
     isCycleMarker(entry) ||
+    isEventRecord(entry) ||
     (entry?.type === "roll" && bookmarks.includes(entry.id))
   );
 }

@@ -44,6 +44,9 @@ const entries = [
   ["CL", 313, "A cloud request timed out."],
   ["CL", 314, "Online play is waiting for account data."],
   ["CL", 315, "Cloud sync paused; device progress is available."],
+  ["CL", 316, "Cloud setup could not be verified."],
+  ["CL", 317, "The Cloud save could not be checked."],
+  ["CL", 318, "The Cloud roll service could not be checked."],
   ["AC", 401, "Sign-in could not be completed."],
   ["AC", 402, "The sign-in session expired."],
   ["AC", 403, "The account needs a password."],
@@ -176,6 +179,13 @@ const GAME_AUTHORITY_REFERENCES = Object.freeze({
   "invalid-game-response": "NT604",
 });
 
+const GAME_AUTHORITY_HINT_REFERENCES = Object.freeze({
+  deployment: "CL316",
+  save: "CL317",
+  dependency: "CL318",
+  "sign-in": "AC402",
+});
+
 function classify(message, fallback) {
   for (const [pattern, id] of classifiers) if (pattern.test(message)) return id;
   return byId.has(fallback) ? fallback : "GM503";
@@ -185,7 +195,12 @@ export function errorReference(message = "", fallback = "GM503") {
   return classify(String(message ?? ""), fallback);
 }
 
-export function gameAuthorityErrorReference(code, message = "") {
+export function gameAuthorityErrorReference(code, message = "", hint = "") {
+  if (
+    ["game-security-unavailable", "cloud-save-unavailable"].includes(code) &&
+    Object.hasOwn(GAME_AUTHORITY_HINT_REFERENCES, hint)
+  )
+    return GAME_AUTHORITY_HINT_REFERENCES[hint];
   if (Object.hasOwn(GAME_AUTHORITY_REFERENCES, code))
     return GAME_AUTHORITY_REFERENCES[code];
   return errorReference(message, "GM516");

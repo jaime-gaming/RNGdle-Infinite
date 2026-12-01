@@ -950,7 +950,7 @@ export function encodeCloudSave(progress) {
   const raw = JSON.stringify(progress);
   if (!isReadableSave(raw))
     throw new Error("The saved progress could not be opened.");
-  const packed = packVaultSave(raw);
+  const packed = packVaultSave(raw, { level: 6 });
   const bytes = new TextEncoder().encode(packed).byteLength;
   if (bytes > FIRESTORE_SAVE_LIMIT_BYTES)
     throw new Error(

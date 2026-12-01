@@ -113,12 +113,13 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   data, records repairs and backs up original bytes. New fields need a default
   in `emptyProgress()`, defensive parsing, and a malformed-save test.
 - **Compressed primary saves.** `writeDeviceSave` always writes the bounded
-  gzip envelope (plain JSON only when gzip is unavailable); a failed write
-  leaves the previous save untouched. Old JSON saves stay readable. Always read
+  gzip, compact-key, Base85 envelope (older Base64 and plain JSON saves remain
+  readable); a failed write leaves the previous save untouched. Always read
   via `parseProgress`/`parseAndRepairProgress` (or decode with
   `unpackVaultSave` for raw JSON consumers). Never delete history, recovery
-  slots or owner markers to fit a new save. The activity log keeps 10,000
-  entries and warns at 7,500.
+  slots or owner markers to fit a new save. The activity log keeps 12,500
+  entries and warns at 10,000. Rebirth markers, bookmarked rolls and event
+  records are protected from cap pruning and bulk deletion.
 - **Cloud save precedence is deliberate.** On first Firebase sign-in, import an
   unowned local save only when that user's Firestore document is missing. Never
   copy a save marked as belonging to another auth user. Reconcile durable game
@@ -203,8 +204,7 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   task collection.
 - `rngweenLimited` keeps the permanent aura and Hexbound ownership receipts;
   currency, temporary purchases and retired gameplay state are discarded.
-- `events` attendance stamps are parse-only historical data. The game does not
-  create new attendance records.
+- `events` stores attendance timestamps. The retired RNGween marker remains parse-only; RNGmas records the first successful online roll or valid event action during its live window. Attendance survives every reset, including Fresh Start.
 - `rngween-*` activity rows stay parseable, visible in history and included in
   historical totals. Their event modules, shops and actions are retired.
 - `preservePermanentCosmetics` protects owned cosmetics when same-profile
@@ -247,8 +247,9 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   the security boundary. Do not reintroduce per-request attestation; a visible
   CAPTCHA, if ever needed, must be limited to sign-in only.
 - Saves use one Firestore document per UID at `player_saves/{uid}`. The JSON
-  snapshot is compressed with the existing vault codec to stay below Firestore's
-  1 MiB document limit. Rules are the security boundary.
+  snapshot is compressed with the vault codec; the client rejects payloads over
+  900,000 bytes, matching the Firestore rule and leaving room below its 1 MiB
+  document limit. Rules are the security boundary.
 - `src/firebase.js` creates the app/Auth/Firestore clients;
   `src/use-firebase-auth.js` handles email/password, Google popup/redirect and
   required password linking after Google sign-in; `src/cloud-save.js` owns
@@ -411,8 +412,10 @@ never depend on the real calendar date.
   validation, presentation and pinned tests.
 - **Profile URLs** use `/profile/<username>`; bare `/profile` is the guest or
   account setup page. The profile logo is uploaded by clicking its picture.
-- **History remains valuable.** Bulk deletion honors bookmarks and preserves
-  archived totals. Legacy event rows are read-only historical records.
+- **History remains valuable.** The log keeps 12,500 entries and warns at
+  10,000. Automatic caps and bulk deletion preserve rebirth markers, bookmarked
+  rolls and event receipts; removed roll totals stay archived. Fresh Start
+  retains event receipts while clearing ordinary history.
 - **Presentation settings do not affect odds, EP, prices or timings.** Offline
   rolls pay EP and enter history; skills charge online only.
 - **Offline Roller pays on its own screen.** `src/components/OfflineRewards.jsx`
@@ -471,7 +474,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix2`; do not change it
+  flow. The current label is exactly `v0.6.1fix3`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
