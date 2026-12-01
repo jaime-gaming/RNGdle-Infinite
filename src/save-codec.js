@@ -117,8 +117,6 @@ function unpackCompressedSave(encoded, compact) {
   }
 }
 
-// Level 6 buys ~0.3% over level 4 on a 10,000-entry log while costing ~40% more
-// time on every single save. Large packs drop to level 4; small ones keep 6.
 const FAST_COMPRESSION_BYTES = 200_000;
 
 export function packVaultSave(raw) {

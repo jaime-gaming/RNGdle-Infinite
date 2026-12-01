@@ -1005,6 +1005,16 @@
 .winter-shop-tabs {
   margin: 0 18px 16px;
 }
+.winter-event .festival-tabs button[aria-pressed="true"] {
+  border-color: var(--winter-gold);
+  background: var(--winter-pine);
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(213 169 79 / 30%);
+}
+.winter-event .festival-tabs button[aria-pressed="true"]:hover {
+  background: #236448;
+  box-shadow: 0 4px 12px rgb(213 169 79 / 38%);
+}
 .winter-shop-content {
   margin: 0 18px 18px;
 }

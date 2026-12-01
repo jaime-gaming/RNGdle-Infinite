@@ -55,9 +55,9 @@ const settle = (state, id, time, tier = "common", ep = 100) =>
     result: { number: 1, totalEP: ep, tier, badges: [] },
   });
 
-test("the log keeps 10,000 entries, and a new roll pushes out only the oldest entry nobody kept", () => {
-  expect(HISTORY_LIMIT).toBe(10_000);
-  expect(HISTORY_WARNING).toBe(7_500);
+test("the log keeps 12,500 entries, and a new roll pushes out only the oldest entry nobody kept", () => {
+  expect(HISTORY_LIMIT).toBe(12_500);
+  expect(HISTORY_WARNING).toBe(10_000);
 
   const history = [rollEntry(0), marker(1, 1), ...rolls(HISTORY_LIMIT - 2, 2)];
   expect(history).toHaveLength(HISTORY_LIMIT);
@@ -109,9 +109,44 @@ test("the cap never removes a cycle marker or a bookmarked roll, however full th
   );
 });
 
+test("event receipts stay protected from automatic caps and manual deletion", () => {
+  const receipts = [
+    { id: "rngween-finale:rngween-2026", type: "rngween-finale", at: BASE },
+    { id: "winter-exchange:one", type: "winter-exchange", at: BASE + 1 },
+    { id: "pass-reward:one", type: "pass-reward", at: BASE + 2 },
+    { id: "sale-reward:one", type: "sale-reward", at: BASE + 3 },
+  ];
+  const history = [...receipts, ...rolls(5)];
+  const capped = capHistory(history, [], receipts.length + 1);
+  expect(capped.history.map((entry) => entry.id)).toEqual([
+    ...receipts.map((entry) => entry.id),
+    "roll:4",
+  ]);
+  expect(capped.removed.map((entry) => entry.id)).toEqual([
+    "roll:0",
+    "roll:1",
+    "roll:2",
+    "roll:3",
+  ]);
+
+  const deleted = pruneOldest(history, [], 5);
+  expect(deleted.removed.map((entry) => entry.id)).toEqual(
+    rolls(5).map((entry) => entry.id),
+  );
+  expect(deleted.history.map((entry) => entry.id)).toEqual(
+    receipts.map((entry) => entry.id),
+  );
+  expect(removableCount(history, [])).toBe(5);
+});
+
 test("cycles are the runs between markers, named by the marker that closes them", () => {
   const history = [
     rollEntry(0),
+    {
+      id: "rngween-finale:rngween-2026",
+      type: "rngween-finale",
+      at: BASE + 30000,
+    },
     rollEntry(1, { id: "roll:bm" }),
     marker(1, 2),
     rollEntry(3),
@@ -123,7 +158,7 @@ test("cycles are the runs between markers, named by the marker that closes them"
     "Before Rebirth 1",
     "Before Rebirth 2",
   ]);
-  expect(finished[0]).toMatchObject({ entries: 1, kept: 1, marker: "reb:1" });
+  expect(finished[0]).toMatchObject({ entries: 1, kept: 2, marker: "reb:1" });
   expect(finished[1]).toMatchObject({ entries: 1, kept: 0, marker: "reb:2" });
   expect(current).toMatchObject({ entries: 1, kept: 0 });
   expect(removableCount(history, ["roll:bm"])).toBe(3);
@@ -208,7 +243,7 @@ test("bulk delete by oldest removes the oldest entries first, skips bookmarks an
   ).toThrow(/Choose a finished cycle/);
 });
 
-test("the space warning starts at 7,500 entries, not before", async ({
+test("the space warning starts at 10,000 entries, not before", async ({
   page,
 }) => {
   await seedProgress(page, {
@@ -225,11 +260,20 @@ test("the space warning starts at 7,500 entries, not before", async ({
   );
 });
 
-test("at 7,500 entries History warns, and bulk delete clears the oldest entries but keeps the bookmark", async ({
+test("at 10,000 entries History warns, and bulk delete clears the oldest entries but keeps the bookmark and event record", async ({
   page,
 }) => {
   await seedProgress(page, {
-    history: rolls(HISTORY_WARNING),
+    history: [
+      {
+        id: "advent:1:2026",
+        type: "advent-claim",
+        at: BASE,
+        day: 1,
+        ep: 10000,
+      },
+      ...rolls(HISTORY_WARNING - 1),
+    ],
     bookmarks: ["roll:10"],
     balance: 1000,
     totalEarned: 1000,
@@ -256,7 +300,7 @@ test("at 7,500 entries History warns, and bulk delete clears the oldest entries 
   await expect(
     page.getByRole("group", { name: "Confirm deletion" }),
   ).toContainText(
-    "Delete 500 entries from the oldest? Bookmarked rolls and rebirth markers stay.",
+    "Delete 500 entries from the oldest? Bookmarked rolls, event records, and rebirth markers stay.",
   );
   expect((await saved(page)).history).toHaveLength(HISTORY_WARNING);
   await page
@@ -269,6 +313,7 @@ test("at 7,500 entries History warns, and bulk delete clears the oldest entries 
   const after = await saved(page);
   expect(after.history).toHaveLength(HISTORY_WARNING - 500);
   expect(after.history.some((e) => e.id === "roll:10")).toBe(true);
+  expect(after.history.some((e) => e.id === "advent:1:2026")).toBe(true);
   expect(after.history.some((e) => e.id === "roll:0")).toBe(false);
   expect(after.bookmarks).toEqual(["roll:10"]);
 
@@ -371,7 +416,7 @@ test("the share and bookmark chips carry no words, but keep their names and thei
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a roll that crosses 7,500 entries announces the warning once, from the roll page", async ({
+test("a roll that crosses 10,000 entries announces the warning once, from the roll page", async ({
   page,
 }) => {
   const found = evaluate(1337).badges.map((b) => b.id);

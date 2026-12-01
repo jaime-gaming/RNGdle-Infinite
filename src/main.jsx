@@ -471,14 +471,14 @@ function App() {
       notify({
         kind: "warning",
         title: "Entry space is full",
-        text: "The oldest entries now make room for new rolls.",
+        text: "The oldest unprotected entries now make room for new rolls.",
         action: openHistory,
       });
     else if (before < HISTORY_WARNING && historySize >= HISTORY_WARNING)
       notify({
         kind: "warning",
         title: "Low entry space",
-        text: "Open History to bulk delete old entries.",
+        text: "Open History to bulk delete unprotected old entries.",
         action: openHistory,
       });
   }, [historySize]);

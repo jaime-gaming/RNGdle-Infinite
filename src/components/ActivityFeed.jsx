@@ -200,7 +200,7 @@ export default function ActivityFeed({
     setPending(null);
     notify?.({
       kind: "done",
-      text: `Deleted ${count(outcome.removed ?? 0)} entries. Bookmarked rolls and rebirth markers were kept.`,
+      text: `Deleted ${count(outcome.removed ?? 0)} entries. Bookmarked rolls, event records, and rebirth markers were kept.`,
     });
   }
   return (
@@ -267,8 +267,8 @@ export default function ActivityFeed({
             </h2>
             <p>
               {spaceFull
-                ? `The log holds ${count(HISTORY_LIMIT)} entries. New rolls now push out the oldest entries that are not bookmarked. Bulk delete to choose what goes.`
-                : `${count(history.length)} of ${count(HISTORY_LIMIT)} entries kept. Bulk delete clears a finished rebirth or your oldest entries, and bookmarked rolls are never removed.`}
+                ? `The log holds ${count(HISTORY_LIMIT)} entries. New rolls push out the oldest entries that are not bookmarked or event records; rebirth markers stay. Bulk delete to choose what goes.`
+                : `${count(history.length)} of ${count(HISTORY_LIMIT)} entries kept. Bulk delete clears a finished rebirth or your oldest entries. Bookmarked rolls, event records and rebirth markers stay.`}
             </p>
           </div>
           <button
@@ -293,10 +293,10 @@ export default function ActivityFeed({
         >
           <h2 id="history-prune-title">Bulk delete</h2>
           <p>
-            Rebirth markers and bookmarked rolls are never removed. Profile and
-            Rebirth figures keep counting what leaves this log, so clearing
-            history never lowers them; your balance, all-time EP and rebirths
-            stay as they are.
+            Rebirth markers, bookmarked rolls and event records are never
+            removed. Profile and Rebirth figures keep counting what leaves this
+            log, so clearing history never lowers them; your balance, all-time
+            EP and rebirths stay as they are.
           </p>
           <h3>Finished rebirths</h3>
           {cycles.finished.length ? (
@@ -310,7 +310,7 @@ export default function ActivityFeed({
                         ? `${count(cycle.entries)} entries`
                         : "Nothing to delete"}
                       {cycle.kept
-                        ? ` · ${count(cycle.kept)} bookmarked kept`
+                        ? ` · ${count(cycle.kept)} protected records kept`
                         : ""}
                       {cycle.started != null
                         ? ` · ${shortDate(cycle.started)} to ${shortDate(cycle.ended)}`
@@ -378,7 +378,8 @@ export default function ActivityFeed({
             >
               <p>
                 Delete {count(pending.count)} entries {pending.what}? Bookmarked
-                rolls and rebirth markers stay. This cannot be undone.
+                rolls, event records, and rebirth markers stay. This cannot be
+                undone.
               </p>
               {pruneError && <p role="alert">{pruneError}</p>}
               <div className="history-prune-actions">
@@ -496,8 +497,9 @@ export default function ActivityFeed({
       )}
       <p className="activity-note">
         Newest first · The log keeps up to {count(HISTORY_LIMIT)} entries, and
-        bookmarked rolls are never removed. Activity is recorded from this
-        update onward; older rolls cannot be reconstructed.
+        bookmarked rolls, event records, and rebirth markers are never removed.
+        Activity is recorded from this update onward; older rolls cannot be
+        reconstructed.
       </p>
       {!events.length ? (
         <section className="activity-empty">

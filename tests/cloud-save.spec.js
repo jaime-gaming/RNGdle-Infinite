@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./helpers/clock.js";
 import { waitForApp } from "./helpers/app.js";
 import {
@@ -33,7 +34,12 @@ import {
 } from "../src/cloud-save.js";
 import { UNKNOWN_CLOUD_OWNER } from "../src/save-owner.js";
 import { SAVE_VAULT_TAG, unpackVaultSave } from "../src/save-codec.js";
-import { applyProgress, emptyProgress } from "../src/progress.js";
+import {
+  AVATAR_LIMIT,
+  applyProgress,
+  emptyProgress,
+  HISTORY_LIMIT,
+} from "../src/progress.js";
 
 function memoryStorage() {
   const data = new Map();
@@ -810,6 +816,64 @@ test("Firestore payloads use the vault compression and round-trip the whole save
 
   expect(packed.startsWith("rngvault2:")).toBe(true);
   expect(decodeCloudSave(packed)).toEqual(save);
+});
+
+test("12,500 history entries and a maximum avatar fit within the Cloud save byte budget", () => {
+  const prefix = "data:image/png;base64,";
+  const avatar = `${prefix}${randomBytes(180_000)
+    .toString("base64")
+    .slice(0, AVATAR_LIMIT - prefix.length)}`;
+  const entropy = randomBytes(HISTORY_LIMIT * 32);
+  let offset = 0;
+  const random = () => {
+    const value = entropy.readUInt32LE(offset);
+    offset += 4;
+    return value;
+  };
+  const tiers = [
+    "trash",
+    "common",
+    "uncommon",
+    "rare",
+    "epic",
+    "anomaly",
+    "mythic",
+    "godly",
+  ];
+  const badges = [
+    "INFINITE_ROLL_7",
+    "INFINITE_DIVISIBLE_BY_3",
+    "INFINITE_PALINDROME",
+    "INFINITE_ZERO",
+  ];
+  const save = {
+    ...emptyProgress(),
+    profile: {
+      id: "size-profile",
+      username: "SizedPlayer",
+      createdAt: 1700000000000,
+      avatar,
+    },
+    history: Array.from({ length: HISTORY_LIMIT }, (_, index) => ({
+      id: randomUUID(),
+      type: "roll",
+      at: 1760000000000 + index * 1000,
+      number: random() % 1000001,
+      tier: tiers[random() % tiers.length],
+      ep: random() % 100000,
+      badges: badges.filter(() => random() % 4 === 0),
+      ...(index % 5 === 0
+        ? { walletBonus: 12500, walletMultiplier: 1.25 }
+        : {}),
+      ...(index % 10 === 0 ? { skills: ["spark", "overdrive"] } : {}),
+      ...(index % 7 === 0 ? { draws: 3 } : {}),
+    })),
+  };
+  const packed = encodeCloudSave(save);
+  expect(new TextEncoder().encode(packed).byteLength).toBeLessThan(1_000_000);
+  const restored = decodeCloudSave(packed);
+  expect(restored.profile.avatar).toBe(avatar);
+  expect(restored.history).toHaveLength(HISTORY_LIMIT);
 });
 
 test("uncompressed legacy save documents remain readable", () => {
