@@ -132,7 +132,7 @@ test("discounted bundles retain historical receipts and malformed prices are rej
   const bought = applyProgress(saved, {
     type: "winter-market-buy",
     id: "snow-surge-bundle",
-    at: Date.UTC(2026, 11, 12),
+    at: Date.UTC(2026, 11, 16),
   });
   expect(bought.rngmas.snowcoins).toBe(60);
   expect(bought.battlePass.boosts.charges["boost-surge"]).toBe(3);
@@ -166,6 +166,9 @@ test("kitchen ingredients, rewards and schedule filters work on a phone", async 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/tasks?event=rngmas");
   await waitForApp(page);
+  await page
+    .getByRole("button", { name: "Missions & live events", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Live schedule", exact: true })
     .click();

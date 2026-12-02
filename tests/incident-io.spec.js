@@ -247,3 +247,57 @@ test("incident bearer configuration accepts the full header value without a doub
   });
   expect(authorization).toBe("Bearer test-token");
 });
+
+test("a failed upstream alert still counts toward the daily limit but may retry after five minutes", async () => {
+  const { IncidentRateLimitDurableObject, INCIDENT_FAILURE_COOLDOWN_MS } =
+    await import("../src/incident-rate-limit.js");
+  const data = new Map();
+  const storage = {
+    get: async (key) => structuredClone(data.get(key)),
+    put: async (key, value) => data.set(key, structuredClone(value)),
+    transaction: async (fn) => fn(storage),
+  };
+  const gate = new IncidentRateLimitDurableObject({ storage });
+  const old = Date.now;
+  let now = Date.UTC(2026, 11, 1);
+  Date.now = () => now;
+  const call = async (input) =>
+    await (
+      await gate.fetch(
+        new Request("https://limit/", {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      )
+    ).json();
+  try {
+    const reserved = await call({ code: "CL316" });
+    expect(reserved.allowed).toBe(true);
+    await call({
+      code: "CL316",
+      action: "failed",
+      reservation: reserved.reservation,
+    });
+    expect((await call({ code: "CL316" })).allowed).toBe(false);
+    now += INCIDENT_FAILURE_COOLDOWN_MS;
+    expect((await call({ code: "CL316" })).allowed).toBe(true);
+    expect(data.get("incident-budget").count).toBe(2);
+  } finally {
+    Date.now = old;
+  }
+});
+
+test("provider rejection marks only the reserved attempt as failed", async () => {
+  const failed = [];
+  const handler = createIncidentEndpoint({
+    fetcher: async () => new Response(null, { status: 401 }),
+    reserveBudget: async () => ({ allowed: true, reservation: 123 }),
+    markFailed: async (...args) => failed.push(args),
+  });
+  const response = await handler(reportRequest(), {
+    INCIDENT_IO_ALERT_EVENTS_URL: sourceUrl,
+    INCIDENT_IO_ALERT_EVENTS_TOKEN: "test-token",
+  });
+  expect(response.status).toBe(502);
+  expect(failed[0].slice(1)).toEqual(["CL301", 123]);
+});

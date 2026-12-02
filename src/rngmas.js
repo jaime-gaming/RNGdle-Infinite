@@ -1,4 +1,10 @@
-import { winterChapterReady } from "./winter-games.js";
+import {
+  winterChapterReady,
+  parseWinterGame,
+  WINTER_GAME_ROUNDS,
+  WINTER_ROLL_CHALLENGES,
+  winterRollChallengeHit,
+} from "./winter-games.js";
 import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
 import {
   WINTER_EXCLUSIVES,
@@ -31,6 +37,22 @@ export function rngmasThemeActive(at = gameNow()) {
 }
 
 export const GOLEM_SMASH_COST = 100000;
+export const WINTER_CABIN_OPENS = Date.UTC(2026, 11, 25);
+export const WINTER_CABIN_GIFTS = [
+  { id: "ep", name: "Golden present", description: "100,000 EP" },
+  { id: "coins", name: "Snowcoin present", description: "25 Snowcoins" },
+  {
+    id: "boost",
+    name: "Surge present",
+    description: "1 Surge Capacitor charge",
+  },
+];
+export const WINTER_CABIN_GIFT = {
+  ep: 100000,
+  coins: 25,
+  boost: "boost-surge",
+  charges: 1,
+};
 
 export const RNGMAS_FAMILY = {
   id: "rngmas",
@@ -255,6 +277,12 @@ export const ACTIVE_WINTER_MARKET = WINTER_MARKET.filter(
   (item) => !item.retired,
 );
 
+// New stalls accumulate through the season; an earlier offer never disappears.
+export function winterMarketUnlockWeek(item) {
+  const index = ACTIVE_WINTER_MARKET.findIndex((offer) => offer.id === item.id);
+  return Math.min(5, Math.max(1, index));
+}
+
 export const RNGMAS_WEEKS = [
   {
     index: 1,
@@ -280,7 +308,7 @@ export const RNGMAS_WEEKS = [
     end: Date.UTC(2026, 11, 15),
     name: "Christmas market",
     blurb:
-      "Find the best stall prices, or buy from three different winter stalls. The market stays open until January 2.",
+      "Deliver even rolls to the lantern market, or buy from three winter stalls. The market stays open until January 2.",
     metric: "purchases",
     goal: 3,
     hp: 1000000,
@@ -298,7 +326,7 @@ export const RNGMAS_WEEKS = [
     end: Date.UTC(2026, 11, 22),
     name: "Snowcoin exchange",
     blurb:
-      "Solve the ice exchange puzzles, or exchange 100 Snowcoins. Conversion is one-way and capped at 200 coins.",
+      "Stamp the ledger with rolls ending in 5, or exchange 100 Snowcoins. Conversion is one-way and capped at 200 coins.",
     metric: "exchanged",
     goal: 100,
     hp: 1000000,
@@ -316,7 +344,7 @@ export const RNGMAS_WEEKS = [
     end: Date.UTC(2026, 11, 29),
     name: "Gift workshop",
     blurb:
-      "Complete ribbon patterns, or finish 80 online rolls containing a 0.",
+      "Find matching adjacent digits for gift ribbons, or finish 80 online rolls containing a 0.",
     metric: "contains0",
     goal: 80,
     hp: 1000000,
@@ -334,7 +362,7 @@ export const RNGMAS_WEEKS = [
     end: RNGMAS_END,
     name: "Midnight countdown",
     blurb:
-      "Solve the countdown puzzles, or finish 100 online rolls before the event closes.",
+      "Light the countdown with high rolls, or finish 100 online rolls before the event closes.",
     metric: "rolls",
     goal: 100,
     hp: 1000000,
@@ -503,7 +531,19 @@ export function recordWinterRoll(record, result, at) {
   );
   return {
     ...record,
-    golems: { ...record.golems, [week.id]: { ...previous, count } },
+    golems: {
+      ...record.golems,
+      [week.id]: {
+        ...previous,
+        count,
+        rollMarks: Math.min(
+          WINTER_ROLL_CHALLENGES[week.id]?.goal ?? 0,
+          (previous.rollMarks ?? 0) +
+            (winterRollChallengeHit(week.id, result.number) ? 1 : 0),
+        ),
+        lastNumber: result.number,
+      },
+    },
   };
 }
 
@@ -516,6 +556,8 @@ export function emptyRngmas() {
     id: RNGMAS_ID,
     claimed: [],
     finale: false,
+    cabinGift: false,
+    cabinGifts: [],
     snowcoins: 0,
     festival: emptyWinterFestival(),
     snowcoinsEarned: 0,
@@ -532,6 +574,9 @@ export function emptyRngmas() {
           armed: false,
           queued: 0,
           gameRounds: 0,
+          rollMarks: 0,
+          gameTurns: 0,
+          game: { phase: "idle", last: "" },
           lastNumber: null,
         },
       ]),
@@ -593,8 +638,28 @@ export function parseRngmas(value, receipts = {}) {
           : 0,
       gameRounds:
         week.metric !== "damage" && validCount(record.gameRounds)
-          ? Math.min(record.gameRounds, 5)
+          ? Math.min(
+              WINTER_GAME_ROUNDS,
+              record.gameRounds * ("gameTurns" in record ? 1 : 2),
+            )
           : 0,
+      rollMarks: Math.min(
+        WINTER_ROLL_CHALLENGES[week.id]?.goal ?? 0,
+        validCount(record.rollMarks)
+          ? record.rollMarks
+          : Math.floor(
+              ((validCount(record.gameRounds)
+                ? Math.min(
+                    WINTER_GAME_ROUNDS,
+                    record.gameRounds * ("gameTurns" in record ? 1 : 2),
+                  )
+                : 0) *
+                (WINTER_ROLL_CHALLENGES[week.id]?.goal ?? 0)) /
+                WINTER_GAME_ROUNDS,
+            ),
+      ),
+      gameTurns: validCount(record.gameTurns) ? record.gameTurns : 0,
+      game: parseWinterGame(week.id, record.game),
       lastNumber:
         validCount(record.lastNumber) && record.lastNumber <= 1000000
           ? record.lastNumber
@@ -635,6 +700,21 @@ export function parseRngmas(value, receipts = {}) {
     festival: parseWinterFestival(value?.festival, owned),
     claimed,
     finale,
+    cabinGift:
+      value?.cabinGift === true ||
+      WINTER_CABIN_GIFTS.every(
+        (gift) =>
+          Array.isArray(value?.cabinGifts) &&
+          value.cabinGifts.includes(gift.id),
+      ),
+    cabinGifts:
+      value?.cabinGift === true
+        ? WINTER_CABIN_GIFTS.map((gift) => gift.id)
+        : WINTER_CABIN_GIFTS.filter(
+            (gift) =>
+              Array.isArray(value?.cabinGifts) &&
+              value.cabinGifts.includes(gift.id),
+          ).map((gift) => gift.id),
     golems,
     snowcoins,
     snowcoinsEarned,
@@ -798,7 +878,7 @@ export function winterRewardSource(id) {
   return item
     ? {
         label: `Winter market · ${item.price} Snowcoins`,
-        opensAt: RNGMAS_WEEKS[1].start,
+        opensAt: RNGMAS_WEEKS[winterMarketUnlockWeek(item) - 1].start,
         closesAt: RNGMAS_END,
         section: "market",
       }

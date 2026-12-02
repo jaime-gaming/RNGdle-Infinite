@@ -181,7 +181,7 @@ test("market exclusives grant permanent auras without minting boost charges", ()
   const action = {
     type: "winter-market-buy",
     id: "snow-polar-axolotl",
-    at: Date.UTC(2026, 11, 10),
+    at: Date.UTC(2026, 11, 30),
   };
   const bought = applyProgress(saved, action);
   expect(bought.owned).toContain("winter-polar-axolotl");
@@ -201,6 +201,9 @@ test("live drive works on a phone and special rewards appear in activity history
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/tasks?event=rngmas");
   await waitForApp(page);
+  await page
+    .getByRole("button", { name: "Missions & live events", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Live schedule", exact: true })
     .click();

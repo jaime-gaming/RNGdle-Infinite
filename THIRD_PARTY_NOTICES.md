@@ -22,6 +22,8 @@ third-party materials below retain their own licenses and notices.
   SIL Open Font License 1.1. Their notices are included in each installed
   `@fontsource-variable/inter`, `@fontsource-variable/plus-jakarta-sans` and
   `@fontsource/space-mono` package's `LICENSE` file.
+- **Three.js:** the 3D cabin uses the MIT-licensed `three` package. Its license
+  and copyright notice are included in the package's `LICENSE` file.
 - **Lucide icons:** the `lucide-react` package carries the ISC license and
   notices for Feather-derived portions. Preserve the package's `LICENSE`.
 

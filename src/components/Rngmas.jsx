@@ -37,6 +37,7 @@ import {
   RNGMAS_WEEKS,
   RNGMAS_DAY_MS,
   RNGMAS_START,
+  winterMarketUnlockWeek,
   adventClaimableDays,
   adventDoorAt,
   adventFinaleAt,
@@ -56,12 +57,13 @@ import NumberBox from "./NumberBox";
 import PetIcon from "./PetIcon.jsx";
 import WinterCountdown from "./WinterCountdown.jsx";
 import WinterMotif from "./WinterMotif.jsx";
+import GiftCabin from "./GiftCabin.jsx";
 import "../rngmas.css";
 import "../winter-missions.css";
 import {
-  winterGameRound,
-  WINTER_GAME_ROUNDS,
   winterChapterReady,
+  winterRollChallengeHit,
+  WINTER_ROLL_CHALLENGES,
 } from "../winter-games.js";
 
 /* ------------------------------------------------------------------ */
@@ -381,66 +383,16 @@ function WinterGolem({ record, goal }) {
 /*  Golem Smash weekly chapter                                        */
 /* ------------------------------------------------------------------ */
 
-function WinterGame({ week, record, onAction, pending }) {
-  const roundNumber = record.gameRounds ?? 0;
-  const round = winterGameRound(week.id, roundNumber);
-  if (!round)
-    return (
-      <p className="winter-game-complete">
-        Puzzle completed · the chapter reward is ready.
-      </p>
-    );
-  return (
-    <section className="winter-game" aria-label={`${round.title} minigame`}>
-      <div className="winter-game-heading">
-        <strong>{round.title}</strong>
-        <span>
-          Round {roundNumber + 1} / {WINTER_GAME_ROUNDS}
-        </span>
-      </div>
-      <progress
-        value={roundNumber}
-        max={WINTER_GAME_ROUNDS}
-        aria-label="Puzzle progress"
-      />
-      <p>{round.prompt}</p>
-      <div className="winter-game-options">
-        {round.options.map((option, index) => (
-          <button
-            type="button"
-            className="secondary-button"
-            key={index}
-            disabled={pending}
-            onClick={() =>
-              onAction(
-                {
-                  type: "winter-game-answer",
-                  weekId: week.id,
-                  round: roundNumber,
-                  answer: index,
-                },
-                "Correct! Next round unlocked.",
-              )
-            }
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      <small>
-        Complete all five rounds, or finish the original activity below. Your
-        progress is saved.
-      </small>
-    </section>
-  );
-}
-
 export function GolemSmash({
   progress,
   status,
   onSmash,
   onClaim,
   onAction,
+  onGolemRoll,
+  rollAvailable = true,
+  rollWait = 0,
+  rollElapsed = 0,
   pending,
 }) {
   const week = status.week;
@@ -450,6 +402,127 @@ export function GolemSmash({
   const count = winterChapterCount(progress.rngmas, week);
   const ready = count >= week.goal || winterChapterReady(progress.rngmas, week);
   const aura = RNGMAS_COSMETICS_BY_ID.get(week.reward);
+  if (isGolem)
+    return (
+      <section className="golem-compact" aria-label="Golem Smash">
+        <div className="golem-compact-art">
+          <WinterGolem record={record} goal={week.goal} />
+        </div>
+        <div className="golem-compact-main">
+          <div className="golem-compact-heading">
+            <div>
+              <span className="eyebrow">
+                CHAPTER {week.index} · {rngmasDateLabel(week.end)} UTC
+              </span>
+              <h3>{week.name}</h3>
+            </div>
+            <span>
+              {record.defeated ? "Claimed" : ready ? "Ready" : "Live"}
+            </span>
+          </div>
+          <div className="winter-mission-meter">
+            <span>
+              {formatEP(count)} / {formatEP(week.hp)} damage
+            </span>
+            <progress max={week.hp} value={count} aria-label="Golem damage" />
+          </div>
+          <div className="golem-compact-stats">
+            <span>
+              <strong>{formatEP(Math.max(0, week.hp - count))}</strong> HP left
+            </span>
+            <span>
+              <strong>{record.strikes}</strong> strikes
+            </span>
+            <span>
+              <strong>
+                {record.lastNumber == null ? "—" : formatEP(record.lastNumber)}
+              </strong>{" "}
+              last hit
+            </span>
+            <span>
+              <strong>{formatEP(GOLEM_SMASH_COST)} EP</strong> per strike
+            </span>
+          </div>
+          <p>
+            Each paid strike uses a normal online roll as damage (0–1,000,000).
+            Its normal EP and cooldown still apply. Extra skill and offline
+            rolls do not add damage. Average: 50 strikes / 5,000,000 EP.
+          </p>
+          {record.armed && !ready && (
+            <p role="status">
+              {record.queued ?? 1} prepaid strike
+              {(record.queued ?? 1) === 1 ? "" : "s"} remaining. Your next
+              online roll lands it.
+            </p>
+          )}
+          {progress.pendingRoll && (
+            <div className="golem-rolling" role="status">
+              <strong>Rolling · damage lands when the reveal finishes</strong>
+              <span>
+                {Math.ceil(
+                  Math.max(0, progress.pendingRoll.rollMS - rollElapsed) / 1000,
+                )}
+                s
+              </span>
+              <progress
+                max={progress.pendingRoll.rollMS || 1}
+                value={rollElapsed}
+                aria-label="Strike roll reveal"
+              />
+              <small>
+                If the reveal cannot finish, open Roll to retry the saved
+                result.
+              </small>
+            </div>
+          )}
+          {!progress.pendingRoll &&
+            !rollAvailable &&
+            !ready &&
+            !record.defeated && (
+              <p role="status">
+                {rollWait > 0
+                  ? `Next roll ready in ${rollWait}s.`
+                  : "Rolling is temporarily unavailable."}
+              </p>
+            )}
+          <div className="golem-compact-actions">
+            {!record.defeated && !ready && (
+              <button
+                type="button"
+                className="primary-button"
+                disabled={
+                  pending ||
+                  !rollAvailable ||
+                  !!progress.pendingRoll ||
+                  (!record.armed && progress.balance < GOLEM_SMASH_COST)
+                }
+                onClick={() => (onGolemRoll ? onGolemRoll() : onSmash?.(1))}
+              >
+                {record.armed
+                  ? "Roll prepaid strike"
+                  : `Roll strike · ${formatEP(GOLEM_SMASH_COST)} EP`}
+              </button>
+            )}
+            <button
+              type="button"
+              className={ready ? "primary-button" : "secondary-button"}
+              disabled={pending || !ready || record.defeated}
+              onClick={onClaim}
+            >
+              {record.defeated
+                ? "In your collection"
+                : ready
+                  ? `Claim ${aura.name}`
+                  : "Reward locked"}
+            </button>
+          </div>
+          <small>
+            {aura.name} · {week.coins} Snowcoins · {week.charges}{" "}
+            {passBoostById(week.boost).name} charges
+          </small>
+        </div>
+      </section>
+    );
   return (
     <section aria-label="Weekly winter activity">
       <ul className="winter-missions">
@@ -484,19 +557,45 @@ export function GolemSmash({
           </div>
           <h3>{week.name}</h3>
           <p>{week.blurb}</p>
-          {!isGolem && onAction && !record.defeated && (
-            <WinterGame
-              week={week}
-              record={record}
-              onAction={onAction}
-              pending={pending}
+          <section
+            className="winter-roll-challenge"
+            aria-label={`${week.name} roll challenge`}
+          >
+            <div>
+              <strong>{WINTER_ROLL_CHALLENGES[week.id].title}</strong>
+              <span>
+                {record.rollMarks ?? 0} / {WINTER_ROLL_CHALLENGES[week.id].goal}
+              </span>
+            </div>
+            <p>{WINTER_ROLL_CHALLENGES[week.id].description}</p>
+            <progress
+              value={record.rollMarks ?? 0}
+              max={WINTER_ROLL_CHALLENGES[week.id].goal}
+              aria-label="Roll challenge progress"
             />
-          )}
-          {!isGolem && (
-            <strong className="winter-alternative-label">
-              Original activity · alternative way to complete
-            </strong>
-          )}
+            {record.lastNumber != null && (
+              <small>
+                Last roll: {formatEP(record.lastNumber)} ·{" "}
+                {winterRollChallengeHit(week.id, record.lastNumber)
+                  ? "matched the challenge"
+                  : "not a match"}
+              </small>
+            )}
+            <small>
+              Main online rolls only. Auto-Roll counts. Extra skill and offline
+              rolls do not. Claim before the chapter closes.
+            </small>
+            <a href={pathForPage("roll")}>Go to Roll →</a>
+            {(record.gameRounds ?? 0) >= 10 && (
+              <small>
+                Your previously completed chapter challenge is still ready to
+                claim.
+              </small>
+            )}
+          </section>
+          <strong className="winter-alternative-label">
+            Alternative way to complete
+          </strong>
           <div className="winter-mission-meter">
             <span>
               {formatEP(count)} / {formatEP(week.goal)}{" "}
@@ -516,55 +615,6 @@ export function GolemSmash({
               aria-label={`${week.name} progress`}
             />
           </div>
-          {isGolem && !ready && !record.defeated && (
-            <>
-              <p className="rngmas-note">
-                One prepared strike uses your next normal roll: 0 to 1,000,000
-                damage, averaging 500,000. No multipliers or critical hits.
-                About 50 strikes (5,000,000 EP) on average. Skills and offline
-                rolls do not add damage.
-              </p>
-              {record.lastNumber != null && (
-                <p role="status">
-                  Last strike: <strong>{formatEP(record.lastNumber)}</strong>{" "}
-                  damage · {record.strikes} strikes
-                </p>
-              )}
-              {record.armed ? (
-                <p role="status">
-                  {record.queued ?? 1} strike
-                  {(record.queued ?? 1) === 1 ? "" : "s"} prepared.{" "}
-                  <a href={import.meta.env.BASE_URL}>Go to Roll</a> to land it.
-                  Saved across reloads; land it before this chapter ends.
-                </p>
-              ) : (
-                <div className="winter-strike-actions">
-                  {[1, 5].map((quantity) => (
-                    <button
-                      key={quantity}
-                      type="button"
-                      className="secondary-button"
-                      disabled={
-                        pending ||
-                        progress.balance < GOLEM_SMASH_COST * quantity ||
-                        !!progress.pendingRoll
-                      }
-                      onClick={() => onSmash(quantity)}
-                    >
-                      Prepare{" "}
-                      {quantity === 1 ? "strike" : `${quantity} strikes`} ·{" "}
-                      {formatEP(GOLEM_SMASH_COST * quantity)} EP
-                    </button>
-                  ))}
-                  <small>
-                    Each prepared strike lands on one online roll. Unused
-                    strikes expire when the chapter ends or the golem is
-                    defeated; no refunds.
-                  </small>
-                </div>
-              )}
-            </>
-          )}
           <p className="winter-mission-reward">
             <Gift size={14} aria-hidden="true" />{" "}
             <strong>
@@ -591,8 +641,9 @@ export function GolemSmash({
           <p>{weekRulesTextFor(week)}</p>
           {!isGolem && (
             <p>
-              Alternatively, solve the five puzzle rounds above during this
-              chapter to unlock the same reward.
+              The roll challenge above is an alternative route to the same
+              reward. Both routes progress independently; the reward can only be
+              claimed once.
             </p>
           )}
           <p>
@@ -621,7 +672,7 @@ function WinterChapter({ week, progress, status, onAction, onSmash, pending }) {
   const label = collected
     ? "Claimed"
     : current
-      ? count >= week.goal
+      ? count >= week.goal || winterChapterReady(progress.rngmas, week)
         ? "Reward ready"
         : "Live now"
       : past
@@ -1139,7 +1190,7 @@ export function WeeklyPath({ progress, status, onAction, onSmash, pending }) {
           const past = now >= week.end;
           const collected = record.golems[week.id].defeated;
           const count = winterChapterCount(record, week);
-          const ready = count >= week.goal;
+          const ready = count >= week.goal || winterChapterReady(record, week);
           const isLast = index === RNGMAS_WEEKS.length - 1;
           return (
             <div key={week.id} className="rngmas-path-stop">
@@ -1270,22 +1321,22 @@ const CHAPTER_SCENES = {
   ember: {
     icon: ShoppingBag,
     place: "The lantern market",
-    detail: "Find the best prices at the lantern stalls.",
+    detail: "Deliver even-numbered rolls to the lantern market.",
   },
   frost: {
     icon: Snowflake,
     place: "The ice exchange",
-    detail: "Solve frosty coin conversions at the ice counter.",
+    detail: "Stamp the exchange ledger with rolls ending in 5.",
   },
   golem: {
     icon: Gift,
     place: "The gift workshop",
-    detail: "Complete ribbon patterns in the gift workshop.",
+    detail: "Find matching digits to wrap the presents.",
   },
   newyear: {
     icon: Sparkles,
     place: "The midnight observatory",
-    detail: "Set the clock for the midnight countdown.",
+    detail: "Light the countdown with your highest rolls.",
   },
 };
 
@@ -1298,6 +1349,10 @@ export function WinterChapters({
   selectedWeek,
   onSelectWeek,
   onFestival,
+  onGolemRoll,
+  rollAvailable,
+  rollWait,
+  rollElapsed,
 }) {
   const selected = RNGMAS_WEEKS.find((week) => week.id === selectedWeek);
   if (!selected)
@@ -1427,6 +1482,10 @@ export function WinterChapters({
             progress={progress}
             status={status}
             onSmash={onSmash}
+            onGolemRoll={onGolemRoll}
+            rollAvailable={rollAvailable}
+            rollWait={rollWait}
+            rollElapsed={rollElapsed}
             onAction={onAction}
             pending={pending}
             onClaim={() =>
@@ -1536,8 +1595,9 @@ export function GiftMarket({ progress, status, onAction, pending }) {
             Gift Market
           </h2>
           <p>
-            Spend your Snowcoins on boost bundles, companion skins and exclusive
-            auras. Everything is kept after the event ends.
+            Open throughout RNGmas. New stalls arrive each week and stay open
+            until January 2 UTC; no offer disappears early. Each purchase is
+            once per event.
           </p>
         </div>
         <span className="rngmas-section-stat">
@@ -1609,7 +1669,7 @@ export function GiftMarket({ progress, status, onAction, pending }) {
                 disabled={
                   pending ||
                   !status.active ||
-                  index < 2 ||
+                  index < winterMarketUnlockWeek(item) ||
                   bought ||
                   !affordable
                 }
@@ -1622,7 +1682,9 @@ export function GiftMarket({ progress, status, onAction, pending }) {
               >
                 {bought
                   ? "Claimed"
-                  : `Buy ${item.name}${boost ? ` ×${item.charges ?? 1}` : ""} · ${item.price} coins`}
+                  : index < winterMarketUnlockWeek(item)
+                    ? `Opens ${rngmasDateLabel(RNGMAS_WEEKS[winterMarketUnlockWeek(item) - 1].start)} UTC`
+                    : `Buy ${item.name}${boost ? ` ×${item.charges ?? 1}` : ""} · ${item.price} coins`}
               </button>
             </article>
           );
@@ -1883,6 +1945,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         {[
           ["calendar", "Advent tree"],
           ["rewards", "Rewards"],
+          ["cabin", "Gift cabin"],
           ["market", "Market & exchange"],
         ].map(([id, label]) => (
           <button
@@ -1912,6 +1975,17 @@ export default function RngmasShelf({ progress, onAction, notify }) {
             onAction={run}
             pending={pending}
             collectionOnly
+          />
+        )}
+        {view === "cabin" && (
+          <GiftCabin
+            record={record}
+            status={status}
+            pending={pending}
+            onClose={() => setView("calendar")}
+            onOpen={(giftId) =>
+              run({ type: "winter-cabin-gift", giftId }, "Present opened!")
+            }
           />
         )}
         {view === "market" && (

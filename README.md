@@ -53,11 +53,11 @@ you claim are yours forever.
 
 ## RNGmas 2026
 
-**The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes. [Release checklist](docs-source/november-28-readiness.md).
+**The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes..
 
 From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1, when First Light closes, and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
 
-Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
+Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, Gift Cabin, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
 
 **Special tasks.** Settle 150 primary online rolls for Lantern Moth; find 25 numbers containing a 7 for two Spark charges; collect all ten final digits for one Surge charge. Claim during RNGmas for the reward and 15/20/25 Snowcoins respectively. Auto-Roll counts; offline and extra skill results do not.
 
@@ -85,7 +85,7 @@ The market offers **Polar Axolotl (100 Snowcoins)** once. The reward gallery pre
 **Advent calendar.** A new door opens every day from December 1. Claim it on that UTC day or lose it; there is no catch-up. The first six doors pay 10,000–22,500 EP, rising through December. The last door holds the Gingerbread aura,
 and the RNGmas Star is claimable only on Christmas Day.
 
-**Weekly activities.** Golem Smash (December 1–8), Christmas market (December 8–15), Snowcoin exchange (December 15–22), Gift workshop (December 22–29, 80 online numbers containing 0) and Midnight countdown (December 29–January 2, 100 online rolls). Each chapter is an expandable zone in Tasks → RNGmas → Weekly chapters; the live one opens by default. Claim during its week for a permanent aura, Snowcoins and a themed boost bundle:
+**Weekly activities.** Golem Smash (December 1–8), Christmas market (December 8–15), Snowcoin exchange (December 15–22), Gift workshop (December 22–29) and Midnight countdown (December 29–January 2). The four later chapters each have a roll-based challenge: even rolls, rolls ending in 5, adjacent matching digits, and rolls of at least 750,000. Previously completed legacy challenges still count toward the same one-time reward. Each chapter is an expandable zone in Tasks → RNGmas → Weekly chapters; the live one opens by default. Claim during its week for a permanent aura, Snowcoins and a themed boost bundle:
 
 | Chapter            | Extra rewards alongside the permanent aura            |
 | ------------------ | ----------------------------------------------------- |
@@ -97,15 +97,17 @@ and the RNGmas Star is claimable only on Christmas Day.
 
 The winter trail combines RNGween-style missions and aura previews with Black Friday-style offer cards and a stall-visit passport. Previously claimed rewards remain yours; the redesigned bundles cannot be claimed again on old completion receipts.
 
-**Snowcoins.** Earn one per primary online roll, including Auto-Roll; offline and extra skill results do not count. From December 8 the market sells five one-time boost offers (10–55 Snowcoins) and a permanent Polar Axolotl skin (100 Snowcoins); buy from any three stalls during that week for Emberlight. From December 15, exchange 10,000 EP per Snowcoin, up to 200 coins across the event; exchange 100 during that week for Frostbound. Both services stay open until January 2, but weekly aura claims expire with their chapter. There is no EP cash-out. Wallets and purchase receipts survive resets; unspent coins stop being usable after the event.
+**Snowcoins.** Earn one per primary online roll, including Auto-Roll; offline and extra skill results do not count. The market opens December 1, with additional one-time offers unlocking throughout the event and remaining available until it closes. It sells five boost offers (10–55 Snowcoins) and the permanent Polar Axolotl skin (100 Snowcoins); buy from any three stalls by December 15 for Emberlight. From December 15, exchange 10,000 EP per Snowcoin, up to 200 coins across the event; exchange 100 during that week for Frostbound. Both services stay open until January 2, but weekly aura claims expire with their chapter. There is no EP cash-out. Wallets and purchase receipts survive resets; unspent coins stop being usable after the event.
 
-**Golem Smash, December 1–8.** Prepare a strike for 100,000 EP. Your next normal online number deals that much damage to the 25,000,000-HP golem: 0–1,000,000 per strike, averaging 500,000. No multipliers, no extra skill hits and no offline damage. A prepared strike survives reloads. Expect about 50 strikes (5,000,000 EP); no fixed maximum is promised.
+**Gift Cabin.** Visit the full-screen wooden cabin from the event shop. Three individually saved presents can be opened once per profile from December 25 until January 2 at 00:00 UTC: 100,000 EP, 25 Snowcoins and one Surge Capacitor charge. You can choose presents in the scene or use the accessible buttons. An earlier cabin bundle receipt remains honored.
+
+**Golem Smash, December 1–8.** Roll a strike directly in Tasks for 100,000 EP. Your normal online number deals that much damage to the 25,000,000-HP golem: 0–1,000,000 per strike, averaging 500,000. No multipliers, no extra skill hits and no offline damage. A prepared strike survives reloads. Expect about 50 strikes (5,000,000 EP); no fixed maximum is promised.
 
 Nothing here changes roll odds, scoring tables, badge values or cooldowns; earned auras stay in your collection forever.
 
 ![The RNGmas festival board with special tasks and timed activities](media/rngmas.png)
 
-![Seventeen exclusive event auras in the winter collection](media/rngmas-collection.png)
+![Winter collection and event rewards](media/rngmas-collection.png)
 
 _Seasonal preview with a synthetic local profile, December 17 UTC. Captures illustrate this development branch, not proof of a live deployment._
 
@@ -236,7 +238,6 @@ licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - [Contribution guide](CONTRIBUTING.md)
 - [Private security reporting](SECURITY.md)
 - [Release history and development notes](CHANGELOG.md)
-- [Repository checklist and metadata proposals](docs-source/repository-checklist.md)
 
 ## Credits
 

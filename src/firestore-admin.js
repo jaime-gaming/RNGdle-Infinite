@@ -59,7 +59,7 @@ function readServiceAccount(value) {
     );
   let account;
   try {
-    account = JSON.parse(value);
+    account = JSON.parse(value.trim().replace(/^\uFEFF/, ""));
   } catch {
     throw new FirestoreServiceUnavailable(
       "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON",
@@ -84,8 +84,18 @@ export function createFirebaseAdminTokenProvider({
 
   return async function getAdminAccessToken(serviceAccountJson) {
     const account = readServiceAccount(serviceAccountJson);
+    // A key can be rotated without changing the service-account email. Do not
+    // reuse the old credential's token after a secret update.
+    const fingerprint = bytesToBase64Url(
+      new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(serviceAccountJson),
+        ),
+      ),
+    );
     if (
-      cached?.clientEmail === account.client_email &&
+      cached?.fingerprint === fingerprint &&
       cached.expiresAt > clock() + 60_000
     )
       return cached.token;
@@ -162,7 +172,7 @@ export function createFirebaseAdminTokenProvider({
       clock() +
       (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000;
     cached = {
-      clientEmail: account.client_email,
+      fingerprint,
       token: tokenResponse.access_token,
       expiresAt,
     };

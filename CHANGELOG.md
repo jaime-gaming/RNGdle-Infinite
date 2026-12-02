@@ -54,9 +54,7 @@ deployment, new tag or new published release.
 - Repository onboarding, contribution guidance, security reporting and
   third-party license notices are documented without changing the code license.
 
-Implementation and validation details are in
-[`docs-source/rngmas-design.md`](docs-source/rngmas-design.md) and
-[`docs-source/fix5-verification.md`](docs-source/fix5-verification.md).
+Event design details are in [`docs-source/rngmas-design.md`](docs-source/rngmas-design.md).
 
 ## November 28 readiness review
 

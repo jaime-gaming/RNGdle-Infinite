@@ -1,4 +1,8 @@
-import { winterGameRound, winterChapterReady } from "./winter-games.js";
+import {
+  playWinterGame,
+  winterChapterReady,
+  WINTER_GAME_ROUNDS,
+} from "./winter-games.js";
 import {
   winterCompanionSkin,
   WINTER_COMPANION_SKINS,
@@ -163,6 +167,11 @@ import {
   SNOWCOIN_EXCHANGE_EP,
   WINTER_MARKET,
   winterChapterCount,
+  winterMarketUnlockWeek,
+  WINTER_CABIN_OPENS,
+  WINTER_CABIN_GIFT,
+  WINTER_CABIN_GIFTS,
+  RNGMAS_END,
   ADVENT_FINALE,
   GOLEM_SMASH_COST,
   RNGMAS_COSMETICS_BY_ID,
@@ -1163,7 +1172,8 @@ const RNGMAS_PARTICIPATION_ACTIONS = new Set([
   "winter-exchange",
   "winter-market-buy",
   "golem-smash",
-  "winter-game-answer",
+  "winter-game-play",
+  "winter-cabin-gift",
   "claim-winter-week",
 ]);
 
@@ -1400,6 +1410,67 @@ function applyEvent(state, action) {
       );
     return state.goalId === action.id ? state : { ...state, goalId: action.id };
   }
+  if (action.type === "winter-cabin-gift") {
+    const at = action.at ?? Math.ceil(gameNow());
+    if (!validAmount(at) || at < WINTER_CABIN_OPENS || at >= RNGMAS_END)
+      throw new Error(
+        "The cabin gifts open December 25 through January 1 UTC.",
+      );
+    const rngmas = state.rngmas ?? emptyRngmas();
+    if (rngmas.cabinGift)
+      throw new Error("You already opened the cabin gifts.");
+    const gift = WINTER_CABIN_GIFTS.find((item) => item.id === action.giftId);
+    if (!gift) throw new Error("Choose a present to open.");
+    const claimed = rngmas.cabinGifts ?? [];
+    if (claimed.includes(gift.id))
+      throw new Error("You already opened this present.");
+    const ep = gift.id === "ep" ? WINTER_CABIN_GIFT.ep : 0;
+    const coins = gift.id === "coins" ? WINTER_CABIN_GIFT.coins : 0;
+    const { boost, charges } = WINTER_CABIN_GIFT;
+    if (
+      gift.id === "boost" &&
+      boostCharges(state.battlePass?.boosts, boost) + charges > 99
+    )
+      throw new Error(
+        "Use a Surge charge before opening this gift; the 99-charge storage is full.",
+      );
+    if (
+      !validAmount(state.balance + ep) ||
+      !validAmount(state.totalEarned + ep) ||
+      (rngmas.snowcoins ?? 0) + coins > SNOWCOIN_CAP ||
+      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - coins
+    )
+      throw new Error("Wallet limit reached.");
+    const cabinGifts = [...claimed, gift.id];
+    return {
+      ...state,
+      balance: state.balance + ep,
+      totalEarned: state.totalEarned + ep,
+      rngmas: {
+        ...rngmas,
+        cabinGifts,
+        cabinGift: cabinGifts.length === WINTER_CABIN_GIFTS.length,
+        snowcoins: (rngmas.snowcoins ?? 0) + coins,
+        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + coins,
+      },
+      battlePass:
+        gift.id === "boost"
+          ? {
+              ...state.battlePass,
+              boosts: grantBoost(state.battlePass?.boosts, boost, charges, at),
+            }
+          : state.battlePass,
+      history: appendHistory(state.history, [
+        {
+          id: `winter-cabin:${gift.id}`,
+          type: "winter-cabin",
+          at,
+          giftId: gift.id,
+        },
+      ]),
+    };
+  }
+
   if (action.type === "claim-advent") {
     const at = action.at ?? Math.ceil(gameNow());
     if (!validAmount(at) || at > 8640000000000000)
@@ -1616,10 +1687,11 @@ function applyEvent(state, action) {
         ]),
       };
     }
-    if (!week || week.index < 2)
-      throw new Error("The Christmas market is closed.");
+    if (!week) throw new Error("The Christmas market is closed.");
     const item = WINTER_MARKET.find((item) => item.id === action.id);
     if (!item || item.retired) throw new Error("Unknown winter stall.");
+    if (week.index < winterMarketUnlockWeek(item))
+      throw new Error("This stall has not opened yet.");
     if ((record.marketPurchases ?? []).includes(item.id))
       throw new Error("This stall reward was already bought.");
     if ((record.snowcoins ?? 0) < item.price)
@@ -1659,7 +1731,7 @@ function applyEvent(state, action) {
     };
   }
   if (
-    ["golem-smash", "claim-winter-week", "winter-game-answer"].includes(
+    ["golem-smash", "claim-winter-week", "winter-game-play"].includes(
       action.type,
     )
   ) {
@@ -1671,21 +1743,36 @@ function applyEvent(state, action) {
     const rngmas = state.rngmas ?? emptyRngmas();
     const record = rngmas.golems[week.id];
     if (record.defeated) throw new Error("Reward already collected.");
-    if (action.type === "winter-game-answer") {
-      if (action.weekId !== week.id)
+    if (action.type === "winter-game-play") {
+      if (action.weekId !== week.id || week.metric === "damage")
         throw new Error("This chapter is not open.");
-      const round = winterGameRound(week.id, record.gameRounds ?? 0);
-      if (!round || action.round !== (record.gameRounds ?? 0))
-        throw new Error("This round is no longer available.");
-      if (!Number.isInteger(action.answer) || action.answer !== round.answer)
-        throw new Error("Not quite. Try another answer.");
+      if ((record.gameRounds ?? 0) >= WINTER_GAME_ROUNDS)
+        throw new Error("This game is already complete.");
+      if (action.turn !== (record.gameTurns ?? 0))
+        throw new Error("This move is no longer available.");
+      if ((record.gameTurns ?? 0) >= Number.MAX_SAFE_INTEGER)
+        throw new Error("Game turn limit reached.");
+      const move = playWinterGame(
+        week.id,
+        record.game,
+        action.choice,
+        action.entropy,
+      );
       return {
         ...state,
         rngmas: {
           ...rngmas,
           golems: {
             ...rngmas.golems,
-            [week.id]: { ...record, gameRounds: (record.gameRounds ?? 0) + 1 },
+            [week.id]: {
+              ...record,
+              game: move.state,
+              gameTurns: (record.gameTurns ?? 0) + 1,
+              gameRounds: Math.min(
+                WINTER_GAME_ROUNDS,
+                (record.gameRounds ?? 0) + move.points,
+              ),
+            },
           },
         },
       };
@@ -3034,6 +3121,13 @@ function parseHistory(value) {
       )
         return [];
       next = { ...base, seasonId: e.seasonId, name: e.name, ep: e.ep };
+    } else if (e.type === "winter-cabin") {
+      if (
+        e.giftId != null &&
+        !WINTER_CABIN_GIFTS.some((gift) => gift.id === e.giftId)
+      )
+        return [];
+      next = { ...base, ...(e.giftId ? { giftId: e.giftId } : {}) };
     } else if (e.type === "winter-exchange") {
       if (
         !Number.isSafeInteger(e.coins) ||

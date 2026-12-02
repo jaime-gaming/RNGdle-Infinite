@@ -1,0 +1,236 @@
+.gift-cabin-full {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #121b20;
+  color: #fbf3df;
+  font-family: inherit;
+  overflow: auto;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+.cabin-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    circle at 28% 55%,
+    #aa6234 0,
+    #4c2e22 35%,
+    #131c23 80%
+  );
+}
+.cabin-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+.cabin-scene-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 15px;
+  font-size: 2rem;
+  color: #f5deb1;
+  background: linear-gradient(140deg, #54331f, #221912);
+}
+.cabin-overlay {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 20, 21, 0.67),
+    transparent 54%,
+    rgba(12, 20, 21, 0.66)
+  );
+  padding: 24px clamp(20px, 4vw, 64px);
+  gap: 20px;
+}
+.cabin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  color: #e1c788;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  font-weight: 800;
+}
+.cabin-header button,
+.cabin-gift-panel {
+  pointer-events: auto;
+}
+.cabin-header button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid #a98452;
+  border-radius: 8px;
+  background: rgba(20, 31, 29, 0.9);
+  color: #fff2d9;
+  padding: 10px 14px;
+  font: inherit;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.cabin-intro {
+  pointer-events: none;
+  margin-top: clamp(15px, 4vh, 60px);
+  text-shadow: 0 2px 15px #000;
+}
+.cabin-intro p,
+.cabin-panel-heading small {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #e8bd72;
+  font-weight: 800;
+}
+.cabin-intro h1 {
+  font-size: clamp(34px, 4vw, 58px);
+  line-height: 1;
+  margin: 10px 0;
+  font-weight: 800;
+}
+.cabin-intro span {
+  font-size: 15px;
+}
+.cabin-gift-panel {
+  width: min(410px, 100%);
+  margin-left: auto;
+  margin-top: auto;
+  padding: 22px;
+  border: 1px solid #9f7a4a;
+  border-radius: 16px;
+  background: rgba(24, 35, 32, 0.96);
+  box-shadow: 0 20px 60px #0009;
+  line-height: 1.45;
+}
+.cabin-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cabin-panel-heading h2 {
+  margin: 3px 0;
+  font-size: 20px;
+  color: #fff3db;
+}
+.cabin-panel-heading > strong {
+  color: #eac680;
+}
+.cabin-gift-panel p,
+.cabin-gift-panel > small {
+  font-size: 12px;
+  color: #e1d3bd;
+}
+.cabin-gift-panel .winter-countdown {
+  color: #f5d292;
+}
+.cabin-gift-options {
+  display: grid;
+  gap: 7px;
+  margin: 15px 0;
+}
+.cabin-gift-options button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid #725d47;
+  border-radius: 9px;
+  background: #30413b;
+  color: #f9f0df;
+  padding: 9px;
+  font: inherit;
+  cursor: pointer;
+}
+.cabin-gift-options button[aria-pressed="true"] {
+  border-color: #f2c974;
+  background: #455447;
+  box-shadow: 0 0 0 1px #f2c974;
+}
+.cabin-gift-options button > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+.cabin-gift-options strong {
+  font-size: 12px;
+}
+.cabin-gift-options small {
+  font-size: 11px;
+  color: #e1d4bd;
+}
+.cabin-present-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  color: #f3d389;
+  background: #a54139;
+}
+.cabin-present-coins {
+  background: #2a7a5d;
+}
+.cabin-present-boost {
+  background: #505d9b;
+}
+.cabin-gift-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cabin-gift-action button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 650px) {
+  .cabin-overlay {
+    background: linear-gradient(
+      180deg,
+      #101c1edf 0%,
+      transparent 34%,
+      #101c1ecc 67%
+    );
+    padding: 15px;
+    gap: 12px;
+  }
+  .cabin-header span {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .cabin-intro {
+    margin-top: 4px;
+  }
+  .cabin-intro h1 {
+    font-size: 34px;
+  }
+  .cabin-gift-panel {
+    margin-top: 300px;
+    padding: 15px;
+  }
+  .cabin-gift-panel p {
+    margin: 6px 0;
+  }
+  .cabin-gift-options {
+    margin: 9px 0;
+  }
+  .cabin-gift-options button {
+    padding: 6px;
+  }
+  .cabin-present-icon {
+    width: 32px;
+    height: 32px;
+  }
+}

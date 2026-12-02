@@ -58,6 +58,10 @@ status and roll; further failures may reveal additional permissions or service
 issues. The change to the secret and any production deployment require authorized
 operator access and are not performed by local tests.
 
+## Validate a local key without exposing it
+
+From a trusted operator shell, run `npm run check:service-account < /private/path/key.json`. The check prints only a generic result. It validates JSON, the optional project ID, and the RSA private-key format; it does not read the deployed Worker secret or prove Google/IAM access. Never paste the key into chat or source control. A rotated key now invalidates the cached access token, even when the service-account email is unchanged.
+
 ## Manual production verification
 
 The repository tests cannot establish live Firebase, Firestore, Cloudflare or DNS

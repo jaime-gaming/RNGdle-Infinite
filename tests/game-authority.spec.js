@@ -632,3 +632,35 @@ test("the Worker issues Cloud rolls from Firestore state then persists staged re
   expect(saveDocumentReads).toBe(15);
   expect(saved.profile.id).toBe("game-profile-a");
 });
+
+test("service account rotation invalidates the cached admin token even with the same email", async () => {
+  const pair = await webcrypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  const key = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await webcrypto.subtle.exportKey("pkcs8", pair.privateKey)).toString("base64")}\n-----END PRIVATE KEY-----`;
+  const account = {
+    type: "service_account",
+    client_email: "test@example.com",
+    private_key: key,
+    private_key_id: "old",
+  };
+  let calls = 0;
+  const provider = createFirebaseAdminTokenProvider({
+    fetcher: async () =>
+      Response.json({ access_token: `token-${++calls}`, expires_in: 3600 }),
+  });
+  expect(await provider(JSON.stringify(account))).toBe("token-1");
+  expect(await provider(JSON.stringify(account))).toBe("token-1");
+  expect(
+    await provider(
+      `\uFEFF${JSON.stringify({ ...account, private_key_id: "new" })}`,
+    ),
+  ).toBe("token-2");
+});

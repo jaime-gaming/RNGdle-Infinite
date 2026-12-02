@@ -1,0 +1,416 @@
+import React, { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+
+// Everything is built from local geometry; no network request or tracking is needed.
+export default function CabinScene({ selected, onSelect, claimed }) {
+  const container = useRef(null);
+  const state = useRef({ selected, onSelect, claimed });
+  state.current = { selected, onSelect, claimed };
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    const host = container.current;
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "low-power",
+      });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#141b24");
+    const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 80);
+    camera.position.set(0, 5.2, 13.4);
+    camera.lookAt(0, 2.25, -1.1);
+    scene.add(new THREE.HemisphereLight(0x9ecbe3, 0x46231a, 1.15));
+    const warm = new THREE.PointLight(0xffb75f, 70, 24);
+    warm.position.set(-2.6, 3.8, 0);
+    scene.add(warm);
+    const fireLight = new THREE.PointLight(0xff7c27, 18, 8);
+    fireLight.position.set(-3.3, 1.1, -3.1);
+    scene.add(fireLight);
+    const moon = new THREE.DirectionalLight(0x8db9ed, 1.4);
+    moon.position.set(5, 8, 5);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    Object.assign(moon.shadow.camera, {
+      left: -8,
+      right: 8,
+      top: 8,
+      bottom: -8,
+      near: 0.1,
+      far: 30,
+    });
+    scene.add(moon);
+    const mats = {};
+    const mat = (color, extra = {}) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.88, ...extra });
+    // Procedural grain is local, deterministic and costs no network request.
+    const grainCanvas = document.createElement("canvas");
+    grainCanvas.width = 512;
+    grainCanvas.height = 128;
+    const g = grainCanvas.getContext("2d");
+    g.fillStyle = "#d1a580";
+    g.fillRect(0, 0, 512, 128);
+    let seed = 19;
+    const rnd = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 90; i++) {
+      const y = rnd() * 128;
+      g.strokeStyle = `rgba(70,35,15,${0.025 + rnd() * 0.075})`;
+      g.lineWidth = 0.4 + rnd() * 2;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(
+        140,
+        y + rnd() * 5 - 2,
+        340,
+        y + rnd() * 6 - 3,
+        512,
+        y + rnd() * 5 - 2,
+      );
+      g.stroke();
+    }
+    const grainTexture = new THREE.CanvasTexture(grainCanvas);
+    grainTexture.colorSpace = THREE.SRGBColorSpace;
+    mats.wood = mat("#75452a", { map: grainTexture });
+    mats.wood2 = mat("#9a6239", { map: grainTexture });
+    mats.dark = mat("#3b241a");
+    mats.gold = mat("#e4b456", { metalness: 0.58, roughness: 0.35 });
+    mats.cream = mat("#efddba");
+    const cube = (x, y, z, w, h, d, material, parent = scene) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    // Floorboards and log walls, with deep seams and exposed framing.
+    for (let i = 0; i < 18; i++)
+      cube(
+        -4.9 + i * 0.58,
+        -0.14,
+        -0.8,
+        0.55,
+        0.26,
+        9.5,
+        i % 3 === 0 ? mats.wood2 : mats.wood,
+      );
+    for (let i = 0; i < 11; i++) {
+      cube(
+        0,
+        0.24 + i * 0.52,
+        -4.9,
+        10,
+        0.49,
+        0.42,
+        i % 2 ? mats.wood : mats.wood2,
+      );
+      cube(-5, 0.24 + i * 0.52, -0.7, 0.42, 0.49, 8.6, mats.wood);
+      cube(5, 0.24 + i * 0.52, -0.7, 0.42, 0.49, 8.6, mats.wood);
+    }
+    for (const x of [-4.65, 0, 4.65])
+      cube(x, 5.25, -1, 0.3, 0.35, 8.2, mats.dark);
+    cube(0, 5.3, -4.55, 10, 0.3, 0.45, mats.dark);
+    // Fine grain and framed pictures bring warmth to the timber walls.
+    const grain = mat("#b77748");
+    for (let row = 0; row < 10; row++) {
+      for (let n = 0; n < 8; n++) {
+        const x = -4.35 + n * 1.16 + (row % 2) * 0.2;
+        cube(
+          x,
+          0.1 + row * 0.52,
+          -4.675,
+          0.55 + ((row + n) % 3) * 0.12,
+          0.012,
+          0.012,
+          grain,
+        );
+      }
+    }
+    const wreath = new THREE.Mesh(
+      new THREE.TorusGeometry(0.53, 0.14, 10, 32),
+      mat("#22583d"),
+    );
+    wreath.position.set(-1.35, 3.75, -4.43);
+    scene.add(wreath);
+    for (let i = 0; i < 6; i++) {
+      const berry = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 8, 6),
+        mat("#c64432"),
+      );
+      const a = (i * Math.PI) / 3;
+      berry.position.set(
+        -1.35 + 0.53 * Math.cos(a),
+        3.75 + 0.53 * Math.sin(a),
+        -4.25,
+      );
+      scene.add(berry);
+    }
+    // Window and snowy night beyond the glass.
+    cube(2.8, 3.0, -4.57, 2.5, 2.35, 0.12, mats.dark);
+    cube(
+      2.8,
+      3.0,
+      -4.48,
+      2.16,
+      2.03,
+      0.06,
+      mat("#142d4a", { emissive: "#14283e", emissiveIntensity: 0.55 }),
+    );
+    for (const [x, y] of [
+      [2.1, 3.55],
+      [3.4, 3.48],
+      [2.55, 2.8],
+      [3.65, 2.55],
+      [2, 2.38],
+    ])
+      cube(x, y, -4.42, 0.045, 0.045, 0.03, mats.cream);
+    const disk = new THREE.Mesh(
+      new THREE.CircleGeometry(0.23, 24),
+      mat("#f4e6bb", { emissive: "#aa9b69", emissiveIntensity: 0.4 }),
+    );
+    disk.position.set(3.35, 3.55, -4.4);
+    scene.add(disk);
+    cube(2.8, 3, -4.35, 0.12, 2.2, 0.14, mats.wood2);
+    cube(2.8, 3, -4.34, 2.35, 0.12, 0.14, mats.wood2);
+    cube(2.8, 1.85, -4.35, 2.65, 0.16, 0.5, mats.dark);
+    // Fireplace, mantel, logs, warm fire and stockings.
+    const stone = mat("#77706a");
+    const stone2 = mat("#90857b");
+    cube(-3.25, 1.35, -4.25, 2.5, 2.7, 0.8, stone);
+    for (let y = 0; y < 5; y++)
+      for (let x = 0; x < 4; x++)
+        cube(
+          -4.3 + x * 0.7 + (y % 2) * 0.06,
+          0.25 + y * 0.5,
+          -3.82,
+          0.64,
+          0.44,
+          0.12,
+          (x + y) % 2 ? stone : stone2,
+        );
+    cube(-3.25, 0.75, -3.72, 1.6, 1.35, 0.16, mat("#241b1a"));
+    cube(-3.25, 2.65, -3.65, 2.8, 0.22, 1.1, mats.dark);
+    for (let i = 0; i < 3; i++) {
+      let log = cube(-3.65 + i * 0.36, 0.35, -3.5, 0.85, 0.15, 0.2, mats.wood);
+      log.rotation.z = (i - 1) * 0.13;
+    }
+    for (let i = 0; i < 5; i++) {
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.13 + i * 0.025, 0.55 + i * 0.08, 6),
+        mat(i % 2 ? "#ffd66b" : "#f17830", {
+          emissive: i % 2 ? "#ff9800" : "#d94808",
+          emissiveIntensity: 0.8,
+        }),
+      );
+      flame.position.set(-3.75 + i * 0.25, 0.75, -3.45);
+      scene.add(flame);
+    }
+    for (const x of [-4, -2.45]) {
+      cube(x, 2.27, -3.5, 0.26, 0.56, 0.09, mat("#a52d2c"));
+      cube(x + 0.08, 2.02, -3.48, 0.39, 0.2, 0.1, mat("#a52d2c"));
+      cube(x, 2.54, -3.48, 0.29, 0.1, 0.1, mats.cream);
+    }
+    // Tree with layered branches, individual ornaments and star.
+    cube(0, 0.26, -3.55, 0.32, 0.52, 0.32, mats.dark);
+    const green = [mat("#174a36"), mat("#1e6043"), mat("#22674a")];
+    for (let i = 0; i < 4; i++) {
+      const branches = new THREE.Mesh(
+        new THREE.ConeGeometry(1.25 - i * 0.22, 1.35, 9),
+        green[i % 3],
+      );
+      branches.position.set(0, 0.85 + i * 0.58, -3.55);
+      branches.castShadow = true;
+      scene.add(branches);
+    }
+    const bulbMats = [
+      mat("#cf4939", { metalness: 0.35 }),
+      mats.gold,
+      mat("#dfd5bc"),
+    ];
+    for (let i = 0; i < 20; i++) {
+      let a = i * 2.4,
+        r = 0.28 + (i % 4) * 0.19;
+      let ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 12, 8),
+        bulbMats[i % 3],
+      );
+      ball.position.set(
+        Math.sin(a) * r,
+        0.9 + (i % 5) * 0.42,
+        -3.55 + Math.cos(a) * r,
+      );
+      scene.add(ball);
+    }
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), mats.gold);
+    star.position.set(0, 3.35, -3.55);
+    scene.add(star);
+    // A string of warm lights runs along the beam.
+    for (let i = 0; i < 15; i++) {
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 10, 8),
+        mat(i % 3 ? "#f6c777" : "#e87860", {
+          emissive: i % 3 ? "#cc7438" : "#a53220",
+          emissiveIntensity: 0.8,
+        }),
+      );
+      glow.position.set(
+        -4.3 + i * 0.61,
+        4.85 - 0.12 * Math.sin(i * 0.65),
+        -4.28,
+      );
+      scene.add(glow);
+    }
+    // Braided rug and gifts in the foreground.
+    const rug = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.35, 2.35, 0.035, 48),
+      mat("#7a3028"),
+    );
+    rug.position.set(0.45, 0.015, -0.3);
+    rug.scale.z = 0.63;
+    scene.add(rug);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.93, 0.025, 8, 64),
+      mats.gold,
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0.45, 0.045, -0.3);
+    ring.scale.y = 0.63;
+    scene.add(ring);
+    const gifts = [];
+    const defs = [
+      [-1.0, 0.52, 0, "#ae332f", "#e6c16b", "ep"],
+      [0.4, 0.42, 0.35, "#25725d", "#f2dca6", "coins"],
+      [1.75, 0.57, -0.15, "#394f89", "#d9b25b", "boost"],
+    ];
+    defs.forEach(([x, h, z, color, ribbon, id]) => {
+      const group = new THREE.Group();
+      group.position.set(x, h / 2 + 0.07, z);
+      const box = mat(color);
+      const rib = mat(ribbon, { metalness: 0.25 });
+      cube(0, 0, 0, 1, h, 0.85, box, group);
+      cube(0, h / 2 + 0.035, 0, 1.09, 0.12, 0.94, box, group);
+      cube(0, 0, 0.435, 0.15, h + 0.03, 0.025, rib, group);
+      cube(0, h / 2 + 0.1, 0, 0.15, 0.025, 0.96, rib, group);
+      cube(0, h / 2 + 0.1, 0, 1.1, 0.025, 0.15, rib, group);
+      for (const dir of [-1, 1]) {
+        const loop = new THREE.Mesh(
+          new THREE.TorusGeometry(0.13, 0.035, 8, 20),
+          rib,
+        );
+        loop.position.set(dir * 0.15, h / 2 + 0.22, 0);
+        loop.rotation.y = dir * 0.5;
+        group.add(loop);
+      }
+      group.traverse((o) => {
+        o.userData.giftId = id;
+      });
+      scene.add(group);
+      gifts.push({ id, group, box });
+    });
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let down;
+    function click(event) {
+      if (
+        down &&
+        Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 8
+      )
+        return;
+      const r = renderer.domElement.getBoundingClientRect();
+      pointer.set(
+        ((event.clientX - r.left) / r.width) * 2 - 1,
+        -((event.clientY - r.top) / r.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(
+        gifts.map((g) => g.group),
+        true,
+      )[0];
+      if (hit?.object.userData.giftId)
+        state.current.onSelect(hit.object.userData.giftId);
+    }
+    const canvas = renderer.domElement;
+    const pointerDown = (e) => {
+      down = [e.clientX, e.clientY];
+    };
+    canvas.addEventListener("pointerdown", pointerDown);
+    canvas.addEventListener("pointerup", click);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const resize = () => {
+      const w = host.clientWidth || 1,
+        h = host.clientHeight || 1;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.position.z = w / h < 1 ? 18.5 : 13.4;
+      camera.fov = w / h < 1 ? 70 : 39;
+      camera.lookAt(0, w / h < 1 ? 1.1 : 2.25, -1.1);
+      camera.updateProjectionMatrix();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+    resize();
+    function render(t) {
+      for (const gift of gifts) {
+        const picked = state.current.selected === gift.id;
+        const opened = state.current.claimed.includes(gift.id);
+        gift.box.emissive.set(picked ? "#3d2b12" : "#000000");
+        gift.box.color.set(
+          opened ? "#665846" : defs.find((def) => def[5] === gift.id)[3],
+        );
+        gift.group.scale.setScalar(picked ? 1.08 : 1);
+        gift.group.rotation.y = reduced.matches
+          ? 0
+          : Math.sin(t * 0.001 + gift.group.position.x) * 0.025;
+        gift.group.visible = true;
+      }
+      fireLight.intensity = reduced.matches ? 18 : 18 + Math.sin(t * 0.006) * 2;
+      renderer.render(scene, camera);
+      frame = requestAnimationFrame(render);
+    }
+    frame = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      canvas.removeEventListener("pointerdown", pointerDown);
+      canvas.removeEventListener("pointerup", click);
+      scene.traverse((o) => {
+        o.geometry?.dispose();
+        if (o.material) {
+          for (const material of Array.isArray(o.material)
+            ? o.material
+            : [o.material])
+            material.dispose();
+        }
+      });
+      grainTexture.dispose();
+      renderer.dispose();
+      canvas.remove();
+    };
+  }, []);
+  return (
+    <div className="cabin-scene" ref={container} aria-hidden="true">
+      {unavailable && (
+        <div className="cabin-scene-fallback">
+          ✦ 🎄 ✦<br />
+          The wooden cabin is ready.
+          <br />
+          <small>Select a present below.</small>
+        </div>
+      )}
+    </div>
+  );
+}

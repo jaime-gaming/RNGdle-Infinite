@@ -30,8 +30,7 @@ the same code for five minutes per tab. Worker isolates have a per-IP minute
 limit and a per-IP/code cooldown, but those in-memory checks are not global. The
 Durable Object adds a serialized deployment-wide maximum of **20 forwarding
 attempts per UTC day** and at most **one attempt per reference every six hours**,
-including across midnight. Failed or timed-out upstream requests consume budget;
-there is no retry storm. A stable key per reference deduplicates repeated firing
+including across midnight. Failed or timed-out upstream requests still consume the daily budget, but the same reference can be attempted again after five minutes instead of waiting six hours. Successful sends keep the six-hour cooldown; there is no automatic retry storm. A stable key per reference deduplicates repeated firing
 events in incident.io. The game does not automatically send a resolved event:
 review and resolve alerts in incident.io. This is an operational alert budget,
 not a limit on gameplay, Firestore, incoming Worker requests, or a guarantee of

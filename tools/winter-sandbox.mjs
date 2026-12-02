@@ -7,11 +7,14 @@ const weeks = [
   { date: "2026-12-17T12:00:00Z", port: 5177 },
   { date: "2026-12-24T12:00:00Z", port: 5178 },
   { date: "2026-12-30T12:00:00Z", port: 5179 },
+  { date: "2026-12-25T12:00:00Z", port: 5180 },
 ];
 const arg = process.argv[2];
-const week = /^[1-5]$/.test(arg ?? "") ? weeks[Number(arg) - 1] : null;
+const week = /^[1-6]$/.test(arg ?? "") ? weeks[Number(arg) - 1] : null;
 if (!week) {
-  console.error("Usage: npm run sandbox:winter -- <week 1-5>");
+  console.error(
+    "Usage: npm run sandbox:winter -- <week 1-6; 6 is Christmas Day>",
+  );
   process.exit(1);
 }
 

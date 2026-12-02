@@ -88,6 +88,9 @@ test("November 28 shows the complete event preview but cannot claim, spend or en
   await expect(page.locator(".winter-event-guide")).toContainText(
     "November 28 update is a preview",
   );
+  await page
+    .getByRole("button", { name: "Missions & live events", exact: true })
+    .click();
   await expect(
     page.locator(".winter-tasks .festival-card").first().getByRole("button"),
   ).toBeDisabled();
@@ -111,7 +114,7 @@ test("November 28 shows the complete event preview but cannot claim, spend or en
     .getByRole("button", { name: "Market & exchange", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: /Spark Injector ×1/ }),
+    page.locator(".rngmas-gift-item").first().getByRole("button"),
   ).toBeDisabled();
   await expect(
     page.getByRole("button", {
@@ -160,6 +163,9 @@ test("daily doors and live gatherings switch at their precise UTC boundaries on 
   await pauseClockAt(page, Date.UTC(2026, 11, 4, 17, 59, 59));
   await page.goto("/tasks?event=rngmas");
   await waitForApp(page);
+  await page
+    .getByRole("button", { name: "Missions & live events", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Live schedule", exact: true })
     .click();

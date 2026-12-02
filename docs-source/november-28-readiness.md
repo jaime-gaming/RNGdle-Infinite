@@ -119,7 +119,7 @@ publishing/reading all 25 bookmarks with an owned test account on the real domai
 Disable public sharing afterward and verify the private save remains. Do not
 truncate a user's bookmarks to ten as a workaround for stale rules.
 
-This Arena environment cannot reach Firebase's APIs. No service account, token,
+Local tests do not reach Firebase's production APIs. No service account, token,
 password or private player save is needed in chat. A production permission error
 still requires that operator publish and live verification; code-only tests
 cannot remove a stale deployed-rule restriction.

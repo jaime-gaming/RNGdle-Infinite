@@ -1,5 +1,13 @@
-import { ACTIVE_WINTER_MARKET, ADVENT_DOORS } from "../src/rngmas.js";
+import {
+  ACTIVE_WINTER_MARKET,
+  ADVENT_DOORS,
+  WINTER_CABIN_GIFT,
+} from "../src/rngmas.js";
 import assert from "node:assert/strict";
+import {
+  WINTER_ROLL_CHALLENGES,
+  winterRollChallengeHit,
+} from "../src/winter-games.js";
 import {
   WINTER_LIVE_EVENTS,
   WINTER_SPECIAL_TASKS,
@@ -84,6 +92,35 @@ const simulations = activities.map((m) => {
     coins: m.coins,
   };
 });
+const weeklyRollChallenges = Object.entries(WINTER_ROLL_CHALLENGES).map(
+  ([id, challenge]) => {
+    const attempts = [];
+    for (let sample = 0; sample < 2000; sample++) {
+      let progress = 0,
+        rolls = 0;
+      while (progress < challenge.goal && rolls < 1000) {
+        progress += Number(winterRollChallengeHit(id, random()));
+        rolls++;
+      }
+      assert(rolls < 1000);
+      attempts.push(rolls);
+    }
+    attempts.sort((a, b) => a - b);
+    assert(attempts[1800] <= 130, `${id} roll challenge is too demanding`);
+    return {
+      id,
+      goal: challenge.goal,
+      medianRolls: attempts[1000],
+      p90Rolls: attempts[1800],
+    };
+  },
+);
+assert.deepEqual(WINTER_CABIN_GIFT, {
+  ep: 100000,
+  coins: 25,
+  boost: "boost-surge",
+  charges: 1,
+});
 const added = [...WINTER_ROTATIONS, ...WINTER_EXTRA_GATHERINGS];
 const boostCharges = Object.fromEntries(
   ["boost-spark", "boost-surge", "boost-overdrive"].map((id) => [
@@ -104,7 +141,9 @@ console.log(
       extraCoins,
       boostCharges,
       simulations,
-      note: "Seeded 2,000-player samples per activity, uniform main rolls. Quantiles are not guarantees; activities overlap and are not additive playtime. All claims are once per window. No free EP, odds or cooldown changes.",
+      weeklyRollChallenges,
+      cabinGift: WINTER_CABIN_GIFT,
+      note: "Seeded 2,000-player samples per activity, uniform main rolls. Quantiles are not guarantees; activities overlap and are not additive playtime. All claims are once per window. The cabin grants a one-time fixed gift; base odds and cooldowns are unchanged.",
     },
     null,
     2,

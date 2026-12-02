@@ -4,9 +4,15 @@ import { build } from "vite";
 
 const githubPagesBase = "/RNGdle-Infinite/";
 const outputDirectory = path.resolve("docs");
+// Only player-facing notes are published with the legacy site. Operational and
+// QA notes remain in the repository and are not copied into the web root.
+const publishedNotes = new Set([
+  "cloud-game-security.md",
+  "legacy-shutdown.md",
+]);
 const notes = await Promise.all(
   (await readdir(outputDirectory).catch(() => []))
-    .filter((name) => name.endsWith(".md"))
+    .filter((name) => publishedNotes.has(name))
     .map(async (name) => [
       name,
       await readFile(path.join(outputDirectory, name)),
@@ -28,7 +34,7 @@ for (const [name, content] of notes)
 // notes. They are not part of the Vite output, so they are carried over.
 const sourceDocumentation = path.resolve("docs-source");
 for (const name of await readdir(sourceDocumentation).catch(() => []))
-  if (name.endsWith(".md"))
+  if (publishedNotes.has(name))
     await copyFile(
       path.join(sourceDocumentation, name),
       path.join(outputDirectory, name),

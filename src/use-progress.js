@@ -1,3 +1,4 @@
+import { winterGameEntropy } from "./winter-games.js";
 import { unpackVaultSave } from "./save-codec.js";
 import { packDeviceSave } from "./local-save.js";
 import { gameNow } from "./game-clock";
@@ -2330,6 +2331,8 @@ export function useProgress({
                       .toLowerCase(),
                   }
                 : action;
+          if (action.type === "winter-game-play")
+            progressAction.entropy = winterGameEntropy();
           next = applyProgress(previous, progressAction);
           if (action.type === "register-cloud" && auth.userId) {
             if (maintenance)

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Context for coding agents working on RNGdle Infinite. Read this before changing
+Project contributor context for RNGdle Infinite. Read this before changing
 anything. The player-facing overview and cloud setup are in `README.md`.
 
 ## Project overview
@@ -295,18 +295,6 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
 - Status notices poll every 60 seconds and also on focus, visibility and
   reconnection. The banner is a normal-flow sibling between the header and
   `main`, so the interface shifts down instead of being covered.
-
-## Tool-call budget
-
-- Tool calls are a limited per-turn resource. Arena.ai does not publish an
-  exact per-turn figure in this repository; do not invent one. Treat every
-  call as part of a small budget.
-- Batch related work: one read that collects the needed context, one script
-  that applies several file edits, one validation command that covers the
-  affected specs, and one multi-tool response for independent calls. Avoid a
-  separate tool call for each file or each tiny edit.
-- Prefer targeted validation over a long full-suite run when a batch touches a
-  known area; record the exact specs and results in a QA note.
 
 ## Source map
 

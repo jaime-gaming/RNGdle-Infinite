@@ -87,9 +87,8 @@ Cloudflare dashboard (**Workers → rngdle-infinite → Logs**) or with
 | `cloud-game-save-unavailable`        | The player save could not be read from Firestore    | Check the player's token, Firestore rules and project.  |
 | `cloud-game-restriction-unavailable` | The enforcement record could not be read or written | Check Firestore access for the service account.         |
 
-For a full investigation of the fallback and production checks, see
-`docs-source/cloud-roll-investigation.md`. An unauthenticated 401 confirms only
-route and binding presence, not a working end-to-end Cloud roll.
+An unauthenticated 401 confirms only route and binding presence, not a working
+end-to-end Cloud roll.
 
 Each line also carries the failing detail (for example
 `reading the Cloud save answered 403` or `FIREBASE_SERVICE_ACCOUNT_JSON is not
@@ -158,5 +157,5 @@ missing entries do not prove a request succeeded. Query strings are redacted.
 This reduces volume but is not a hard daily quota or guarantee of staying under
 any plan limit. Inspect usage in the Cloudflare dashboard; temporarily raise the
 sampling rate when diagnosing a rare failure, then restore it. These settings
-apply only after deploying the Worker. See `docs-source/winter-sandbox.md` for
-local-only event previews; those previews do not exercise Cloud verification.
+apply only after deploying the Worker. Local-only event previews do not exercise
+Cloud verification.

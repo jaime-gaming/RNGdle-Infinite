@@ -1,15 +1,16 @@
 # Winter sandbox
 
 Install dependencies with `npm ci`, then run `npm run sandbox:winter -- 1`
-(or a number from 1 to 5). Each command starts its own local-only Vite server:
+(or a number from 1 to 6). Each command starts its own local-only Vite server:
 
-| Week | Initial game time (UTC)  | Port |
-| ---- | ------------------------ | ---- |
-| 1    | December 2, 2026, 12:00  | 5175 |
-| 2    | December 10, 2026, 12:00 | 5176 |
-| 3    | December 17, 2026, 12:00 | 5177 |
-| 4    | December 24, 2026, 12:00 | 5178 |
-| 5    | December 30, 2026, 12:00 | 5179 |
+| Week              | Initial game time (UTC)  | Port |
+| ----------------- | ------------------------ | ---- |
+| 1                 | December 2, 2026, 12:00  | 5175 |
+| 2                 | December 10, 2026, 12:00 | 5176 |
+| 3                 | December 17, 2026, 12:00 | 5177 |
+| 4                 | December 24, 2026, 12:00 | 5178 |
+| 5                 | December 30, 2026, 12:00 | 5179 |
+| 6 · Christmas Day | December 25, 2026, 12:00 | 5180 |
 
 The game clock starts at that time and continues advancing; it is not frozen.
 Reloading starts the preview clock at that initial time again, but keeps the

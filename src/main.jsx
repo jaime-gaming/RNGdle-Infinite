@@ -1636,6 +1636,14 @@ function App() {
                   onAction={dispatch}
                   notify={notify}
                   openSignup={openAuth}
+                  canRoll={
+                    playAccess.allowed &&
+                    (isAuthReadyForCloud(auth) || localSessionAvailable) &&
+                    (cloud.ready || localSessionAvailable) &&
+                    !modal &&
+                    !offlineState.busy &&
+                    !session.offline?.batch
+                  }
                 />
               </ErrorBoundary>
             )}

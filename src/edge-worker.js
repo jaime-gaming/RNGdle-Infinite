@@ -154,10 +154,25 @@ async function reserveIncidentBudget(env, code) {
       }),
     );
     if (!response.ok) return false;
-    return (await response.json())?.allowed === true;
+    return await response.json();
   } catch {
     return false;
   }
+}
+
+async function markIncidentFailed(env, code, reservation) {
+  if (!Number.isFinite(reservation)) return;
+  try {
+    const namespace = env.INCIDENT_RATE_LIMIT;
+    const stub = namespace.get(namespace.idFromName("global"));
+    await stub.fetch(
+      new Request("https://incident-limit.internal/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, action: "failed", reservation }),
+      }),
+    );
+  } catch {}
 }
 
 export function createIncidentEndpoint({
@@ -165,6 +180,7 @@ export function createIncidentEndpoint({
   clock = () => Date.now(),
   rateLimited = makeRateGate(),
   reserveBudget = reserveIncidentBudget,
+  markFailed = markIncidentFailed,
 } = {}) {
   let lastConfigWarning = Number.NEGATIVE_INFINITY;
   return async function incidentEndpoint(request, env = {}) {
@@ -234,7 +250,8 @@ export function createIncidentEndpoint({
         reason: "not-configured",
       });
     }
-    if (!(await reserveBudget(env, code)))
+    const reservation = await reserveBudget(env, code);
+    if (!(reservation === true || reservation?.allowed === true))
       return jsonResponse(202, {
         ok: true,
         accepted: false,
@@ -267,6 +284,7 @@ export function createIncidentEndpoint({
         signal: AbortSignal.timeout(5_000),
       });
       if (!response.ok) {
+        await markFailed(env, code, reservation?.reservation);
         console.error(
           `[RNGdle Worker] Incident alert source rejected the event (HTTP ${response.status}).`,
         );
@@ -277,6 +295,7 @@ export function createIncidentEndpoint({
       }
       return jsonResponse(202, { ok: true, accepted: true });
     } catch {
+      await markFailed(env, code, reservation?.reservation);
       console.error(
         "[RNGdle Worker] Incident alert source could not be reached.",
       );

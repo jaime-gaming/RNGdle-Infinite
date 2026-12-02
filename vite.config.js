@@ -152,7 +152,7 @@ function winterSandboxEntry() {
 }
 
 export default defineConfig({
-  cacheDir: /^[1-5]$/.test(process.env.WINTER_SANDBOX_WEEK ?? "")
+  cacheDir: /^[1-6]$/.test(process.env.WINTER_SANDBOX_WEEK ?? "")
     ? `.cache/vite-winter-${process.env.WINTER_SANDBOX_WEEK}`
     : undefined,
   plugins: [

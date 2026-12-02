@@ -39,8 +39,9 @@ export default function WinterEventGuide({ status }) {
         <li>
           <strong>Visit the market</strong>
           <span>
-            Spend Snowcoins on winter rewards in Shop. Auras and companion skins
-            are permanent; boosts are banked for the Pass.
+            The market is open throughout the event. New stalls open each week
+            and remain available; auras and companion skins are permanent. Visit
+            the gift cabin from December 25 to January 1 UTC for free presents.
           </span>
         </li>
       </ol>
