@@ -108,6 +108,7 @@ import { parseCooldownWindow } from "./cooldown.js";
 import { rollSettings, offlineSettings, productById } from "./shop-data.js";
 import {
   offlinePlan,
+  otherOpenTab,
   readPresence,
   writePresence,
   clearPresence,
@@ -2013,7 +2014,13 @@ export function useProgress({
               intervalMS,
               cap,
             );
-            if (action.checkAbsence === false) plan.count = 0;
+            const hasOlderOpenTab = await otherOpenTab(
+              previous.profile.id,
+              action.tabId,
+              action.startedAt,
+            );
+            if (action.checkAbsence === false || hasOlderOpenTab)
+              plan.count = 0;
             const numbers = plan.count
               ? await generateRollNumbers(plan.count)
               : [];
@@ -2021,7 +2028,10 @@ export function useProgress({
               ...previous,
               offline: {
                 ...offline,
-                lastSeenAt: Math.max(offline.lastSeenAt, now),
+                lastSeenAt:
+                  action.visible && hasOlderOpenTab
+                    ? offline.lastSeenAt
+                    : Math.max(offline.lastSeenAt, now),
                 batch: numbers.length
                   ? {
                       id: crypto.randomUUID(),

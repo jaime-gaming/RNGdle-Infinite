@@ -92,7 +92,10 @@ export default function GiftCabin({
         >
           <CabinScene
             selected={selected}
-            onSelect={setSelected}
+            onSelect={(id) => {
+              setSelected(id);
+              setError("");
+            }}
             claimed={claimed}
           />
         </Suspense>

@@ -139,10 +139,16 @@ export function describeFailure(error) {
 
 export function serviceUnavailable(fault, detail = "", setup = "") {
   logCloudFault(fault, detail, setup);
+  const setupIssue = {
+    [GAME_FAULTS.project]: "project-id-missing",
+    [GAME_FAULTS.secret]: "service-account-missing",
+    [GAME_FAULTS.sessionBinding]: "game-session-binding-missing",
+  }[fault];
   return jsonResponse(503, {
     ok: false,
     code: "game-security-unavailable",
     hint: HINT_BY_FAULT[fault] ?? FAULT_HINTS.dependency,
+    ...(setupIssue ? { setupIssue } : {}),
     message:
       "Cloud rolls cannot be verified right now. Your saved progress is safe; try again later or continue locally.",
   });

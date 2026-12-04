@@ -2,28 +2,23 @@
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: #121b20;
-  color: #fbf3df;
-  font-family: inherit;
-  overflow: auto;
   min-height: 100dvh;
+  overflow: auto;
   isolation: isolate;
+  background: #151b19;
+  color: #fcf2df;
+  font-family: inherit;
 }
 .cabin-scene {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(
-    circle at 28% 55%,
-    #aa6234 0,
-    #4c2e22 35%,
-    #131c23 80%
-  );
+  background: radial-gradient(circle at 35% 50%, #8e4b26, #1b201d 80%);
 }
 .cabin-scene canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
   touch-action: manipulation;
 }
 .cabin-scene-fallback {
@@ -31,206 +26,307 @@
   inset: 0;
   display: grid;
   place-content: center;
-  text-align: center;
   gap: 15px;
-  font-size: 2rem;
   color: #f5deb1;
-  background: linear-gradient(140deg, #54331f, #221912);
+  text-align: center;
+  font-size: 2rem;
+  background: radial-gradient(circle at 50% 60%, #744624, #1a241e 75%);
 }
 .cabin-overlay {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 390px);
+  grid-template-rows: auto 1fr;
+  gap: 20px 32px;
+  padding: clamp(20px, 3vw, 44px);
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(12, 20, 21, 0.67),
-    transparent 54%,
-    rgba(12, 20, 21, 0.66)
+    rgba(13, 18, 16, 0.42),
+    transparent 45%,
+    rgba(13, 18, 16, 0.45)
   );
-  padding: 24px clamp(20px, 4vw, 64px);
-  gap: 20px;
 }
 .cabin-header {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  color: #e1c788;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  font-weight: 800;
+  align-items: center;
+  gap: 16px;
 }
-.cabin-header button,
-.cabin-gift-panel {
-  pointer-events: auto;
+.cabin-header span {
+  color: #f5dba8;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  font-weight: 800;
+  text-shadow: 0 2px 10px #000;
 }
 .cabin-header button {
-  display: flex;
-  gap: 8px;
+  pointer-events: auto;
+  display: inline-flex;
   align-items: center;
-  border: 1px solid #a98452;
-  border-radius: 8px;
-  background: rgba(20, 31, 29, 0.9);
-  color: #fff2d9;
-  padding: 10px 14px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #caaa73;
+  border-radius: 100px;
+  background: rgba(21, 30, 25, 0.88);
+  color: #fff4df;
   font: inherit;
-  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 800;
   cursor: pointer;
 }
 .cabin-intro {
-  pointer-events: none;
-  margin-top: clamp(15px, 4vh, 60px);
-  text-shadow: 0 2px 15px #000;
+  align-self: end;
+  padding: 0 0 clamp(24px, 6vh, 64px) clamp(4px, 2vw, 28px);
+  text-shadow: 0 3px 22px #000;
 }
 .cabin-intro p,
 .cabin-panel-heading small {
+  color: #ebc47f;
   font-size: 10px;
-  letter-spacing: 0.22em;
-  color: #e8bd72;
+  letter-spacing: 0.24em;
   font-weight: 800;
 }
 .cabin-intro h1 {
-  font-size: clamp(34px, 4vw, 58px);
+  margin: 8px 0 10px;
+  color: #fff7e7;
+  font-family: Georgia, serif;
+  font-size: clamp(42px, 5vw, 76px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
   line-height: 1;
-  margin: 10px 0;
-  font-weight: 800;
 }
 .cabin-intro span {
   font-size: 15px;
+  color: #f5e7cf;
 }
 .cabin-gift-panel {
-  width: min(410px, 100%);
-  margin-left: auto;
-  margin-top: auto;
-  padding: 22px;
-  border: 1px solid #9f7a4a;
-  border-radius: 16px;
-  background: rgba(24, 35, 32, 0.96);
-  box-shadow: 0 20px 60px #0009;
-  line-height: 1.45;
+  pointer-events: auto;
+  align-self: center;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid #a98553;
+  border-radius: 22px;
+  background: linear-gradient(
+    155deg,
+    rgba(36, 48, 38, 0.98),
+    rgba(19, 32, 26, 0.98)
+  );
+  box-shadow:
+    0 22px 70px #0008,
+    inset 0 1px #ffedcc26;
+  line-height: 1.4;
 }
 .cabin-panel-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
 }
 .cabin-panel-heading h2 {
-  margin: 3px 0;
-  font-size: 20px;
-  color: #fff3db;
+  margin: 4px 0 0;
+  color: #fff4dc;
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: 500;
 }
 .cabin-panel-heading > strong {
-  color: #eac680;
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid #9b7b4c;
+  border-radius: 99px;
+  color: #f0cd8d;
+  font-size: 12px;
 }
 .cabin-gift-panel p,
 .cabin-gift-panel > small {
+  color: #d9cdb7;
   font-size: 12px;
-  color: #e1d3bd;
 }
 .cabin-gift-panel .winter-countdown {
   color: #f5d292;
 }
 .cabin-gift-options {
   display: grid;
-  gap: 7px;
-  margin: 15px 0;
+  gap: 8px;
+  margin: 18px 0;
 }
 .cabin-gift-options button {
   display: flex;
   align-items: center;
-  text-align: left;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  border: 1px solid #725d47;
-  border-radius: 9px;
-  background: #30413b;
-  color: #f9f0df;
-  padding: 9px;
+  padding: 10px;
+  text-align: left;
+  color: #fff5e4;
+  border: 1px solid #536451;
+  border-radius: 12px;
+  background: #ffffff0b;
   font: inherit;
   cursor: pointer;
 }
 .cabin-gift-options button[aria-pressed="true"] {
-  border-color: #f2c974;
-  background: #455447;
-  box-shadow: 0 0 0 1px #f2c974;
+  border-color: #ebc378;
+  background: #eac6801c;
+  box-shadow: inset 0 0 0 1px #eac680;
 }
 .cabin-gift-options button > span:nth-child(2) {
   display: grid;
   flex: 1;
+  gap: 3px;
+  min-width: 0;
 }
 .cabin-gift-options strong {
   font-size: 12px;
 }
 .cabin-gift-options small {
+  color: #d8ccb8;
   font-size: 11px;
-  color: #e1d4bd;
 }
 .cabin-present-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 7px;
-  color: #f3d389;
-  background: #a54139;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  color: #ffe2a1;
+  background: #873b31;
 }
 .cabin-present-coins {
-  background: #2a7a5d;
+  background: #256449;
 }
 .cabin-present-boost {
-  background: #505d9b;
+  background: #454f79;
 }
 .cabin-gift-action {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin: 0 0 15px;
+  color: #f6e7cf;
   font-size: 12px;
   font-weight: 700;
 }
 .cabin-gift-action button {
   display: flex;
-  gap: 6px;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 100px;
+  background: #eecb87;
+  color: #242517;
+  font-weight: 800;
 }
-@media (max-width: 650px) {
+.cabin-gift-action button:disabled {
+  opacity: 0.56;
+}
+.cabin-header button:focus-visible,
+.cabin-gift-panel button:focus-visible {
+  outline: 3px solid #fff1bc;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .cabin-scene {
+    position: absolute;
+    inset: 0 0 auto;
+    height: clamp(370px, 52dvh, 500px);
+  }
   .cabin-overlay {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top)) 14px
+      max(18px, env(safe-area-inset-bottom));
     background: linear-gradient(
       180deg,
-      #101c1edf 0%,
-      transparent 34%,
-      #101c1ecc 67%
+      #101a18a8 0,
+      transparent 27%,
+      #151b19 53%
     );
-    padding: 15px;
-    gap: 12px;
   }
   .cabin-header span {
     font-size: 9px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
+  }
+  .cabin-header button {
+    min-height: 40px;
+    padding: 0 12px;
   }
   .cabin-intro {
-    margin-top: 4px;
+    align-self: stretch;
+    padding: 20px 5px 0;
+  }
+  .cabin-intro p {
+    margin: 0;
   }
   .cabin-intro h1 {
-    font-size: 34px;
-  }
-  .cabin-gift-panel {
-    margin-top: 300px;
-    padding: 15px;
-  }
-  .cabin-gift-panel p {
+    font-size: clamp(38px, 10vw, 50px);
     margin: 6px 0;
   }
+  .cabin-intro span {
+    font-size: 13px;
+  }
+  .cabin-gift-panel {
+    margin-top: max(190px, calc(52dvh - 185px));
+    padding: 18px;
+    border-radius: 20px;
+  }
+  .cabin-panel-heading h2 {
+    font-size: 23px;
+  }
+  .cabin-gift-panel p {
+    margin: 8px 0;
+  }
   .cabin-gift-options {
-    margin: 9px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 14px 0;
   }
   .cabin-gift-options button {
-    padding: 6px;
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 9px 7px;
+  }
+  .cabin-gift-options button > span:nth-child(2) {
+    gap: 3px;
+  }
+  .cabin-gift-options button > svg {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+  }
+  .cabin-gift-options strong {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .cabin-gift-options small {
+    font-size: 10px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
   .cabin-present-icon {
-    width: 32px;
-    height: 32px;
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-width: 340px) {
+  .cabin-header span {
+    display: none;
+  }
+  .cabin-gift-action {
+    flex-wrap: wrap;
+  }
+  .cabin-gift-action button {
+    width: 100%;
   }
 }

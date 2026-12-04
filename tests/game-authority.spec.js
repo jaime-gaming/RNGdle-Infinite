@@ -664,3 +664,27 @@ test("service account rotation invalidates the cached admin token even with the 
     ),
   ).toBe("token-2");
 });
+
+test("deployment diagnosis identifies only the missing binding without exposing credentials", async () => {
+  const handle = createGameEndpoint();
+  const request = () => new Request("https://game.example/api/game/status");
+  const cases = [
+    [{}, "project-id-missing"],
+    [{ FIREBASE_PROJECT_ID: PROJECT_ID }, "service-account-missing"],
+    [
+      {
+        FIREBASE_PROJECT_ID: PROJECT_ID,
+        FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+      },
+      "game-session-binding-missing",
+    ],
+  ];
+  for (const [env, expected] of cases) {
+    const response = await handle(request(), env);
+    expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body.setupIssue).toBe(expected);
+    expect(JSON.stringify(body)).not.toContain(SERVICE_ACCOUNT);
+    expect(JSON.stringify(body)).not.toContain("private_key");
+  }
+});

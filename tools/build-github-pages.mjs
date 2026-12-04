@@ -6,10 +6,7 @@ const githubPagesBase = "/RNGdle-Infinite/";
 const outputDirectory = path.resolve("docs");
 // Only player-facing notes are published with the legacy site. Operational and
 // QA notes remain in the repository and are not copied into the web root.
-const publishedNotes = new Set([
-  "cloud-game-security.md",
-  "legacy-shutdown.md",
-]);
+const publishedNotes = new Set(["legacy-shutdown.md"]);
 const notes = await Promise.all(
   (await readdir(outputDirectory).catch(() => []))
     .filter((name) => publishedNotes.has(name))

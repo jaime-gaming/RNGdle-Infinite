@@ -119,3 +119,33 @@ test("hiding a tab writes a visible:false presence without losing the profile", 
     globalThis.localStorage = previous;
   }
 });
+
+test("only an earlier live tab suppresses a new tab's absence", async () => {
+  const { otherOpenTab, presenceLockName } = await import("../src/offline.js");
+  const locks = {
+    query: async () => ({
+      held: [
+        { name: presenceLockName("profile-a", "first", 1000) },
+        { name: presenceLockName("profile-a", "second", 2000) },
+        { name: presenceLockName("other-profile", "other", 100) },
+      ],
+    }),
+  };
+  expect(await otherOpenTab("profile-a", "first", 1000, locks)).toBe(false);
+  expect(await otherOpenTab("profile-a", "second", 2000, locks)).toBe(true);
+  expect(await otherOpenTab("profile-b", "x", 3000, locks)).toBe(false);
+});
+
+test("unavailable open-tab checks fail safely instead of crediting a hidden tab", async () => {
+  const { otherOpenTab } = await import("../src/offline.js");
+  await expect(otherOpenTab("profile", "tab", 1000, {})).rejects.toThrow(
+    /Offline rewards are preserved/,
+  );
+  await expect(
+    otherOpenTab("profile", "tab", 1000, {
+      query: async () => {
+        throw new Error("unavailable");
+      },
+    }),
+  ).rejects.toThrow(/Offline rewards are preserved/);
+});

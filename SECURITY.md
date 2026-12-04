@@ -40,8 +40,8 @@ not establish which version or security rules are deployed in production.
 
 Use a separate test Firebase project for experiments. Do not weaken production
 rules, enable listing of private saves or reintroduce client App Check merely
-as an incidental fix. Existing security mechanisms and their limitations are
-explained in [Cloud game security](docs-source/cloud-game-security.md).
+as an incidental fix. Cloud roll issuance is server-checked, but client-written
+progress is not a fully authoritative ledger.
 
 ## Maintainer response checklist
 

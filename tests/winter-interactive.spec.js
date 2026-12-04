@@ -188,3 +188,30 @@ test("cabin remains usable without WebGL and reports a full boost inventory", as
     .poll(async () => (await readSavedProgress(page)).rngmas.cabinGifts)
     .toEqual(["ep"]);
 });
+
+test("cabin fits a small phone and its gift controls remain reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedProgress(page);
+  await pauseClockAt(page, WINTER_CABIN_OPENS + 1000);
+  await page.goto("/shop/rngmas");
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Gift cabin", exact: true }).click();
+  const cabin = page.getByRole("dialog", { name: "The Gift Cabin" });
+  await cabin.getByRole("button", { name: /Snowcoin present/ }).click();
+  await expect(
+    cabin.getByRole("button", { name: /Snowcoin present/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await cabin
+    .getByRole("button", { name: "Open present", exact: true })
+    .click();
+  await expect
+    .poll(async () => (await readSavedProgress(page)).rngmas.cabinGifts)
+    .toEqual(["coins"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

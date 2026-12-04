@@ -13,7 +13,7 @@ to November 18, 2026; Playwright supplies its own clock. Do not put real account
 information or player saves in fixtures or screenshots.
 
 Use a dedicated test Firebase project if you need to test Cloud integrations.
-See the README's Cloud setup and `docs-source/cloud-game-security.md`. Local
+See the README's Cloud setup and `AGENTS.md`. Local
 simulations do not certify production bindings, credentials or deployed rules.
 
 ## Changes and validation

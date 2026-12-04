@@ -54,7 +54,7 @@ deployment, new tag or new published release.
 - Repository onboarding, contribution guidance, security reporting and
   third-party license notices are documented without changing the code license.
 
-Event design details are in [`docs-source/rngmas-design.md`](docs-source/rngmas-design.md).
+Current event design context is in [`AGENTS.md`](AGENTS.md).
 
 ## November 28 readiness review
 

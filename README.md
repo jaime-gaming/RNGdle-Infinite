@@ -143,7 +143,7 @@ Your progress is saved in this browser. Keep the site data on this device; if sa
 
 **Can I choose a number?** No. Each roll is random; repeats are part of the game.
 
-**Can I play offline?** Yes. Your named local profile keeps progress on this device; cloud progress syncs after you reconnect. Offline Roller rewards are shown on their own full-screen summary when you come back, and they stay readable until you close it.
+**Can I play offline?** Yes. Your named local profile keeps progress on this device; cloud progress syncs after you reconnect. Offline Roller earns while the game is closed, not when an open tab is in the background. Rewards are shown on their own full-screen summary when you return, and stay readable until you close it.
 
 **What happens to old event rewards?** Rewards already earned remain in your collection and activity history.
 
@@ -151,7 +151,7 @@ Your progress is saved in this browser. Keep the site data on this device; if sa
 
 ## Privacy & contact
 
-Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and the [Terms of Service](https://rngdle-infinite.jaime-gaming.com/tos). Implementation notes on Cloud roll verification, its current limits, reference codes, and deployment are in [Cloud game security](docs/cloud-game-security.md). Questions? Email [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com).
+Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and the [Terms of Service](https://rngdle-infinite.jaime-gaming.com/tos). Questions? Email [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com).
 
 ## Run locally
 
@@ -203,8 +203,7 @@ server credential. `.env.local` also affects other Vite modes, so keep it out of
 local-only tests if it supplies Firebase settings.
 
 Authenticated roll endpoints additionally require the Worker, Durable Object
-binding and server-only secrets described in
-[Cloud game security](docs-source/cloud-game-security.md). Publishing Firestore
+binding and server-only secrets described in `AGENTS.md`. Publishing Firestore
 rules or deploying a Worker is a separate, explicitly authorized operation.
 
 ### Checks and screenshots

@@ -226,7 +226,7 @@ test("an online tab and continuous visible heartbeats never produce offline inco
   expect(await rows(page)).toHaveLength(0);
 });
 
-test("a hidden tab earns on return but a visible Shop page does not count as offline", async ({
+test("an open background tab never earns offline rolls when brought back", async ({
   page,
 }) => {
   await away(page, 0);
@@ -255,8 +255,13 @@ test("a hidden tab earns on return but a visible Shop page does not count as off
     });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await collected(page, 2);
-  await keepPlaying(page);
+  await expect
+    .poll(async () => (await saved(page)).offline.lastSeenAt)
+    .toBeGreaterThan(Date.now());
+  expect(await rows(page)).toHaveLength(0);
+  await expect(
+    page.getByRole("dialog", { name: "Offline rewards" }),
+  ).toHaveCount(0);
 });
 
 test("failed settlement retains the exact committed numbers and retries without rerolling or losing a manual commitment", async ({
@@ -458,4 +463,69 @@ test("a returning tab never counts its own heartbeat as online income", () => {
       true,
     ).count,
   ).toBe(0);
+});
+
+test("leaving a page and returning still grants offline rolls", async ({
+  page,
+}) => {
+  await away(page, 0);
+  await page.goto("/");
+  await waitForApp(page);
+  await expect
+    .poll(async () => (await saved(page)).offline.lastSeenAt)
+    .toBeGreaterThan(Date.now() - 5000);
+  await pauseClockAt(page, new Date(Date.now() + 1000));
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pagehide")),
+  );
+  await expect
+    .poll(async () => (await saved(page)).offline.lastSeenAt)
+    .toBeGreaterThan(Date.now());
+  await page.clock.fastForward(1_200_100);
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow")),
+  );
+  await collected(page, 2);
+});
+
+test("a second tab cannot earn offline rolls while an older tab remains open in the background", async ({
+  page,
+  context,
+}) => {
+  await away(page, 0);
+  await page.goto("/");
+  await waitForApp(page);
+  await expect
+    .poll(async () => (await saved(page)).offline.lastSeenAt)
+    .toBeGreaterThan(Date.now() - 5000);
+  await pauseClockAt(page, new Date(Date.now() + 1000));
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect
+    .poll(async () => (await saved(page)).offline.lastSeenAt)
+    .toBeGreaterThan(Date.now());
+  await page.clock.fastForward(3_600_000);
+  const time = await page.evaluate(() => Date.now());
+  const second = await context.newPage();
+  await second.clock.install({ time });
+  await second.goto("/");
+  await waitForApp(second);
+  await expect
+    .poll(
+      async () =>
+        (await second.evaluate(() => navigator.locks.query())).held.filter(
+          (x) => x.name.startsWith("rng-infinite-open-tab-v1:"),
+        ).length,
+    )
+    .toBeGreaterThanOrEqual(2);
+  await expect(
+    second.getByRole("dialog", { name: "Offline rewards" }),
+  ).toHaveCount(0);
+  expect(await rows(second)).toHaveLength(0);
+  await second.close();
 });

@@ -120,8 +120,18 @@ export default function CabinScene({ selected, onSelect, claimed }) {
       cube(-5, 0.24 + i * 0.52, -0.7, 0.42, 0.49, 8.6, mats.wood);
       cube(5, 0.24 + i * 0.52, -0.7, 0.42, 0.49, 8.6, mats.wood);
     }
+    for (let x = 0; x < 14; x++)
+      cube(
+        -4.72 + x * 0.72,
+        5.65,
+        2.3,
+        0.68,
+        0.18,
+        15.2,
+        x % 2 ? mats.wood : mats.wood2,
+      );
     for (const x of [-4.65, 0, 4.65])
-      cube(x, 5.25, -1, 0.3, 0.35, 8.2, mats.dark);
+      cube(x, 5.35, 2.2, 0.3, 0.4, 15, mats.dark);
     cube(0, 5.3, -4.55, 10, 0.3, 0.45, mats.dark);
     // Fine grain and framed pictures bring warmth to the timber walls.
     const grain = mat("#b77748");
@@ -160,29 +170,16 @@ export default function CabinScene({ selected, onSelect, claimed }) {
     }
     // Window and snowy night beyond the glass.
     cube(2.8, 3.0, -4.57, 2.5, 2.35, 0.12, mats.dark);
-    cube(
-      2.8,
-      3.0,
-      -4.48,
-      2.16,
-      2.03,
-      0.06,
-      mat("#142d4a", { emissive: "#14283e", emissiveIntensity: 0.55 }),
+    const windowTexture = new THREE.TextureLoader().load(
+      `${import.meta.env.BASE_URL}cabin-night.jpg`,
     );
-    for (const [x, y] of [
-      [2.1, 3.55],
-      [3.4, 3.48],
-      [2.55, 2.8],
-      [3.65, 2.55],
-      [2, 2.38],
-    ])
-      cube(x, y, -4.42, 0.045, 0.045, 0.03, mats.cream);
-    const disk = new THREE.Mesh(
-      new THREE.CircleGeometry(0.23, 24),
-      mat("#f4e6bb", { emissive: "#aa9b69", emissiveIntensity: 0.4 }),
+    windowTexture.colorSpace = THREE.SRGBColorSpace;
+    const winterView = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.16, 2.03),
+      new THREE.MeshBasicMaterial({ map: windowTexture }),
     );
-    disk.position.set(3.35, 3.55, -4.4);
-    scene.add(disk);
+    winterView.position.set(2.8, 3.0, -4.47);
+    scene.add(winterView);
     cube(2.8, 3, -4.35, 0.12, 2.2, 0.14, mats.wood2);
     cube(2.8, 3, -4.34, 2.35, 0.12, 0.14, mats.wood2);
     cube(2.8, 1.85, -4.35, 2.65, 0.16, 0.5, mats.dark);
@@ -219,9 +216,50 @@ export default function CabinScene({ selected, onSelect, claimed }) {
       scene.add(flame);
     }
     for (const x of [-4, -2.45]) {
-      cube(x, 2.27, -3.5, 0.26, 0.56, 0.09, mat("#a52d2c"));
-      cube(x + 0.08, 2.02, -3.48, 0.39, 0.2, 0.1, mat("#a52d2c"));
-      cube(x, 2.54, -3.48, 0.29, 0.1, 0.1, mats.cream);
+      const sockShape = new THREE.Shape();
+      sockShape.moveTo(-0.14, 0.32);
+      sockShape.lineTo(0.14, 0.32);
+      sockShape.lineTo(0.14, -0.16);
+      sockShape.quadraticCurveTo(0.2, -0.24, 0.33, -0.24);
+      sockShape.quadraticCurveTo(0.43, -0.26, 0.42, -0.36);
+      sockShape.quadraticCurveTo(0.4, -0.46, 0.25, -0.45);
+      sockShape.lineTo(-0.04, -0.45);
+      sockShape.quadraticCurveTo(-0.14, -0.44, -0.14, -0.28);
+      sockShape.closePath();
+      const sock = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(sockShape, {
+          depth: 0.07,
+          bevelEnabled: true,
+          bevelSize: 0.025,
+          bevelThickness: 0.02,
+          bevelSegments: 2,
+        }),
+        mat("#9d302a"),
+      );
+      sock.position.set(x, 2.15, -3.53);
+      scene.add(sock);
+      cube(x, 2.47, -3.45, 0.38, 0.14, 0.12, mats.cream);
+    }
+    // Spruce garlands soften the mantel and window frames.
+    const pine = mat("#183f2d");
+    for (let i = 0; i < 25; i++) {
+      const sprig = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.52, 7), pine);
+      sprig.position.set(
+        -4.52 + i * 0.105,
+        2.82 + Math.sin(i * 0.35) * 0.035,
+        -3.5,
+      );
+      sprig.rotation.z = Math.PI / 2 + (i % 2 ? 0.3 : -0.3);
+      scene.add(sprig);
+    }
+    for (const x of [-4.1, -3.25, -2.4]) {
+      cube(x, 2.95, -3.58, 0.1, 0.24, 0.1, mats.cream);
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 10, 8),
+        mat("#ffe0a0", { emissive: "#ff942c", emissiveIntensity: 1.5 }),
+      );
+      flame.position.set(x, 3.1, -3.58);
+      scene.add(flame);
     }
     // Tree with layered branches, individual ornaments and star.
     cube(0, 0.26, -3.55, 0.32, 0.52, 0.32, mats.dark);
@@ -234,6 +272,24 @@ export default function CabinScene({ selected, onSelect, claimed }) {
       branches.position.set(0, 0.85 + i * 0.58, -3.55);
       branches.castShadow = true;
       scene.add(branches);
+    }
+    for (let level = 0; level < 4; level++) {
+      const radius = 0.85 - level * 0.17;
+      for (let n = 0; n < 10; n++) {
+        const angle = (n * Math.PI * 2) / 10 + level * 0.3;
+        const branch = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 12, 8),
+          green[(n + level) % green.length],
+        );
+        branch.position.set(
+          Math.cos(angle) * radius,
+          0.9 + level * 0.55,
+          -3.55 + Math.sin(angle) * radius,
+        );
+        branch.scale.set(0.36 - level * 0.045, 0.22, 0.36 - level * 0.045);
+        branch.castShadow = true;
+        scene.add(branch);
+      }
     }
     const bulbMats = [
       mat("#cf4939", { metalness: 0.35 }),
@@ -254,9 +310,42 @@ export default function CabinScene({ selected, onSelect, claimed }) {
       );
       scene.add(ball);
     }
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), mats.gold);
-    star.position.set(0, 3.35, -3.55);
+    const starShape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const angle = (i * Math.PI) / 5 + Math.PI / 2;
+      const radius = i % 2 ? 0.11 : 0.25;
+      const x = Math.cos(angle) * radius,
+        y = Math.sin(angle) * radius;
+      if (i === 0) starShape.moveTo(x, y);
+      else starShape.lineTo(x, y);
+    }
+    starShape.closePath();
+    const star = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(starShape, {
+        depth: 0.08,
+        bevelEnabled: true,
+        bevelSize: 0.025,
+        bevelThickness: 0.03,
+      }),
+      mats.gold,
+    );
+    star.position.set(0, 3.4, -3.45);
     scene.add(star);
+    for (let i = 0; i < 48; i++) {
+      const y = 0.65 + i * 0.047;
+      const radius = 1.12 - (y - 0.65) * 0.34;
+      const angle = i * 0.58;
+      const light = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 8, 6),
+        mats.gold,
+      );
+      light.position.set(
+        Math.sin(angle) * radius,
+        y,
+        -3.55 + Math.cos(angle) * radius,
+      );
+      scene.add(light);
+    }
     // A string of warm lights runs along the beam.
     for (let i = 0; i < 15; i++) {
       const glow = new THREE.Mesh(
@@ -273,6 +362,32 @@ export default function CabinScene({ selected, onSelect, claimed }) {
       );
       scene.add(glow);
     }
+    const lampStand = mat("#876239", { metalness: 0.45 });
+    const lampBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.4, 0.08, 20),
+      lampStand,
+    );
+    lampBase.position.set(-4.2, 0.08, 0.3);
+    scene.add(lampBase);
+    const lampPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.045, 2.5, 12),
+      lampStand,
+    );
+    lampPost.position.set(-4.2, 1.3, 0.3);
+    scene.add(lampPost);
+    const shade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.58, 0.65, 24, 1, true),
+      mat("#f0ca8b", {
+        side: THREE.DoubleSide,
+        emissive: "#a7612a",
+        emissiveIntensity: 0.55,
+      }),
+    );
+    shade.position.set(-4.2, 2.5, 0.3);
+    scene.add(shade);
+    const lampLight = new THREE.PointLight(0xffb766, 12, 5);
+    lampLight.position.set(-4.2, 2.3, 0.35);
+    scene.add(lampLight);
     // Braided rug and gifts in the foreground.
     const rug = new THREE.Mesh(
       new THREE.CylinderGeometry(2.35, 2.35, 0.035, 48),
@@ -355,9 +470,14 @@ export default function CabinScene({ selected, onSelect, claimed }) {
         h = host.clientHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.z = w / h < 1 ? 18.5 : 13.4;
-      camera.fov = w / h < 1 ? 70 : 39;
-      camera.lookAt(0, w / h < 1 ? 1.1 : 2.25, -1.1);
+      const portrait = w / h < 1.3;
+      camera.position.set(
+        portrait ? 0.4 : 0.8,
+        portrait ? 4.4 : 4.6,
+        portrait ? 10.5 : 10.7,
+      );
+      camera.fov = portrait ? 55 : 46;
+      camera.lookAt(0, portrait ? 2.1 : 2.05, -2.3);
       camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize);
@@ -397,6 +517,7 @@ export default function CabinScene({ selected, onSelect, claimed }) {
         }
       });
       grainTexture.dispose();
+      windowTexture.dispose();
       renderer.dispose();
       canvas.remove();
     };
