@@ -200,6 +200,14 @@ function validIdentifier(value) {
 }
 
 function requestOriginAllowed(request, url, method) {
+  const statusNavigation =
+    method === "GET" &&
+    url.pathname === STATUS_PATH &&
+    !url.search &&
+    !request.headers.has("Authorization") &&
+    request.headers.get("Sec-Fetch-Mode") === "navigate" &&
+    request.headers.get("Sec-Fetch-Dest") === "document";
+  if (statusNavigation) return true;
   if (request.headers.get("Sec-Fetch-Site") === "cross-site") return false;
   const origin = request.headers.get("Origin");
   if (origin && origin !== url.origin) return false;

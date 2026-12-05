@@ -8,11 +8,9 @@ RNGdle Infinite is a free browser game about surprising numbers, collectible bad
   <a href="https://rngdle-infinite.jaime-gaming.com/"><strong>▶ Play now</strong></a>
 </p>
 
-[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Battle Pass](#battle-pass) · [RNGmas 2026](#rngmas-2026) · [Legacy shutdown](#legacy-shutdown) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Run locally](#run-locally) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
+[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Battle Pass](#battle-pass) · [RNGmas 2026](#rngmas-2026) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Run locally](#run-locally) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
 
 ![The game, ready for a roll](media/roll.png)
-
-> **GitHub Pages Legacy closes December 1, 2026 at 00:00 Madrid (CET).** The current domain stays online. [Shutdown details and moving your save](#legacy-shutdown).
 
 ## How to play
 
@@ -111,22 +109,6 @@ Nothing here changes roll odds, scoring tables, badge values or cooldowns; earne
 
 _Seasonal preview with a synthetic local profile, December 17 UTC. Captures illustrate this development branch, not proof of a live deployment._
 
-## Legacy shutdown
-
-The GitHub Pages Legacy Version at `jaime-gaming.github.io/RNGdle-Infinite/` closes **December 1, 2026 at 00:00 Europe/Madrid**, which is **November 30 at 23:00 UTC** (23:00 in the Canary Islands). Legacy gameplay, status reporting, support and updates end. The current game at [rngdle-infinite.jaime-gaming.com](https://rngdle-infinite.jaime-gaming.com/) continues.
-
-A permanent countdown banner links to **Shutdown & moving your save**. At the deadline this build switches to a closure page instead of mounting the game. A private local-backup download remains available without erasing site data.
-
-**Move before closing:** wait for a successful Cloud sync on Legacy, open the current site with the same account and verify your profile/progress before clearing anything. Local-only browser saves do not transfer automatically between domains. The backup is an archival copy, not an automatic import. Full instructions, preview commands and deployment caveats are in [the shutdown plan](docs-source/legacy-shutdown.md).
-
-![Legacy countdown and easy access to shutdown information](media/legacy-countdown.png)
-
-![The shutdown information and save-migration checklist](media/legacy-shutdown.png)
-
-![The Legacy closure screen, with current-site access and local backup](media/legacy-closed.png)
-
-_These are development previews with synthetic local data, not evidence of a production deployment. Old cached offline builds cannot be remotely erased by a new client build._
-
 ## Keep your progress
 
 Open **Profile → Continue locally**, then give your local profile a name to keep your progress on this device. A Cloud Account is optional if you want to continue on another device. If you play offline, progress is saved locally and a Cloud Account syncs again when you reconnect.
@@ -157,7 +139,7 @@ Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and th
 
 ### Requirements and installation
 
-Use **Node.js 22 or newer**, npm and a modern browser. The development server
+Use **Node.js 22.12 or newer**, npm and a modern browser. The development server
 binds to `0.0.0.0`, so avoid exposing it on an untrusted network.
 
 ```sh
@@ -188,8 +170,9 @@ The production build is written to `dist/`; Vite prints the preview URL, normall
 `http://localhost:4173`. This previews static assets, **not** a fully configured
 Cloudflare backend. `npm run test:worker` exercises the Worker artifact locally.
 Do not interpret a static preview as verification of Firebase or production
-secrets. The legacy mirror uses `npm run build:github-pages` to generate `docs/`
-with the `/RNGdle-Infinite/` base path; do not edit generated bundles by hand.
+secrets.
+
+For seasonal test profiles, see the [winter sandbox guide](docs/winter-sandbox.md).
 
 ### Optional Cloud development
 

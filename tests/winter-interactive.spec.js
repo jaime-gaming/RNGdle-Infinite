@@ -44,6 +44,41 @@ test("compact golem stays within a phone viewport", async ({ page }) => {
   ).toBe(true);
 });
 
+test("a paid golem roll settles on the Tasks page and survives reload", async ({
+  page,
+}) => {
+  await seedProgress(page, { balance: 1000000, totalEarned: 1000000 });
+  await pauseClockAt(page, RNGMAS_WEEKS[0].start + 3600000);
+  await mockRandom(page, [123456]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tasks?event=rngmas&week=hollow");
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Roll strike/ }).click();
+  await expect
+    .poll(
+      async () => (await readSavedProgress(page)).rngmas.golems.hollow.damage,
+    )
+    .toBe(123456);
+  let saved = await readSavedProgress(page);
+  expect(saved.pendingRoll).toBeNull();
+  expect(saved.rngmas.golems.hollow).toMatchObject({
+    strikes: 1,
+    queued: 0,
+    armed: false,
+  });
+  expect(saved.history.filter((entry) => entry.type === "roll")).toHaveLength(
+    1,
+  );
+  await page.reload();
+  await waitForApp(page);
+  saved = await readSavedProgress(page);
+  expect(saved.rngmas.golems.hollow.damage).toBe(123456);
+  expect(saved.rngmas.golems.hollow.strikes).toBe(1);
+  expect(saved.history.filter((entry) => entry.type === "roll")).toHaveLength(
+    1,
+  );
+});
+
 test("full-screen cabin unlocks three gifts exactly at Christmas and preserves each", async ({
   page,
 }) => {

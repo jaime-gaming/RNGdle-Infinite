@@ -688,3 +688,63 @@ test("deployment diagnosis identifies only the missing binding without exposing 
     expect(JSON.stringify(body)).not.toContain("private_key");
   }
 });
+
+test("anonymous top-level status navigation is readable without enabling cross-site API calls", async () => {
+  const handle = createGameEndpoint();
+  const missing = { FIREBASE_PROJECT_ID: PROJECT_ID };
+  const nav = await handle(
+    new Request("https://game.example/api/game/status", {
+      headers: {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    }),
+    missing,
+  );
+  expect(nav.status).toBe(503);
+  expect((await nav.json()).setupIssue).toBe("service-account-missing");
+  for (const [url, headers] of [
+    [
+      "https://game.example/api/game/status",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Dest": "empty",
+      },
+    ],
+    [
+      "https://game.example/api/game/status?checkSave=1",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    ],
+    [
+      "https://game.example/api/game/status",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+        Authorization: "Bearer private",
+      },
+    ],
+  ]) {
+    const response = await handle(new Request(url, { headers }), missing);
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe("origin-not-allowed");
+  }
+  const roll = await handle(
+    new Request("https://game.example/api/game/roll", {
+      method: "POST",
+      headers: {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    }),
+    missing,
+  );
+  expect(roll.status).toBe(403);
+});

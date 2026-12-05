@@ -89,10 +89,6 @@ export function getAppInternalVersion(documentRef = globalThis.document) {
   }
 }
 
-export function isLegacyMirrorBuild(base = import.meta.env?.BASE_URL ?? "/") {
-  return Boolean(base && base !== "/");
-}
-
 export function makeVersionUrl({
   base = "/",
   origin = "http://localhost",

@@ -13,9 +13,7 @@ static assets serves the Vite build from `dist/` at the custom-domain root.
 Gameplay remains available without an online account. Local profiles live in
 browser storage. When a build is configured, Firebase Authentication provides
 Google and email/password sign-in, and Cloud Firestore stores one compressed
-progress snapshot at `player_saves/{uid}`. The Cloudflare Worker serves the
-root-domain build from `dist/`; legacy GitHub Pages serves the repository-path
-build from `docs/`. The configured Firebase project is
+progress snapshot at `player_saves/{uid}`. The configured Firebase project is
 `rngdle-infinite-jg`; its public Web config is in `.env.production` for
 production builds and `.env.example` for local setup. Firestore rules—not API-key
 secrecy—protect each user's save. The old Supabase project and
@@ -317,7 +315,7 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
 | `src/components/`                                | Game, account and profile UI.                                               |
 | `src/*.css`                                      | Feature styles; `src/mobile.css` is loaded last.                            |
 | `tests/`                                         | Playwright specs; `tests/helpers/` contains shared test setup.              |
-| `tools/`                                         | Worker/GitHub Pages builds and smoke tests, data preparation and audits.    |
+| `tools/`                                         | Worker builds and smoke tests, data preparation and audits.                 |
 | `wrangler.jsonc`                                 | Cloudflare Worker name, `dist/` static assets, SPA fallback, custom domain. |
 | `public/_headers`                                | Update-safe static caching and security headers on the Worker.              |
 | `wrangler.jsonc`                                 | Worker bindings, route, observability and deployment configuration.         |
@@ -332,11 +330,9 @@ npm run dev:test -- --port 5174 # local-only mode for tests/screenshots
 npm test                 # Playwright suite (starts dev:test on port 5174)
 npx playwright test tests/roll.spec.js
 npm run build            # production build into dist/ for Cloudflare Workers
-npm run build:github-pages # production build into docs/ for legacy GitHub Pages
 npm run test:worker      # smoke-test the Worker artifact and SPA routes locally
 npm run verify:cloud     # Cloud Accounts simulation against firestore.rules
 npm run test:render      # mount the app shell plus offline overlay and profile privacy in Node
-npm run test:github-pages # smoke-test the GitHub Pages base path and SPA fallback
 npm run deploy:worker    # build and deploy the Worker (production is guarded)
 npm run audit:economy    # price ladder and roll-distribution audit
 npm run format           # Prettier over src, tests, root configs and README
@@ -444,13 +440,6 @@ rather than guessing.
   so the old Pages project must not keep that custom domain. Never claim the
   live domain is updated until the deploy, DNS and HTTPS are verified
   independently.
-- GitHub Pages currently uses the legacy `main` branch `/docs` source at
-  `jaime-gaming.github.io/RNGdle-Infinite`. Run
-  `npm run build:github-pages` before the release PR so `docs/` contains the
-  `/RNGdle-Infinite/` base-path build, SPA `404.html`, and `.nojekyll` file.
-  A squash-merge to `main` causes GitHub Pages to publish those committed files.
-  GitHub Pages is a mirror whose base path is `/RNGdle-Infinite/`; it is not the
-  custom domain.
 - `npm run deploy:worker` builds and deploys the Worker `rngdle-infinite` with
   `wrangler deploy`, which also claims the custom domain. Deploying the
   production branch `main` requires the explicit `CF_ALLOW_PRODUCTION=true`
@@ -592,7 +581,7 @@ No new save fields, odds changes, price discounts on base products or cooldown
 changes were introduced. All new scene, expansion and switch motion has a
 reduced-motion path. Keep source/release changelog history untouched.
 
-## Launch preparation: festival and Legacy deadline
+## Launch preparation: festival
 
 Christmas mode shows its name, date range, on/off state and activation switch
 under TEMPORAL, without an explanatory paragraph. Keep its existing accessible
@@ -608,15 +597,6 @@ settlement updates it once; extra skill/offline rolls never count. The gift driv
 is four paid 5-Snowcoin in-game parcels, not a real-world donation. All tasks and
 live claims validate their UTC window in the reducer. Market companion-skin offers grant
 permanent ownership without boost charges. Preserve all old receipts and resets.
-
-The Legacy shutdown is December 1, 2026 at 00:00 Europe/Madrid, November 30 at
-23:00 UTC. `LegacyGate` wraps App only on repository-base builds. At the deadline
-it unmounts the game and its status/sync effects; the information/archival backup
-utility stays available. Never apply this gate to the root-domain current game.
-The countdown uses wall time, not seasonal `gameNow()`. Dev-only
-`VITE_LEGACY_PREVIEW_AT` previews before/after; production ignores it. Do not erase
-local saves, silently migrate profiles or claim automatic cross-origin import.
-See `docs-source/legacy-shutdown.md` for cached-client and deployment limitations.
 
 ### Event Tasks and seasonal settings
 
@@ -667,8 +647,7 @@ No new cosmetic IDs, scoring/odds/cooldown changes or unlimited farms.
 
 ### November 28 release preparation
 
-Release day is Nov 28; the event still
-opens Dec 1 00:00 UTC, an hour after the Legacy mirror's Madrid-midnight closure.
+The event opens Dec 1 00:00 UTC.
 Tasks and Shop expose read-only previews in the announcement period; claims and
 Christmas mode remain season-gated. `WinterEventHeader`, `WinterEventGuide` and
 `WinterCountdown` unify the announcement/modal/Tasks/Shop presentation; winter
@@ -728,7 +707,7 @@ and migration v2. A failed upstream attempt still consumes budget and has a
 five-minute retry cooldown; a successful attempt has a six-hour cooldown. A
 provider acceptance does not prove a notification was delivered.
 
-Deploying the Worker, Firestore rules, or GitHub Pages changes production and
+Deploying the Worker or Firestore rules changes production and
 requires approval. Validate the target account, branch and project first; run
 the release checks and Worker dry run, then test the real service after deploy.
 Sampling logs at 25% includes errors and does not enforce a daily volume cap.
@@ -751,3 +730,8 @@ December 25 until January 2 UTC: 100,000 EP, 25 Snowcoins and one Surge charge.
 The prior bundle receipt migrates to all three, and capacity failures cannot
 consume a receipt. Provide accessible gift controls and a fallback without
 WebGL. All event actions keep their existing reducer and save security rules.
+
+The closed old website and its shutdown screen are retired. Do not remove save
+compatibility, prior event receipts, earned rewards, recovery slots or local
+browser storage when removing retired hosting code. Do not add generated
+image assets; create visual effects and artwork in code.

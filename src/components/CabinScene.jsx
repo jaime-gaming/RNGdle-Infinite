@@ -170,9 +170,98 @@ export default function CabinScene({ selected, onSelect, claimed }) {
     }
     // Window and snowy night beyond the glass.
     cube(2.8, 3.0, -4.57, 2.5, 2.35, 0.12, mats.dark);
-    const windowTexture = new THREE.TextureLoader().load(
-      `${import.meta.env.BASE_URL}cabin-night.jpg`,
+    const view = document.createElement("canvas");
+    view.width = 1024;
+    view.height = 768;
+    const sky = view.getContext("2d");
+    const night = sky.createLinearGradient(0, 0, 0, 768);
+    night.addColorStop(0, "#101d37");
+    night.addColorStop(0.65, "#355b76");
+    night.addColorStop(1, "#a0c4ca");
+    sky.fillStyle = night;
+    sky.fillRect(0, 0, 1024, 768);
+    sky.fillStyle = "#faf0c8";
+    sky.beginPath();
+    sky.arc(748, 146, 53, 0, Math.PI * 2);
+    sky.fill();
+    for (let i = 0; i < 55; i++) {
+      sky.globalAlpha = 0.35 + rnd() * 0.55;
+      sky.beginPath();
+      sky.arc(rnd() * 1024, rnd() * 360, 1 + rnd() * 2, 0, Math.PI * 2);
+      sky.fill();
+    }
+    sky.globalAlpha = 1;
+    const mountain = (base, peaks, color) => {
+      sky.fillStyle = color;
+      sky.beginPath();
+      sky.moveTo(0, 768);
+      sky.lineTo(0, base);
+      for (const [x, y] of peaks) sky.lineTo(x, y);
+      sky.lineTo(1024, base);
+      sky.lineTo(1024, 768);
+      sky.closePath();
+      sky.fill();
+    };
+    mountain(
+      550,
+      [
+        [80, 400],
+        [210, 505],
+        [385, 290],
+        [585, 485],
+        [710, 365],
+        [960, 520],
+      ],
+      "#648da3",
     );
+    mountain(
+      630,
+      [
+        [0, 575],
+        [170, 430],
+        [315, 600],
+        [510, 415],
+        [680, 585],
+        [890, 450],
+        [1024, 560],
+      ],
+      "#aec9d0",
+    );
+    mountain(
+      710,
+      [
+        [0, 650],
+        [220, 610],
+        [430, 665],
+        [680, 605],
+        [1024, 660],
+      ],
+      "#d7e6e4",
+    );
+    for (let i = 0; i < 34; i++) {
+      const x = i * 34 - 25 + rnd() * 25;
+      const y = 590 + rnd() * 90;
+      const height = 110 + rnd() * 150;
+      const width = height * 0.37;
+      sky.fillStyle = i % 2 ? "#183c49" : "#245160";
+      sky.beginPath();
+      sky.moveTo(x, y - height);
+      sky.lineTo(x - width, y);
+      sky.lineTo(x + width, y);
+      sky.closePath();
+      sky.fill();
+      sky.strokeStyle = "#c5dddc";
+      sky.lineWidth = 3;
+      for (let n = 0; n < 3; n++) {
+        const py = y - height * (0.25 + n * 0.2);
+        sky.beginPath();
+        sky.moveTo(x - width * (0.18 + n * 0.16), py);
+        sky.lineTo(x, py + 8);
+        sky.lineTo(x + width * (0.18 + n * 0.16), py);
+        sky.stroke();
+      }
+    }
+    const windowTexture = new THREE.CanvasTexture(view);
     windowTexture.colorSpace = THREE.SRGBColorSpace;
     const winterView = new THREE.Mesh(
       new THREE.PlaneGeometry(2.16, 2.03),
