@@ -35,9 +35,6 @@ import Shop from "./components/Shop";
 import { useProgress } from "./use-progress";
 import { prepareRolls } from "./roll-client.js";
 import LoadingScreen from "./components/LoadingScreen.jsx";
-import { LegacyGate } from "./components/LegacyShutdown.jsx";
-import { legacyNow, legacyShutdownState } from "./legacy-shutdown.js";
-import MirrorNotice from "./components/MirrorNotice.jsx";
 import { shouldShowLoadingScreen } from "./loading-gate.js";
 import "./shop.css";
 import LocalProfile, { AvatarMark } from "./components/LocalProfile";
@@ -122,7 +119,6 @@ import {
   startAppUpdate,
   stopAppUpdate,
   subscribeAppUpdate,
-  isLegacyMirrorBuild,
 } from "./app-update.js";
 import { restoreVaultIfNeeded } from "./save-vault.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
@@ -854,7 +850,6 @@ function App() {
   return (
     <>
       <RngmasDecor />
-      {isLegacyMirrorBuild() && <MirrorNotice />}
       <header className="header">
         <div className="header-left">
           <button
@@ -1636,6 +1631,14 @@ function App() {
                   onAction={dispatch}
                   notify={notify}
                   openSignup={openAuth}
+                  canRoll={
+                    playAccess.allowed &&
+                    (isAuthReadyForCloud(auth) || localSessionAvailable) &&
+                    (cloud.ready || localSessionAvailable) &&
+                    !modal &&
+                    !offlineState.busy &&
+                    !session.offline?.batch
+                  }
                 />
               </ErrorBoundary>
             )}
@@ -2060,14 +2063,11 @@ function App() {
   );
 }
 
-const legacyClosed =
-  isLegacyMirrorBuild() && legacyShutdownState(legacyNow()).closed;
-const updateSaveRecovery = legacyClosed ? null : recoverSaveAfterUpdate();
+const updateSaveRecovery = recoverSaveAfterUpdate();
 
-const vaultRecovery =
-  legacyClosed || updateSaveRecovery?.recovered
-    ? { restored: false }
-    : restoreVaultIfNeeded();
+const vaultRecovery = updateSaveRecovery?.recovered
+  ? { restored: false }
+  : restoreVaultIfNeeded();
 
 try {
   window.addEventListener("error", (e) => {
@@ -2085,9 +2085,7 @@ if (!rootEl) {
   createRoot(rootEl).render(
     <ErrorBoundary>
       <SettingsProvider>
-        <LegacyGate>
-          <App />
-        </LegacyGate>
+        <App />
       </SettingsProvider>
     </ErrorBoundary>,
   );

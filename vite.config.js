@@ -136,7 +136,30 @@ function devGameAuthority() {
   };
 }
 
+function winterSandboxEntry() {
+  return {
+    name: "winter-sandbox-entry",
+    apply: "serve",
+    transformIndexHtml(html, context) {
+      if (
+        context.server?.config.mode !== "test" ||
+        process.env.VITE_WINTER_SANDBOX !== "true"
+      )
+        return html;
+      return html.replace("/src/main.jsx", "/tools/winter-sandbox-entry.js");
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), appBuildVersion(), devGameAuthority()],
+  cacheDir: /^[1-6]$/.test(process.env.WINTER_SANDBOX_WEEK ?? "")
+    ? `.cache/vite-winter-${process.env.WINTER_SANDBOX_WEEK}`
+    : undefined,
+  plugins: [
+    react(),
+    appBuildVersion(),
+    devGameAuthority(),
+    winterSandboxEntry(),
+  ],
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
 });

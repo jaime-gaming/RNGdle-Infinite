@@ -782,7 +782,7 @@ export default function RollExperience({
           ),
     );
     setRun(committed);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (active) window.scrollTo({ top: 0, behavior: "instant" });
   }
   useEffect(() => {
     const pending = session.pendingRoll;

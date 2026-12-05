@@ -64,17 +64,17 @@ export async function checkDeploymentHealth(origin, fetcher = fetch) {
     );
     const setup = {
       deployment:
-        "Check Worker variables, secrets and Durable Object bindings, then follow docs-source/cloud-game-security.md.",
-      save: "Check the player token, Firestore rules and Firebase project, then follow docs-source/cloud-game-security.md.",
+        "Check Worker variables, secrets and Durable Object bindings, then consult AGENTS.md.",
+      save: "Check the player token, Firestore rules and Firebase project, then consult AGENTS.md.",
       dependency:
-        "Read the matching cloud-game-* Worker log tag, then follow docs-source/cloud-game-security.md.",
+        "Read the matching cloud-game-* Worker log tag, then consult AGENTS.md.",
     }[body?.hint];
     return {
       healthy: false,
       message: `${url} answers 503 ${body?.code ?? "game-security-unavailable"}: this deployment cannot verify Cloud rolls. Reference ${reference}.`,
       setup:
         setup ??
-        "Read the Worker log line for the missing binding, then follow docs-source/cloud-game-security.md.",
+        "Read the Worker log line for the missing binding, then consult AGENTS.md.",
     };
   }
   return {

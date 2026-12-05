@@ -97,7 +97,7 @@ test("market uses Snowcoins once per stall, stays open and rewards three distinc
     applyProgress(state, {
       type: "winter-market-buy",
       id: WINTER_MARKET[0].id,
-      at: MARKET - 1,
+      at: RNGMAS_START - 1,
     }),
   ).toThrow(/closed/);
   for (const item of WINTER_MARKET.slice(0, 3)) {

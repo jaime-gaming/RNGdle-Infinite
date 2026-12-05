@@ -469,7 +469,7 @@ export const shopProducts = [
     icon: "offline",
     requiresProfile: true,
     description:
-      "One normal roll per full 10 minutes away, up to 24 hours (144 rolls). Rewards are calculated and saved when you return. Requires a saved game profile.",
+      "One normal roll per full 10 minutes with the game closed, up to 24 hours (144 rolls). A background tab does not count. Rewards are saved when you return. Requires a saved game profile.",
   },
   {
     id: "offline-clock-1",
@@ -697,7 +697,7 @@ export const SHOP_SECTIONS = [
     id: "offline",
     label: "Offline",
     icon: "offline",
-    blurb: "Earn while you are away, and store more.",
+    blurb: "Earn while the game is closed, and store more.",
   },
   {
     id: "tools",

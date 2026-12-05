@@ -15,7 +15,7 @@ const APP_UPDATE_CACHE_TIMEOUT_MS = 1500;
 
 const APP_UPDATE_SAVE_TTL_MS = 60 * 60 * 1000;
 
-export const APP_INTERNAL_VERSION = "v0.6.1fix3";
+export const APP_INTERNAL_VERSION = "v0.6.1fix4";
 
 export function isNewerVersion(candidate, baseline) {
   const parse = (label) => {
@@ -87,10 +87,6 @@ export function getAppInternalVersion(documentRef = globalThis.document) {
   } catch {
     return APP_INTERNAL_VERSION;
   }
-}
-
-export function isLegacyMirrorBuild(base = import.meta.env?.BASE_URL ?? "/") {
-  return Boolean(base && base !== "/");
 }
 
 export function makeVersionUrl({

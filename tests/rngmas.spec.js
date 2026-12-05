@@ -278,6 +278,37 @@ test("golem preparations refuse wrong weeks, insufficient EP and a pending roll"
   ).toThrow(/current roll/);
 });
 
+test("a defeated golem refunds unused prepaid strikes exactly once", () => {
+  const week = RNGMAS_WEEKS[0];
+  let state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    balance: 500000,
+    totalEarned: 500000,
+  };
+  state.rngmas.golems.hollow.damage = week.hp - 1;
+  state = applyProgress(state, {
+    type: "golem-smash",
+    quantity: 5,
+    at: GOLEM_AT,
+  });
+  expect(state.balance).toBe(0);
+  state = parseProgress(JSON.stringify(state));
+  const finished = completeNumber(state, 123456, "golem-final");
+  expect(finished.rngmas.golems.hollow).toMatchObject({
+    damage: week.hp,
+    armed: false,
+    queued: 0,
+    strikes: 1,
+  });
+  expect(finished.balance).toBe(evaluate(123456).totalEP + 400000);
+  expect(finished.totalEarned).toBe(500000 + evaluate(123456).totalEP);
+  expect(completeNumber(finished, 123456, "golem-final")).toEqual(finished);
+  expect(parseProgress(JSON.stringify(finished)).balance).toBe(
+    finished.balance,
+  );
+});
+
 test("the RNGmas record repairs junk", () => {
   const junk = parseRngmas({
     claimed: [999, "8", 8, 8],
@@ -293,6 +324,11 @@ test("the RNGmas record repairs junk", () => {
     strikes: 0,
     count: 0,
     armed: false,
+    queued: 0,
+    gameRounds: 0,
+    rollMarks: 0,
+    gameTurns: 0,
+    game: { phase: "idle", last: "" },
     lastNumber: null,
     defeated: false,
   });
@@ -373,7 +409,7 @@ test("an open advent door pays EP from the calendar", async ({ page }) => {
   await expect(door).toBeDisabled();
 });
 
-test("the golem preparation is saved without inventing damage", async ({
+test("the golem can be rolled in Tasks and settles its saved paid strike once", async ({
   page,
 }) => {
   await seedProgress(page, {
@@ -391,8 +427,10 @@ test("the golem preparation is saved without inventing damage", async ({
     .getByRole("button", { name: "Weekly chapters", exact: true })
     .click();
   await page.getByRole("link", { name: /Golem Smash/i }).click();
-  await page.getByRole("button", { name: /Prepare strike/ }).click();
-  await expect(page.getByText(/Strike prepared\./).first()).toBeVisible();
+  await page.getByRole("button", { name: /Roll strike/ }).click();
+  await expect
+    .poll(async () => (await readSavedProgress(page)).pendingRoll?.number)
+    .not.toBeUndefined();
   const saved = await readSavedProgress(page);
   expect(saved.balance).toBe(900000);
   expect(saved.rngmas.golems.hollow).toMatchObject({
@@ -400,6 +438,20 @@ test("the golem preparation is saved without inventing damage", async ({
     damage: 0,
     strikes: 0,
   });
+  const number = saved.pendingRoll.number;
+  await page.clock.runFor(46000);
+  await expect
+    .poll(
+      async () => (await readSavedProgress(page)).rngmas.golems.hollow.strikes,
+    )
+    .toBe(1);
+  const settled = await readSavedProgress(page);
+  expect(settled.rngmas.golems.hollow).toMatchObject({
+    armed: false,
+    damage: number,
+    strikes: 1,
+  });
+  expect(settled.pendingRoll).toBeNull();
 });
 
 test("before the season the shop only teases RNGmas", async ({ page }) => {

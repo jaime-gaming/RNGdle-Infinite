@@ -632,3 +632,119 @@ test("the Worker issues Cloud rolls from Firestore state then persists staged re
   expect(saveDocumentReads).toBe(15);
   expect(saved.profile.id).toBe("game-profile-a");
 });
+
+test("service account rotation invalidates the cached admin token even with the same email", async () => {
+  const pair = await webcrypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  const key = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await webcrypto.subtle.exportKey("pkcs8", pair.privateKey)).toString("base64")}\n-----END PRIVATE KEY-----`;
+  const account = {
+    type: "service_account",
+    client_email: "test@example.com",
+    private_key: key,
+    private_key_id: "old",
+  };
+  let calls = 0;
+  const provider = createFirebaseAdminTokenProvider({
+    fetcher: async () =>
+      Response.json({ access_token: `token-${++calls}`, expires_in: 3600 }),
+  });
+  expect(await provider(JSON.stringify(account))).toBe("token-1");
+  expect(await provider(JSON.stringify(account))).toBe("token-1");
+  expect(
+    await provider(
+      `\uFEFF${JSON.stringify({ ...account, private_key_id: "new" })}`,
+    ),
+  ).toBe("token-2");
+});
+
+test("deployment diagnosis identifies only the missing binding without exposing credentials", async () => {
+  const handle = createGameEndpoint();
+  const request = () => new Request("https://game.example/api/game/status");
+  const cases = [
+    [{}, "project-id-missing"],
+    [{ FIREBASE_PROJECT_ID: PROJECT_ID }, "service-account-missing"],
+    [
+      {
+        FIREBASE_PROJECT_ID: PROJECT_ID,
+        FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+      },
+      "game-session-binding-missing",
+    ],
+  ];
+  for (const [env, expected] of cases) {
+    const response = await handle(request(), env);
+    expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body.setupIssue).toBe(expected);
+    expect(JSON.stringify(body)).not.toContain(SERVICE_ACCOUNT);
+    expect(JSON.stringify(body)).not.toContain("private_key");
+  }
+});
+
+test("anonymous top-level status navigation is readable without enabling cross-site API calls", async () => {
+  const handle = createGameEndpoint();
+  const missing = { FIREBASE_PROJECT_ID: PROJECT_ID };
+  const nav = await handle(
+    new Request("https://game.example/api/game/status", {
+      headers: {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    }),
+    missing,
+  );
+  expect(nav.status).toBe(503);
+  expect((await nav.json()).setupIssue).toBe("service-account-missing");
+  for (const [url, headers] of [
+    [
+      "https://game.example/api/game/status",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Dest": "empty",
+      },
+    ],
+    [
+      "https://game.example/api/game/status?checkSave=1",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    ],
+    [
+      "https://game.example/api/game/status",
+      {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+        Authorization: "Bearer private",
+      },
+    ],
+  ]) {
+    const response = await handle(new Request(url, { headers }), missing);
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe("origin-not-allowed");
+  }
+  const roll = await handle(
+    new Request("https://game.example/api/game/roll", {
+      method: "POST",
+      headers: {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+      },
+    }),
+    missing,
+  );
+  expect(roll.status).toBe(403);
+});

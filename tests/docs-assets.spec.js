@@ -68,11 +68,7 @@ test("the README covers play, local setup and current screenshots", () => {
     /_Documentation (?:updated|reviewed) [A-Za-z]+ \d{1,2}, \d{4}\._/,
   );
   expect(readme).not.toMatch(/^## (Main files|Tests)$/m);
-  for (const section of [
-    "## Run locally",
-    "## License and project policies",
-    "## Legacy shutdown",
-  ])
+  for (const section of ["## Run locally", "## License and project policies"])
     expect(readme).toContain(section);
   expect(readme).toContain("npm run dev");
   expect(readme).not.toContain("BEGIN PRIVATE KEY");

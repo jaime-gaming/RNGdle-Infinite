@@ -10,6 +10,33 @@ const OFFLINE_CAP_BY_PRODUCT = {
 };
 export const PRESENCE_PREFIX = "rng-infinite-presence-v1:";
 export const PRESENCE_STALE_MS = 45000;
+export const PRESENCE_LOCK_PREFIX = "rng-infinite-open-tab-v1:";
+
+export function presenceLockName(profileId, tabId, startedAt) {
+  return `${PRESENCE_LOCK_PREFIX}${profileId}:${String(startedAt).padStart(16, "0")}:${tabId}`;
+}
+
+export async function otherOpenTab(
+  profileId,
+  tabId,
+  startedAt,
+  locks = globalThis.navigator?.locks,
+) {
+  if (!locks?.query)
+    throw new Error(
+      "This browser can't safely check open game tabs. Offline rewards are preserved; update it or try another browser.",
+    );
+  try {
+    const { held = [] } = await locks.query();
+    const prefix = `${PRESENCE_LOCK_PREFIX}${profileId}:`;
+    const mine = presenceLockName(profileId, tabId, startedAt);
+    return held.some(({ name }) => name?.startsWith(prefix) && name < mine);
+  } catch {
+    throw new Error(
+      "Open game tabs could not be checked. Offline rewards are preserved; try again.",
+    );
+  }
+}
 export const OFFLINE_BATCH_MAX = 360;
 const amount = (n) => Number.isSafeInteger(n) && n >= 0;
 const timestamp = (n) => amount(n) && n <= 8640000000000000;

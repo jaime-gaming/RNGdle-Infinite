@@ -123,6 +123,7 @@ export default function ActivityFeed({
           (e) =>
             filter === "All activity" ||
             (filter === "Rolls" && e.type === "roll") ||
+            (filter === "Déjà Vu" && e.type === "roll" && repeats.has(e.id)) ||
             (filter === "Offline" && e.source === "offline") ||
             (filter === "Rebirths" &&
               ["rebirth", "ultra-rebirth", "rollback", "fresh-start"].includes(
@@ -165,8 +166,11 @@ export default function ActivityFeed({
         .slice()
         .sort((a, b) => a.at - b.at)
         .reverse(),
-    [history, filter, query, tier, lens, bookmarks],
+    [history, filter, query, tier, lens, bookmarks, repeats],
   );
+  useEffect(() => {
+    if (filter === "Déjà Vu" && repeats.size === 0) setFilter("All activity");
+  }, [filter, repeats]);
   async function toggleBookmark(event) {
     const result = await onAction?.({ type: "bookmark", id: event.id });
     if (result && !result.ok && result.message)
@@ -415,6 +419,7 @@ export default function ActivityFeed({
         {[
           ...filters,
           "Bookmarks",
+          ...(repeats.size ? ["Déjà Vu"] : []),
           ...(progress.rebirths ? ["Rebirths"] : []),
         ].map((name) => (
           <button
@@ -552,7 +557,7 @@ export default function ActivityFeed({
                       "pass-upgrade",
                     ].includes(event.type) ? (
                     <ShoppingBag size={19} />
-                  ) : event.type === "advent-claim" ? (
+                  ) : ["advent-claim", "winter-cabin"].includes(event.type) ? (
                     <Gift size={19} />
                   ) : event.type === "winter-exchange" ? (
                     <Coins size={19} />
@@ -646,21 +651,24 @@ export default function ActivityFeed({
                                                               "advent-claim"
                                                             ? `Advent door ${event.day}`
                                                             : event.type ===
-                                                                "golem-smash"
-                                                              ? `Golem Smash · ${event.tier}`
+                                                                "winter-cabin"
+                                                              ? "Gift cabin opened"
                                                               : event.type ===
-                                                                  "golem-reward"
-                                                                ? `Golem reward · ${event.name}`
+                                                                  "golem-smash"
+                                                                ? `Golem Smash · ${event.tier}`
                                                                 : event.type ===
-                                                                    "winter-reward"
-                                                                  ? `Winter reward · ${event.name}`
+                                                                    "golem-reward"
+                                                                  ? `Golem reward · ${event.name}`
                                                                   : event.type ===
-                                                                      "winter-exchange"
-                                                                    ? "Snowcoin exchange"
+                                                                      "winter-reward"
+                                                                    ? `Winter reward · ${event.name}`
                                                                     : event.type ===
-                                                                        "winter-market"
-                                                                      ? "Christmas market purchase"
-                                                                      : `Equipped ${event.name}`}
+                                                                        "winter-exchange"
+                                                                      ? "Snowcoin exchange"
+                                                                      : event.type ===
+                                                                          "winter-market"
+                                                                        ? "Christmas market purchase"
+                                                                        : `Equipped ${event.name}`}
                     </h2>
                     <time dateTime={new Date(event.at).toISOString()}>
                       {new Date(event.at).toLocaleString("en-US", {
@@ -883,6 +891,16 @@ export default function ActivityFeed({
                           {event.day} · kept forever
                         </>
                       )}
+                    </p>
+                  ) : event.type === "winter-cabin" ? (
+                    <p className="activity-transaction">
+                      {event.giftId === "ep"
+                        ? "+100,000 EP"
+                        : event.giftId === "coins"
+                          ? "+25 Snowcoins"
+                          : event.giftId === "boost"
+                            ? "+1 Surge charge"
+                            : "+100,000 EP · 25 Snowcoins · 1 Surge charge"}
                     </p>
                   ) : event.type === "winter-exchange" ? (
                     <p className="activity-transaction">

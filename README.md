@@ -8,11 +8,9 @@ RNGdle Infinite is a free browser game about surprising numbers, collectible bad
   <a href="https://rngdle-infinite.jaime-gaming.com/"><strong>▶ Play now</strong></a>
 </p>
 
-[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Battle Pass](#battle-pass) · [RNGmas 2026](#rngmas-2026) · [Legacy shutdown](#legacy-shutdown) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Run locally](#run-locally) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
+[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Battle Pass](#battle-pass) · [RNGmas 2026](#rngmas-2026) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Run locally](#run-locally) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
 
 ![The game, ready for a roll](media/roll.png)
-
-> **GitHub Pages Legacy closes December 1, 2026 at 00:00 Madrid (CET).** The current domain stays online. [Shutdown details and moving your save](#legacy-shutdown).
 
 ## How to play
 
@@ -53,11 +51,11 @@ you claim are yours forever.
 
 ## RNGmas 2026
 
-**The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes. [Release checklist](docs-source/november-28-readiness.md).
+**The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes..
 
 From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1, when First Light closes, and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
 
-Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
+Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, Gift Cabin, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
 
 **Special tasks.** Settle 150 primary online rolls for Lantern Moth; find 25 numbers containing a 7 for two Spark charges; collect all ten final digits for one Surge charge. Claim during RNGmas for the reward and 15/20/25 Snowcoins respectively. Auto-Roll counts; offline and extra skill results do not.
 
@@ -85,7 +83,7 @@ The market offers **Polar Axolotl (100 Snowcoins)** once. The reward gallery pre
 **Advent calendar.** A new door opens every day from December 1. Claim it on that UTC day or lose it; there is no catch-up. The first six doors pay 10,000–22,500 EP, rising through December. The last door holds the Gingerbread aura,
 and the RNGmas Star is claimable only on Christmas Day.
 
-**Weekly activities.** Golem Smash (December 1–8), Christmas market (December 8–15), Snowcoin exchange (December 15–22), Gift workshop (December 22–29, 80 online numbers containing 0) and Midnight countdown (December 29–January 2, 100 online rolls). Each chapter is an expandable zone in Tasks → RNGmas → Weekly chapters; the live one opens by default. Claim during its week for a permanent aura, Snowcoins and a themed boost bundle:
+**Weekly activities.** Golem Smash (December 1–8), Christmas market (December 8–15), Snowcoin exchange (December 15–22), Gift workshop (December 22–29) and Midnight countdown (December 29–January 2). The four later chapters each have a roll-based challenge: even rolls, rolls ending in 5, adjacent matching digits, and rolls of at least 750,000. Previously completed legacy challenges still count toward the same one-time reward. Each chapter is an expandable zone in Tasks → RNGmas → Weekly chapters; the live one opens by default. Claim during its week for a permanent aura, Snowcoins and a themed boost bundle:
 
 | Chapter            | Extra rewards alongside the permanent aura            |
 | ------------------ | ----------------------------------------------------- |
@@ -97,33 +95,19 @@ and the RNGmas Star is claimable only on Christmas Day.
 
 The winter trail combines RNGween-style missions and aura previews with Black Friday-style offer cards and a stall-visit passport. Previously claimed rewards remain yours; the redesigned bundles cannot be claimed again on old completion receipts.
 
-**Snowcoins.** Earn one per primary online roll, including Auto-Roll; offline and extra skill results do not count. From December 8 the market sells five one-time boost offers (10–55 Snowcoins) and a permanent Polar Axolotl skin (100 Snowcoins); buy from any three stalls during that week for Emberlight. From December 15, exchange 10,000 EP per Snowcoin, up to 200 coins across the event; exchange 100 during that week for Frostbound. Both services stay open until January 2, but weekly aura claims expire with their chapter. There is no EP cash-out. Wallets and purchase receipts survive resets; unspent coins stop being usable after the event.
+**Snowcoins.** Earn one per primary online roll, including Auto-Roll; offline and extra skill results do not count. The market opens December 1, with additional one-time offers unlocking throughout the event and remaining available until it closes. It sells five boost offers (10–55 Snowcoins) and the permanent Polar Axolotl skin (100 Snowcoins); buy from any three stalls by December 15 for Emberlight. From December 15, exchange 10,000 EP per Snowcoin, up to 200 coins across the event; exchange 100 during that week for Frostbound. Both services stay open until January 2, but weekly aura claims expire with their chapter. There is no EP cash-out. Wallets and purchase receipts survive resets; unspent coins stop being usable after the event.
 
-**Golem Smash, December 1–8.** Prepare a strike for 100,000 EP. Your next normal online number deals that much damage to the 25,000,000-HP golem: 0–1,000,000 per strike, averaging 500,000. No multipliers, no extra skill hits and no offline damage. A prepared strike survives reloads. Expect about 50 strikes (5,000,000 EP); no fixed maximum is promised.
+**Gift Cabin.** Visit the full-screen wooden cabin from the event shop. Three individually saved presents can be opened once per profile from December 25 until January 2 at 00:00 UTC: 100,000 EP, 25 Snowcoins and one Surge Capacitor charge. You can choose presents in the scene or use the accessible buttons. An earlier cabin bundle receipt remains honored.
+
+**Golem Smash, December 1–8.** Roll a strike directly in Tasks for 100,000 EP. Your normal online number deals that much damage to the 25,000,000-HP golem: 0–1,000,000 per strike, averaging 500,000. No multipliers, no extra skill hits and no offline damage. A prepared strike survives reloads. Expect about 50 strikes (5,000,000 EP); no fixed maximum is promised.
 
 Nothing here changes roll odds, scoring tables, badge values or cooldowns; earned auras stay in your collection forever.
 
 ![The RNGmas festival board with special tasks and timed activities](media/rngmas.png)
 
-![Seventeen exclusive event auras in the winter collection](media/rngmas-collection.png)
+![Winter collection and event rewards](media/rngmas-collection.png)
 
 _Seasonal preview with a synthetic local profile, December 17 UTC. Captures illustrate this development branch, not proof of a live deployment._
-
-## Legacy shutdown
-
-The GitHub Pages Legacy Version at `jaime-gaming.github.io/RNGdle-Infinite/` closes **December 1, 2026 at 00:00 Europe/Madrid**, which is **November 30 at 23:00 UTC** (23:00 in the Canary Islands). Legacy gameplay, status reporting, support and updates end. The current game at [rngdle-infinite.jaime-gaming.com](https://rngdle-infinite.jaime-gaming.com/) continues.
-
-A permanent countdown banner links to **Shutdown & moving your save**. At the deadline this build switches to a closure page instead of mounting the game. A private local-backup download remains available without erasing site data.
-
-**Move before closing:** wait for a successful Cloud sync on Legacy, open the current site with the same account and verify your profile/progress before clearing anything. Local-only browser saves do not transfer automatically between domains. The backup is an archival copy, not an automatic import. Full instructions, preview commands and deployment caveats are in [the shutdown plan](docs-source/legacy-shutdown.md).
-
-![Legacy countdown and easy access to shutdown information](media/legacy-countdown.png)
-
-![The shutdown information and save-migration checklist](media/legacy-shutdown.png)
-
-![The Legacy closure screen, with current-site access and local backup](media/legacy-closed.png)
-
-_These are development previews with synthetic local data, not evidence of a production deployment. Old cached offline builds cannot be remotely erased by a new client build._
 
 ## Keep your progress
 
@@ -141,7 +125,7 @@ Your progress is saved in this browser. Keep the site data on this device; if sa
 
 **Can I choose a number?** No. Each roll is random; repeats are part of the game.
 
-**Can I play offline?** Yes. Your named local profile keeps progress on this device; cloud progress syncs after you reconnect. Offline Roller rewards are shown on their own full-screen summary when you come back, and they stay readable until you close it.
+**Can I play offline?** Yes. Your named local profile keeps progress on this device; cloud progress syncs after you reconnect. Offline Roller earns while the game is closed, not when an open tab is in the background. Rewards are shown on their own full-screen summary when you return, and stay readable until you close it.
 
 **What happens to old event rewards?** Rewards already earned remain in your collection and activity history.
 
@@ -149,13 +133,13 @@ Your progress is saved in this browser. Keep the site data on this device; if sa
 
 ## Privacy & contact
 
-Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and the [Terms of Service](https://rngdle-infinite.jaime-gaming.com/tos). Implementation notes on Cloud roll verification, its current limits, reference codes, and deployment are in [Cloud game security](docs/cloud-game-security.md). Questions? Email [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com).
+Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and the [Terms of Service](https://rngdle-infinite.jaime-gaming.com/tos). Questions? Email [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com).
 
 ## Run locally
 
 ### Requirements and installation
 
-Use **Node.js 22 or newer**, npm and a modern browser. The development server
+Use **Node.js 22.12 or newer**, npm and a modern browser. The development server
 binds to `0.0.0.0`, so avoid exposing it on an untrusted network.
 
 ```sh
@@ -186,8 +170,9 @@ The production build is written to `dist/`; Vite prints the preview URL, normall
 `http://localhost:4173`. This previews static assets, **not** a fully configured
 Cloudflare backend. `npm run test:worker` exercises the Worker artifact locally.
 Do not interpret a static preview as verification of Firebase or production
-secrets. The legacy mirror uses `npm run build:github-pages` to generate `docs/`
-with the `/RNGdle-Infinite/` base path; do not edit generated bundles by hand.
+secrets.
+
+For seasonal test profiles, see the [winter sandbox guide](docs/winter-sandbox.md).
 
 ### Optional Cloud development
 
@@ -201,8 +186,7 @@ server credential. `.env.local` also affects other Vite modes, so keep it out of
 local-only tests if it supplies Firebase settings.
 
 Authenticated roll endpoints additionally require the Worker, Durable Object
-binding and server-only secrets described in
-[Cloud game security](docs-source/cloud-game-security.md). Publishing Firestore
+binding and server-only secrets described in `AGENTS.md`. Publishing Firestore
 rules or deploying a Worker is a separate, explicitly authorized operation.
 
 ### Checks and screenshots
@@ -236,7 +220,6 @@ licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - [Contribution guide](CONTRIBUTING.md)
 - [Private security reporting](SECURITY.md)
 - [Release history and development notes](CHANGELOG.md)
-- [Repository checklist and metadata proposals](docs-source/repository-checklist.md)
 
 ## Credits
 

@@ -16,6 +16,7 @@ import RngmasAura from "../../src/components/RngmasAura.jsx";
 import WinterTasks from "../../src/components/WinterTasks.jsx";
 import RngmasDecor from "../../src/components/RngmasDecor.jsx";
 import { RNGMAS_WEEKS, emptyRngmas } from "../../src/rngmas.js";
+import { applyProgress, emptyProgress } from "../../src/progress.js";
 
 const results = [];
 function check(ok, label) {
@@ -127,13 +128,85 @@ export async function run() {
       "golem damage target is explicit",
     );
     const button = [...host.querySelectorAll("button")].find((node) =>
-      node.textContent.includes("Prepare strike"),
+      node.textContent.includes("Roll strike"),
     );
-    check(Boolean(button) && !button.disabled, "a strike can be prepared");
+    check(
+      Boolean(button) && !button.disabled,
+      "a paid strike can be rolled here",
+    );
     act(() => button.click());
-    check(prepared === 1, "preparation is wired");
+    check(prepared === 1, "the paid roll is wired");
     act(() => root.unmount());
   }
+  for (const week of RNGMAS_WEEKS.slice(1)) {
+    const { root, host } = mount(
+      <GolemSmash
+        progress={progress()}
+        status={{ ...status, now: week.start + 1000, week }}
+        pending={false}
+        onAction={() => {}}
+      />,
+    );
+    await settle();
+    check(
+      Boolean(host.querySelector(".winter-roll-challenge progress")),
+      `${week.name} shows a real roll challenge`,
+    );
+    check(
+      !host.querySelector(".winter-game"),
+      `${week.name} has no separate minigame`,
+    );
+    act(() => root.unmount());
+  }
+
+  {
+    history.replaceState({}, "", "/tasks?event=rngmas&week=hollow");
+    const actions = [];
+    const notices = [];
+    const { root, host } = mount(
+      <WinterTasks
+        progress={progress()}
+        status={{
+          ...status,
+          now: RNGMAS_WEEKS[0].start + 1000,
+          week: RNGMAS_WEEKS[0],
+          start: RNGMAS_WEEKS[0].start,
+          end: RNGMAS_WEEKS[4].end,
+        }}
+        canRoll
+        onAction={async (action) => {
+          actions.push(action);
+          return action.type === "draw"
+            ? { ok: false, message: "Roll unavailable." }
+            : { ok: true };
+        }}
+        notify={(notice) => notices.push(notice)}
+      />,
+    );
+    await settle();
+    const strike = [...host.querySelectorAll("button")].find((node) =>
+      node.textContent.includes("Roll strike"),
+    );
+    check(strike && !strike.disabled, "Tasks offers the paid golem roll");
+    await act(async () => {
+      strike.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    check(
+      actions.length === 2 &&
+        actions[0].type === "golem-smash" &&
+        actions[0].quantity === 1 &&
+        actions[1].type === "draw",
+      "Tasks pays once before invoking the normal draw",
+    );
+    check(
+      notices.some((notice) => /strike remains prepared/.test(notice.text)),
+      "a failed draw tells players their paid strike is retained",
+    );
+    act(() => root.unmount());
+    history.replaceState({}, "", "/");
+  }
+
   {
     const state = progress();
     state.rngmas.golems.ember.defeated = true;

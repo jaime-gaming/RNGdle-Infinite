@@ -361,7 +361,14 @@ export default function WinterFestival({
           <strong>The winter collection</strong>
           <span>
             {RNGMAS_REWARDS.filter((a) => progress.owned.includes(a.id)).length}{" "}
-            / {RNGMAS_REWARDS.length} collected
+            / {RNGMAS_REWARDS.length} collected ·{" "}
+            {Math.round(
+              (RNGMAS_REWARDS.filter((a) => progress.owned.includes(a.id))
+                .length /
+                RNGMAS_REWARDS.length) *
+                100,
+            )}
+            %
           </span>
         </header>
         <p className="festival-explainer">
@@ -371,11 +378,25 @@ export default function WinterFestival({
           boosts and Snowcoins instead. Previously earned rewards stay yours;
           winter pass rewards are separate.
         </p>
+        <progress
+          className="winter-collection-progress"
+          max={RNGMAS_REWARDS.length}
+          value={
+            RNGMAS_REWARDS.filter((a) => progress.owned.includes(a.id)).length
+          }
+          aria-label="Winter collection progress"
+        />
         <div className="festival-collection">
           {RNGMAS_REWARDS.map((aura) => {
             const source = winterRewardSource(aura.id);
             return (
-              <article key={aura.id}>
+              <article
+                key={aura.id}
+                data-owned={progress.owned.includes(aura.id)}
+              >
+                <span className="winter-collection-state">
+                  {progress.owned.includes(aura.id) ? "✓ Unlocked" : "Locked"}
+                </span>
                 {aura.kind === "pet-variant" ? (
                   <PetIcon pet={aura.petId} skin={aura.skinId} size={64} />
                 ) : (
@@ -395,8 +416,8 @@ export default function WinterFestival({
                 </small>
                 <small>
                   {progress.owned.includes(aura.id)
-                    ? "Collected"
-                    : "Exclusive · RNGmas 2026"}
+                    ? "Permanently yours"
+                    : "Not yet unlocked"}
                 </small>
               </article>
             );

@@ -8,12 +8,10 @@
     "dev": "vite --host 0.0.0.0",
     "dev:test": "vite --host 0.0.0.0 --mode test",
     "build": "vite build",
-    "build:github-pages": "node tools/build-github-pages.mjs",
     "deploy:worker": "node tools/deploy-worker.mjs",
     "deploy:rules": "npx --yes firebase-tools deploy --only firestore:rules",
     "check:firebase": "node tools/check-firebase-config.mjs",
     "test:worker": "node tools/test-cloudflare-worker.mjs",
-    "test:github-pages": "node tools/test-github-pages.mjs",
     "screenshots": "node tools/screenshots.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "playwright test",
@@ -26,7 +24,9 @@
     "test:render": "node tools/render-sim/run.mjs",
     "release:check": "node tools/release-version.mjs --check",
     "release:bump": "node tools/release-version.mjs --bump",
-    "verify:release": "prettier --check src tests tools *.js *.json *.jsonc public/*.webmanifest index.html README.md AGENTS.md && node tools/release-version.mjs --check"
+    "verify:release": "prettier --check src tests tools *.js *.json *.jsonc public/*.webmanifest index.html README.md AGENTS.md && node tools/release-version.mjs --check",
+    "sandbox:winter": "node tools/winter-sandbox.mjs",
+    "check:service-account": "node tools/check-service-account.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -36,7 +36,8 @@
     "firebase": "^12.19.0",
     "lucide-react": "^0.468.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
@@ -45,11 +46,13 @@
     "happy-dom": "^21.0.4",
     "prettier": "^3.9.6",
     "vite": "^6.1.0",
-    "wrangler": "^4.156.0"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.13.6",
     "@firebase/app": "0.16.2",
-    "@firebase/app-compat": "0.5.18"
+    "@firebase/app-compat": "0.5.18",
+    "websocket-driver": "^0.8.3",
+    "ws": "^8.23.0"
   }
 }

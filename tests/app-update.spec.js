@@ -14,7 +14,6 @@ import {
   APP_UPDATE_SAVE_KEY,
   APP_UPDATE_QUERY,
   APP_UPDATE_MAX_RELOADS,
-  isLegacyMirrorBuild,
   isNewerVersion,
 } from "../src/app-update.js";
 import { seedProgress } from "./helpers/progress.js";
@@ -30,11 +29,6 @@ test("the internal version and build metadata share the event release identity",
   expect(expected).toBe(APP_INTERNAL_VERSION);
   expect(expected.startsWith(releaseLine())).toBe(true);
   expect(verifyLabels("9.9.9").problems.length).toBeGreaterThan(0);
-});
-
-test("only the legacy GitHub Pages build shows the mirror notice", () => {
-  expect(isLegacyMirrorBuild("/RNGdle-Infinite/")).toBe(true);
-  expect(isLegacyMirrorBuild("/")).toBe(false);
 });
 
 test("internal version labels compare by release and fix number", () => {
@@ -113,7 +107,7 @@ test("Settings refreshes once when current and keeps the saved game intact", asy
     new URL("/version.json", page.url()).toString(),
   );
   expect(liveVersion.ok()).toBeTruthy();
-  expect(APP_INTERNAL_VERSION).toBe("v0.6.1fix3");
+  expect(APP_INTERNAL_VERSION).toBe("v0.6.1fix4");
   expect(await liveVersion.json()).toMatchObject({
     buildId,
     internalVersion: APP_INTERNAL_VERSION,

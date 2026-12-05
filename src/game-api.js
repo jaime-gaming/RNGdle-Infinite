@@ -117,9 +117,8 @@ function jsonResponse(status, body) {
 export function logCloudFault(fault, detail = "", setup = "") {
   try {
     console.error(
-      `[RNGdle Worker] Cloud roll verification unavailable: ${fault}${detail ? ` (${detail})` : ""}.`,
+      `[RNGdle Worker] Cloud roll verification unavailable: ${fault}${detail ? ` (${detail})` : ""}.${setup ? ` Fix: ${setup}` : ""}`,
     );
-    if (setup) console.error(`[RNGdle Worker] Fix this deployment: ${setup}`);
   } catch {}
 }
 
@@ -140,10 +139,16 @@ export function describeFailure(error) {
 
 export function serviceUnavailable(fault, detail = "", setup = "") {
   logCloudFault(fault, detail, setup);
+  const setupIssue = {
+    [GAME_FAULTS.project]: "project-id-missing",
+    [GAME_FAULTS.secret]: "service-account-missing",
+    [GAME_FAULTS.sessionBinding]: "game-session-binding-missing",
+  }[fault];
   return jsonResponse(503, {
     ok: false,
     code: "game-security-unavailable",
     hint: HINT_BY_FAULT[fault] ?? FAULT_HINTS.dependency,
+    ...(setupIssue ? { setupIssue } : {}),
     message:
       "Cloud rolls cannot be verified right now. Your saved progress is safe; try again later or continue locally.",
   });
@@ -195,6 +200,14 @@ function validIdentifier(value) {
 }
 
 function requestOriginAllowed(request, url, method) {
+  const statusNavigation =
+    method === "GET" &&
+    url.pathname === STATUS_PATH &&
+    !url.search &&
+    !request.headers.has("Authorization") &&
+    request.headers.get("Sec-Fetch-Mode") === "navigate" &&
+    request.headers.get("Sec-Fetch-Dest") === "document";
+  if (statusNavigation) return true;
   if (request.headers.get("Sec-Fetch-Site") === "cross-site") return false;
   const origin = request.headers.get("Origin");
   if (origin && origin !== url.origin) return false;

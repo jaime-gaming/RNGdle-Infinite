@@ -372,7 +372,12 @@ export function saveHasProgress(progress) {
   if (safeAmount(progress.blackFriday?.stamps) > 0) return true;
   if (progress.blackFriday?.skinEarned) return true;
   if (uniqueIds(progress.rngmas?.claimed).size > 0) return true;
-  if (progress.rngmas?.finale) return true;
+  if (
+    progress.rngmas?.finale ||
+    progress.rngmas?.cabinGift ||
+    progress.rngmas?.cabinGifts?.length
+  )
+    return true;
   if (
     safeAmount(progress.rngmas?.snowcoinsEarned) > 0 ||
     uniqueIds(progress.rngmas?.marketPurchases).size > 0
@@ -400,6 +405,9 @@ export function saveHasProgress(progress) {
       record?.defeated ||
       safeAmount(record?.damage) > 0 ||
       safeAmount(record?.count) > 0 ||
+      safeAmount(record?.gameRounds) > 0 ||
+      safeAmount(record?.gameTurns) > 0 ||
+      safeAmount(record?.rollMarks) > 0 ||
       record?.armed === true
     )
       return true;
@@ -489,6 +497,8 @@ export function saveProgressScore(progress) {
   score += safeAmount(progress.blackFriday?.stamps) * 40;
   score += uniqueIds(progress.rngmas?.claimed).size * 25;
   if (progress.rngmas?.finale) score += 100;
+  score += uniqueIds(progress.rngmas?.cabinGifts).size * 35;
+  if (progress.rngmas?.cabinGift) score += 100;
   score += Math.min(1000, safeAmount(progress.rngmas?.snowcoinsEarned));
   score +=
     safeAmount(progress.rngmas?.festival?.rolls) +
@@ -507,7 +517,10 @@ export function saveProgressScore(progress) {
   score += uniqueIds(progress.rngmas?.marketPurchases).size * 25;
   for (const record of Object.values(progress.rngmas?.golems ?? {})) {
     if (record?.defeated) score += 200;
-    score += safeAmount(record?.count);
+    score +=
+      safeAmount(record?.count) +
+      safeAmount(record?.gameRounds) +
+      safeAmount(record?.rollMarks);
     score += Math.min(200, Math.round(safeAmount(record?.damage) / 10000));
   }
   score += Math.round(
@@ -617,6 +630,8 @@ export function compareSaveRichness(local, cloud) {
     uniqueIds(cloud.rngmas?.claimed).size,
   );
   compareFlag(local.rngmas?.finale, cloud.rngmas?.finale);
+  compareFlag(local.rngmas?.cabinGift, cloud.rngmas?.cabinGift);
+  compareSet(local.rngmas?.cabinGifts, cloud.rngmas?.cabinGifts);
   compareNumber(local.rngmas?.snowcoinsEarned, cloud.rngmas?.snowcoinsEarned);
   compareNumber(
     local.rngmas?.snowcoinsExchanged,
@@ -656,6 +671,15 @@ export function compareSaveRichness(local, cloud) {
   ])) {
     compareNumber(localGolems[id]?.damage, cloudGolems[id]?.damage);
     compareNumber(localGolems[id]?.count, cloudGolems[id]?.count);
+    compareNumber(localGolems[id]?.gameRounds, cloudGolems[id]?.gameRounds);
+    compareNumber(localGolems[id]?.gameTurns, cloudGolems[id]?.gameTurns);
+    compareNumber(localGolems[id]?.rollMarks, cloudGolems[id]?.rollMarks);
+    if (
+      !localGolems[id]?.defeated &&
+      !cloudGolems[id]?.defeated &&
+      localGolems[id]?.strikes === cloudGolems[id]?.strikes
+    )
+      compareNumber(localGolems[id]?.queued, cloudGolems[id]?.queued);
     compareFlag(localGolems[id]?.defeated, cloudGolems[id]?.defeated);
   }
   compareNumber(passLifetimeXp(local), passLifetimeXp(cloud));

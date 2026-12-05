@@ -1099,3 +1099,373 @@
     padding: 12px;
   }
 }
+.winter-event .winter-game {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--chapter-accent, #5eead4);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+.winter-event .winter-game-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.winter-event .winter-game-heading span,
+.winter-event .winter-game small,
+.winter-event .winter-strike-actions small {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.winter-event .winter-game p {
+  margin: 0;
+}
+.winter-event .winter-game progress {
+  width: 100%;
+  accent-color: var(--chapter-accent, #5eead4);
+}
+.winter-event .winter-game-options,
+.winter-event .winter-strike-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.winter-event .winter-strike-actions small {
+  flex-basis: 100%;
+}
+.winter-event .winter-alternative-label {
+  display: block;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.winter-event .winter-game-complete {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--green-bg);
+  color: var(--green);
+}
+.winter-event .winter-game-options button,
+.winter-event .winter-strike-actions button {
+  margin-top: 0;
+}
+.winter-event .golem-compact {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--winter-gold);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.winter-event .golem-compact .winter-golem-scene {
+  margin: 0;
+  padding: 8px;
+}
+.winter-event .golem-compact .winter-golem-scene svg {
+  max-height: 150px;
+}
+.golem-compact-main {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.golem-compact-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: start;
+}
+.golem-compact-heading h3 {
+  margin: 4px 0 0;
+}
+.golem-compact-heading > span,
+.golem-compact-main > small {
+  font-size: 11px;
+  color: var(--secondary);
+}
+.golem-compact-main p {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.golem-compact-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.golem-compact-stats span {
+  flex: 1 1 95px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 10px;
+  color: var(--secondary);
+}
+.golem-compact-stats strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+}
+.golem-compact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.winter-game-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.winter-game-tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: center;
+  font-size: 11px;
+}
+.winter-game-tile > span {
+  font-size: 25px;
+}
+.winter-game-tile[data-selected="true"] {
+  border-color: var(--winter-gold);
+}
+.winter-game-tile[data-open="true"] {
+  background: var(--hover);
+}
+.winter-event .winter-game-choice {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.winter-event .winter-game-choice:hover:not(:disabled),
+.winter-event .winter-game-choice:focus-visible {
+  border-color: var(--winter-gold);
+  outline-color: var(--winter-gold);
+}
+.winter-event .winter-game-choice:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.winter-vault,
+.winter-countdown-art {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.winter-vault strong,
+.winter-countdown-art strong {
+  font-size: 32px;
+  font-family: var(--font-mono);
+}
+.winter-vault small {
+  margin-left: auto;
+}
+.winter-event .winter-game-result {
+  padding: 10px;
+  background: var(--hover);
+  border-radius: 8px;
+}
+@media (max-width: 600px) {
+  .winter-event .golem-compact {
+    grid-template-columns: 1fr;
+  }
+  .winter-event .golem-compact .winter-golem-scene svg {
+    max-height: 100px;
+  }
+}
+.golem-rolling {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  font-size: 12px;
+}
+.golem-rolling progress,
+.golem-rolling small {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.golem-rolling small {
+  color: var(--secondary);
+}
+.winter-chapter-page .winter-missions {
+  grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr);
+}
+.winter-chapter-page .winter-mission-preview {
+  min-height: 96px;
+  margin: 12px 0;
+}
+.winter-event .winter-game {
+  border-color: var(--scene-glow, var(--chapter-accent, #5eead4));
+}
+.winter-event .winter-game progress {
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.winter-event .winter-game progress::-webkit-progress-bar {
+  background: var(--hover);
+}
+.winter-event .winter-game progress::-webkit-progress-value {
+  background: var(--scene-glow, var(--chapter-accent, #5eead4));
+}
+.winter-event .winter-game progress::-moz-progress-bar {
+  background: var(--scene-glow, var(--chapter-accent, #5eead4));
+}
+.winter-event button.winter-game-tile {
+  margin: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  min-height: 105px;
+  cursor: pointer;
+}
+.winter-event button.winter-game-tile svg {
+  color: var(--scene-glow, var(--winter-gold));
+}
+.winter-event button.winter-game-tile:hover:not(:disabled),
+.winter-event button.winter-game-tile:focus-visible {
+  border-color: var(--scene-glow, var(--winter-gold));
+  outline-color: var(--scene-glow, var(--winter-gold));
+}
+.winter-event button.winter-game-tile:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .winter-chapter-page .winter-missions {
+    grid-template-columns: 1fr;
+  }
+}
+.winter-roll-challenge {
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+  margin: 16px 0;
+  background: var(--surface);
+  border: 1px solid var(--scene-glow, var(--winter-gold));
+  border-radius: 12px;
+}
+.winter-roll-challenge > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.winter-roll-challenge p {
+  margin: 0;
+}
+.winter-roll-challenge small {
+  color: var(--secondary);
+  line-height: 1.5;
+}
+.winter-roll-challenge progress,
+.winter-collection-progress {
+  width: 100%;
+  accent-color: var(--green);
+}
+.festival-collection article {
+  position: relative;
+  border: 1px solid var(--border);
+}
+.festival-collection article[data-owned="true"] {
+  border: 2px solid var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+}
+.winter-collection-state {
+  display: inline-flex;
+  align-self: start;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 800;
+}
+.festival-collection article[data-owned="true"] .winter-collection-state {
+  color: var(--surface);
+  background: var(--green);
+}
+.winter-cabin {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--winter-gold);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.winter-cabin-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--winter-gold);
+}
+.winter-cabin p {
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .winter-cabin {
+    grid-template-columns: 1fr;
+  }
+}
+
+.winter-cabin-art > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.winter-cabin-gift {
+  position: absolute;
+  bottom: -4px;
+  right: -8px;
+  padding: 4px;
+  color: var(--winter-gold);
+  background: var(--surface);
+  border-radius: 7px;
+}
+.winter-roll-challenge progress,
+.winter-collection-progress {
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--hover);
+}
+.winter-roll-challenge progress::-webkit-progress-bar,
+.winter-collection-progress::-webkit-progress-bar {
+  background: var(--hover);
+}
+.winter-roll-challenge progress::-webkit-progress-value,
+.winter-collection-progress::-webkit-progress-value {
+  background: var(--green);
+}
+.winter-roll-challenge progress::-moz-progress-bar,
+.winter-collection-progress::-moz-progress-bar {
+  background: var(--green);
+}

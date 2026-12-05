@@ -73,6 +73,24 @@ test("the live roll and the History wear the déjà vu look only on a repeat", a
   const rows = page.locator(".activity-roll .number-box");
   await expect(rows).toHaveCount(2);
 
+  await expect(
+    page.getByRole("button", { name: "Déjà Vu", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Déjà Vu", exact: true }).click();
+  await expect(rows).toHaveCount(1);
   await expect(rows.nth(0)).toHaveAttribute("data-deja-vu", "true");
+  await page.getByRole("button", { name: "All activity", exact: true }).click();
+  await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).not.toHaveAttribute("data-deja-vu", "true");
+});
+
+test("Déjà Vu filter is absent without any retained repeated number", async ({
+  page,
+}) => {
+  await seedProgress(page);
+  await page.goto("/history");
+  await waitForApp(page);
+  await expect(
+    page.getByRole("button", { name: "Déjà Vu", exact: true }),
+  ).toHaveCount(0);
 });

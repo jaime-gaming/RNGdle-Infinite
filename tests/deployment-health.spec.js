@@ -35,7 +35,7 @@ test("a deployment missing a binding fails the check and names the setup step", 
   expect(health.healthy).toBe(false);
   expect(health.message).toContain("game-security-unavailable");
   expect(health.message).toContain("NT605");
-  expect(health.setup).toContain("cloud-game-security.md");
+  expect(health.setup).toContain("AGENTS.md");
 });
 
 test("a 503 health check uses the coarse stage hint without exposing Worker tags", async () => {

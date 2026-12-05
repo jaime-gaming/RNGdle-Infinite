@@ -333,6 +333,7 @@ for (const theme of ["Light", "Dark"])
     await page
       .getByRole("menuitemradio", { name: `${theme} theme`, exact: true })
       .click();
+    await page.getByRole("button", { name: "Missions & live events" }).click();
     const surfaces = await page
       .locator(
         '.winter-tasks,.festival-board,.festival-summary,.festival-card,.festival-tabs button[aria-pressed="true"]',
