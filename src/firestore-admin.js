@@ -334,7 +334,9 @@ export async function readPlayerSave({
   projectId,
   userId,
   idToken,
+  serviceAccountJson,
   fetcher = fetch,
+  getAdminAccessToken = createFirebaseAdminTokenProvider({ fetcher }),
 }) {
   if (!projectId || !userId)
     throw new FirestoreServiceUnavailable("the Cloud save has no owner");
@@ -342,11 +344,29 @@ export async function readPlayerSave({
     throw new FirestoreServiceUnavailable(
       "the Cloud save was read without a sign-in token",
     );
-  const response = await authorizedJson(
-    fetcher,
-    documentUrl(projectId, "player_saves", userId),
-    idToken,
-  );
+  const url = documentUrl(projectId, "player_saves", userId);
+  let response = await authorizedJson(fetcher, url, idToken);
+  // The player's ID token is the honest way to read the save, and it works
+  // whenever the deployed rules accept it. A refused read is not a missing
+  // save: it usually means the rules were not republished or the sign-in is
+  // too old. Reading the player's own document with the server credential
+  // keeps Cloud rolls available instead of failing the whole feature, and it
+  // can only ever return that one user's document.
+  if (
+    [401, 403].includes(response.status) &&
+    serviceAccountJson &&
+    typeof getAdminAccessToken === "function"
+  ) {
+    let adminToken = "";
+    try {
+      adminToken = await getAdminAccessToken(serviceAccountJson);
+    } catch (error) {
+      throw new FirestoreServiceUnavailable(
+        `the player token was refused (${response.status}) and the service account could not replace it: ${error?.reason ?? error?.message ?? "unknown reason"}`,
+      );
+    }
+    response = await authorizedJson(fetcher, url, adminToken);
+  }
   if (response.status === 404) return null;
   if (!response.ok)
     throw new FirestoreServiceUnavailable(

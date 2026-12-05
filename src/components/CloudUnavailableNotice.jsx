@@ -24,6 +24,10 @@ export const CLOUD_UNAVAILABLE_COPY = Object.freeze({
     lead: "Cloud rolls cannot be verified right now. Your saved progress is safe.",
     action: "retry",
   },
+  deployment: {
+    lead: "This deployment's Cloud setup could not be verified, so rolls are checked on this device. Your saved progress is safe.",
+    action: "retry",
+  },
 });
 
 const ACTION_LABELS = Object.freeze({
@@ -36,7 +40,12 @@ const ACTION_LABELS = Object.freeze({
 // Only the reasons this device can actually fix get the local switch. A
 // signed-out session or a refused sign-in is repaired in the Cloud Account
 // page, not by leaving the account.
-const LOCAL_PLAY_REASONS = new Set(["server", "browser-settings", "offline"]);
+const LOCAL_PLAY_REASONS = new Set([
+  "server",
+  "browser-settings",
+  "offline",
+  "deployment",
+]);
 
 export default function CloudUnavailableNotice({
   reason = "server",

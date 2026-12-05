@@ -330,6 +330,7 @@ function App() {
     progress: session,
     warning: progressWarning,
     gameSecurity,
+    gameSecurityIssue,
     refreshGameSecurity,
     dispatch,
     epoch,
@@ -1189,7 +1190,10 @@ function App() {
                 <span>{gameSecurity.message}</span>
                 {(gameSecurity.status !== "warning" ||
                   isErrorReference(gameSecurity.reference)) && (
-                  <small className="game-security-reference">
+                  <small
+                    className="game-security-reference"
+                    data-testid="game-security-reference"
+                  >
                     Reference{" "}
                     {isErrorReference(gameSecurity.reference)
                       ? gameSecurity.reference
@@ -1198,6 +1202,12 @@ function App() {
                             ? "cloud-restricted"
                             : "restriction-pending",
                         )}
+                  </small>
+                )}
+                {gameSecurityIssue === "CL316" && (
+                  <small className="game-security-reference">
+                    Deployment check: the Worker could not confirm its service
+                    account. Play stays on this device until it is fixed.
                   </small>
                 )}
                 {gameSecurity.status === "pending" &&

@@ -122,17 +122,23 @@ async function readJsonResponse(response) {
 function authorityError(
   code,
   message,
-  { reason = "", status = 0, hint = "" } = {},
+  { reason = "", status = 0, hint = "", setupIssue = "" } = {},
 ) {
   const error = new Error(message);
   error.code = code;
-  error.reference = gameAuthorityErrorReference(code, message, hint);
+  error.reference = gameAuthorityErrorReference(
+    code,
+    message,
+    hint,
+    setupIssue,
+  );
   // A support reference alone cannot tell a provider outage from a blocked
   // request. The HTTP status travels with the error so the notice and the
   // console warning say which one happened.
   error.status = Number.isSafeInteger(status) ? status : 0;
   if (reason) error.reason = reason;
   if (hint) error.hint = hint;
+  if (setupIssue) error.setupIssue = setupIssue;
   return error;
 }
 
@@ -248,11 +254,13 @@ export async function requestServerRoll(userId, profileId, onSecurity) {
     const error = authorityError(code, message, {
       status: response.status,
       hint: typeof body?.hint === "string" ? body.hint : "",
+      setupIssue: typeof body?.setupIssue === "string" ? body.setupIssue : "",
       reason: cloudUnavailableReason({
         online: !offline(),
         status: response.status,
         code,
         message,
+        hint: typeof body?.hint === "string" ? body.hint : "",
       }),
     });
     if (Number.isSafeInteger(body?.retryAfterMs) && body.retryAfterMs >= 0)
@@ -317,6 +325,7 @@ export function describeCloudVerificationFailure(error) {
     status,
     reason: error.reason ?? "",
     hint: error.hint ?? "",
+    setupIssue: error.setupIssue ?? "",
     where,
   };
 }

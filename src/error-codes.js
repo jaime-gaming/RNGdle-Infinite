@@ -186,6 +186,17 @@ const GAME_AUTHORITY_HINT_REFERENCES = Object.freeze({
   "sign-in": "AC402",
 });
 
+// The deployment self-check reports which setup step failed. These stay in the
+// same CL316 family so a player's reference still points at deployment setup,
+// while the Worker log and the health tool carry the exact cause.
+const GAME_AUTHORITY_SETUP_REFERENCES = Object.freeze({
+  "service-account-missing": "CL316",
+  "token-unavailable": "CL316",
+  "firestore-unreachable": "CL318",
+  "project-id-missing": "CL316",
+  "game-session-binding-missing": "CL316",
+});
+
 function classify(message, fallback) {
   for (const [pattern, id] of classifiers) if (pattern.test(message)) return id;
   return byId.has(fallback) ? fallback : "GM503";
@@ -195,7 +206,18 @@ export function errorReference(message = "", fallback = "GM503") {
   return classify(String(message ?? ""), fallback);
 }
 
-export function gameAuthorityErrorReference(code, message = "", hint = "") {
+export function gameAuthorityErrorReference(
+  code,
+  message = "",
+  hint = "",
+  setupIssue = "",
+) {
+  if (
+    ["game-security-unavailable", "cloud-save-unavailable"].includes(code) &&
+    typeof setupIssue === "string" &&
+    Object.hasOwn(GAME_AUTHORITY_SETUP_REFERENCES, setupIssue)
+  )
+    return GAME_AUTHORITY_SETUP_REFERENCES[setupIssue];
   if (
     ["game-security-unavailable", "cloud-save-unavailable"].includes(code) &&
     Object.hasOwn(GAME_AUTHORITY_HINT_REFERENCES, hint)
@@ -235,6 +257,7 @@ const GAME_UNAVAILABLE_REASONS = Object.freeze({
   provider: "provider",
   browserSettings: "browser-settings",
   server: "server",
+  deployment: "deployment",
 });
 
 // The support reference already says that Cloud verification is unavailable.
@@ -244,8 +267,11 @@ export function cloudUnavailableReason({
   status = 0,
   code = "",
   message = "",
+  hint = "",
 } = {}) {
   if (online === false) return GAME_UNAVAILABLE_REASONS.offline;
+  if (status === 503 && hint === "deployment")
+    return GAME_UNAVAILABLE_REASONS.deployment;
   if (status === 401 || code === "sign-in-required")
     return GAME_UNAVAILABLE_REASONS.signIn;
   if (status === 403 || status === 429)
