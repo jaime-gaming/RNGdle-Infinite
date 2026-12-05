@@ -26,7 +26,8 @@ import { readSavedProgress } from "./helpers/save.js";
 const saved = (page) => readSavedProgress(page);
 
 test("premium pass purchases use the listed price in the wallet and receipt", () => {
-  const at = Date.UTC(2026, 10, 27, 12);
+  // Only the RNGmas pass is live; First Light is retired.
+  const at = Date.UTC(2026, 11, 10, 12);
   const price = BATTLE_PASS_PREMIUM_PRICE;
   const initial = { ...emptyProgress(), balance: BATTLE_PASS_PREMIUM_PRICE };
   expect(() =>
@@ -122,7 +123,7 @@ test("wallet rules: one credit per roll, all earned badges unlocked, no duplicat
 });
 
 test("online rolls grant one BPEP during an active season, but offline rolls do not", () => {
-  const at = Date.UTC(2026, 10, 20, 12);
+  const at = Date.UTC(2026, 11, 10, 12);
   expect(BPEP_PER_ROLL).toBe(1);
   const initialized = applyProgress(emptyProgress(), {
     type: "initialize-pass-season",

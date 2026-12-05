@@ -207,66 +207,35 @@
   font-size: 11px;
   line-height: 1.5;
 }
-.pass-overflow-ladder {
+.pass-overflow-facts {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
 }
-.pass-overflow-ladder li {
+.pass-overflow-facts div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
-  opacity: 0.72;
 }
-.pass-overflow-ladder li.is-reached {
-  border-color: color-mix(in srgb, var(--pass-accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--pass-accent) 8%, var(--surface));
-  opacity: 1;
-}
-.pass-overflow-ladder li.is-next {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--pass-accent) 60%, var(--border));
-  opacity: 1;
-}
-.pass-overflow-ladder-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--pass-accent);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.pass-overflow-ladder-label {
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-}
-.pass-overflow-ladder li strong {
+.pass-overflow-facts dt {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
-.pass-overflow-ladder li.is-reached strong {
-  color: var(--pass-accent);
+.pass-overflow-facts dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
 }
-.pass-overflow-progress {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
+
 .pass-boost-queue {
   display: flex;
   flex-direction: column;
@@ -919,18 +888,20 @@
   }
 }
 
-:root[data-pass-theme="first-light-pass"] .battle-pass {
-  --pass-accent: #f7c65d;
+/* Chosen from the live season, so this styles whichever pass theme is active
+   rather than naming a season that has closed. */
+:root[data-pass-theme] .battle-pass {
+  --pass-accent: var(--season-accent, #7dd3fc);
 }
-:root[data-pass-theme="first-light-pass"] .header {
+:root[data-pass-theme] .header {
   border-bottom-color: #f7c65d26;
   background: color-mix(in srgb, #11191b 90%, transparent);
 }
-:root[data-pass-theme="first-light-pass"] .mobile-tabbar {
+:root[data-pass-theme] .mobile-tabbar {
   border-top-color: #f7c65d35;
   background: color-mix(in srgb, #1a2727 92%, transparent);
 }
-:root[data-pass-theme="first-light-pass"] .pass-hero {
+:root[data-pass-theme] .pass-hero {
   background:
     radial-gradient(
       ellipse at 92% 100%,
@@ -947,16 +918,16 @@
     inset 3px 0 #f7c65d99,
     0 12px 34px #070d0b42;
 }
-:root[data-pass-theme="first-light-pass"] .pass-level.is-milestone {
+:root[data-pass-theme] .pass-level.is-milestone {
   border-color: color-mix(in srgb, #f7c65d 54%, var(--border));
   background:
     linear-gradient(110deg, #f7c65d12, transparent 75%), var(--surface);
 }
-:root[data-pass-theme="first-light-pass"] .pass-level.is-next {
+:root[data-pass-theme] .pass-level.is-next {
   border-color: #f7c65d80;
   background: linear-gradient(100deg, #f7c65d0d, var(--surface) 55%);
 }
-:root[data-pass-theme="first-light-pass"] .pass-hero-mark {
+:root[data-pass-theme] .pass-hero-mark {
   border-color: #f7c65d88;
   background:
     radial-gradient(circle at 50% 70%, #f7c65d40, transparent 58%),
@@ -966,47 +937,41 @@
     0 0 0 5px #f7c65d12,
     0 8px 24px #f7c65d22;
 }
-:root[data-pass-theme="first-light-pass"] .pass-hero-mark svg {
+:root[data-pass-theme] .pass-hero-mark svg {
   filter: drop-shadow(0 1px 1px #ffffff80);
 }
-:root[data-pass-theme="first-light-pass"] .pass-track-head {
+:root[data-pass-theme] .pass-track-head {
   border-bottom-color: #f7c65d35;
 }
-:root[data-pass-theme="first-light-pass"] .pass-premium {
+:root[data-pass-theme] .pass-premium {
   border-color: #f7c65d45;
   background:
     radial-gradient(ellipse at 0 50%, #f7c65d18, transparent 55%),
     var(--surface);
   box-shadow: inset 3px 0 #f7c65d88;
 }
-:root[data-pass-theme="first-light-pass"] .pass-premium h3 svg,
-:root[data-pass-theme="first-light-pass"] .pass-premium-owned {
+:root[data-pass-theme] .pass-premium h3 svg,
+:root[data-pass-theme] .pass-premium-owned {
   color: #f7c65d;
 }
-:root[data-pass-theme="first-light-pass"] .pass-reward.is-claimable {
+:root[data-pass-theme] .pass-reward.is-claimable {
   border-color: #f7c65d88;
   background: linear-gradient(110deg, #f7c65d22, #d9913718);
 }
-:root[data-pass-theme="first-light-pass"] .pass-level-progress progress {
+:root[data-pass-theme] .pass-level-progress progress {
   accent-color: #f7c65d;
 }
-:root[data-pass-theme="first-light-pass"]
-  .pass-level-progress
-  progress::-webkit-progress-bar {
+:root[data-pass-theme] .pass-level-progress progress::-webkit-progress-bar {
   border: 1px solid #f7c65d35;
   border-radius: 99px;
   background: #0c1414;
 }
-:root[data-pass-theme="first-light-pass"]
-  .pass-level-progress
-  progress::-webkit-progress-value {
+:root[data-pass-theme] .pass-level-progress progress::-webkit-progress-value {
   border-radius: 99px;
   background: linear-gradient(90deg, #d99137, #f7c65d, #ffe6a0);
   box-shadow: 0 0 12px #f7c65d70;
 }
-:root[data-pass-theme="first-light-pass"]
-  .pass-level-progress
-  progress::-moz-progress-bar {
+:root[data-pass-theme] .pass-level-progress progress::-moz-progress-bar {
   border-radius: 99px;
   background: linear-gradient(90deg, #d99137, #f7c65d, #ffe6a0);
   box-shadow: 0 0 12px #f7c65d70;
@@ -1118,7 +1083,7 @@
 .pass-archive {
   border-radius: 16px;
 }
-:root[data-pass-theme="first-light-pass"] .pass-hero {
+:root[data-pass-theme] .pass-hero {
   background:
     radial-gradient(
       ellipse at 92% 8%,
@@ -1131,7 +1096,7 @@
       var(--surface) 65%
     );
 }
-:root[data-pass-theme="first-light-pass"] .pass-hero-mark {
+:root[data-pass-theme] .pass-hero-mark {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #fff3c4 45%, var(--surface)),

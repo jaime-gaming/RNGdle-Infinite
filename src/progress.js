@@ -135,7 +135,6 @@ import {
   battlePassSeason,
   passOverflowEP,
   passOverflowAfter,
-  passOverflowBonus,
   claimPassMission,
   emptyBattlePass,
   activateBoost,
@@ -2052,11 +2051,11 @@ function applyEvent(state, action) {
     )
       throw new Error("This pass mission is already claimed.");
     const overflowEP = passOverflowEP(ready.battlePass.xp, mission?.reward);
-    // Every BPEP past the last level feeds the post-track ladder as well.
+    // BPEP past the last level pays flat EP and banks the running total. There
+    // is no second reward rule to cross.
     const overflow = passOverflowAfter(ready.battlePass, mission?.reward);
-    const bonusEP = passOverflowBonus(ready.battlePass.overflow, overflow);
-    const balance = ready.balance + overflowEP + bonusEP;
-    const totalEarned = ready.totalEarned + overflowEP + bonusEP;
+    const balance = ready.balance + overflowEP;
+    const totalEarned = ready.totalEarned + overflowEP;
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
     const claimed = claimPassMission(ready.battlePass, action.id, at);
@@ -2088,8 +2087,7 @@ function applyEvent(state, action) {
           missionId: action.id,
           name: mission.title,
           bpep: mission.reward,
-          ...(overflowEP + bonusEP > 0 ? { ep: overflowEP + bonusEP } : {}),
-          ...(bonusEP ? { passBonus: bonusEP } : {}),
+          ...(overflowEP > 0 ? { ep: overflowEP } : {}),
         },
       ]),
     };
@@ -2429,9 +2427,8 @@ function applyEvent(state, action) {
         : 0;
     const passEP = passOverflowEP(pass.xp, rollBpep);
     const overflow = passOverflowAfter(pass, rollBpep);
-    const passBonus = passOverflowBonus(pass.overflow, overflow);
-    const balance = state.balance + credited + passEP + passBonus,
-      totalEarned = state.totalEarned + credited + passEP + passBonus;
+    const balance = state.balance + credited + passEP,
+      totalEarned = state.totalEarned + credited + passEP;
     if (
       !validAmount(balance) ||
       !validAmount(totalEarned) ||
@@ -2475,7 +2472,6 @@ function applyEvent(state, action) {
             ep: scored.totalEP,
             ...(first && rollBpep ? { bpep: rollBpep } : {}),
             ...(first && passEP ? { passEP } : {}),
-            ...(first && passBonus ? { passBonus } : {}),
             ...(ownPetBonus
               ? { petBonus: ownPetBonus, pet: state.activePet }
               : {}),
@@ -2970,9 +2966,6 @@ function parseHistory(value) {
           ...(validAmount(e.bpep) && e.bpep > 0 ? { bpep: e.bpep } : {}),
           ...(validAmount(e.passEP) && e.passEP > 0
             ? { passEP: e.passEP }
-            : {}),
-          ...(validAmount(e.passBonus) && e.passBonus > 0
-            ? { passBonus: e.passBonus }
             : {}),
           tier:
             manifest.tiers.findLast((tier) => e.ep >= tier.minEP)?.id ?? e.tier,

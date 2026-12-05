@@ -36,7 +36,8 @@ test("the winter pass opens and closes with the RNGmas event", () => {
     active: false,
     ended: true,
   });
-  expect(battlePassSeason(RNGMAS_START - 1).id).toBe("season-1");
+  // Nothing runs before the winter pass: First Light is retired.
+  expect(battlePassSeason(RNGMAS_START - 1).upcoming).toBe(true);
 });
 
 test("bookmark limits agree across the client, Firestore rules and local permission model", () => {

@@ -1,191 +1,124 @@
 .wardrobe {
   display: grid;
-  gap: 16px;
-  padding-top: 4px;
+  gap: 14px;
+  padding-top: 2px;
 }
 
-.wardrobe-feature {
+/* The selected look on a sample roll. This is the point of the panel: see the
+   number box wearing a look before changing anything. */
+.wardrobe-stage {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 168px) minmax(0, 1fr);
+  gap: 16px;
   align-items: center;
-  padding: 18px;
+  padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background:
-    radial-gradient(
-      circle at 12% 20%,
-      color-mix(in srgb, var(--accent) 14%, transparent),
-      transparent 62%
-    ),
-    var(--hover);
-}
-.wardrobe-feature-preview {
-  display: grid;
-  place-items: center;
-  min-width: 116px;
-  min-height: 100px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   border-radius: 12px;
   background: var(--surface);
 }
-.wardrobe-feature-copy {
+.wardrobe-stage-art {
+  display: grid;
+  place-items: center;
+  min-height: 108px;
+}
+.wardrobe-stage-copy {
   min-width: 0;
 }
-.wardrobe-feature-copy h3 {
-  margin: 4px 0 6px;
-  font-size: 20px;
-  line-height: 1.2;
+.wardrobe-stage-copy h3 {
+  margin: 3px 0 5px;
+  font-size: 17px;
+  line-height: 1.25;
 }
-.wardrobe-feature-copy p {
+.wardrobe-stage-copy p {
   margin: 0;
-  color: var(--secondary);
-  font-size: 12px;
-  line-height: 1.6;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
 }
 .wardrobe-kicker {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--accent);
+  color: var(--green);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
-.wardrobe-feature-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.wardrobe-feature-stats strong {
-  color: var(--text);
-}
-
-.wardrobe-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 10px;
-  align-items: end;
-}
-.wardrobe-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--muted);
-  cursor: text;
-}
-.wardrobe-search:focus-within {
-  border-color: var(--accent);
-  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  outline-offset: 1px;
-}
-.wardrobe-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 9px 0;
-  border: none;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-}
-.wardrobe-control {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 10px;
-  font-family: var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.wardrobe-control select {
-  min-height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  text-transform: none;
-  letter-spacing: 0;
-  cursor: pointer;
-}
-.wardrobe-control select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.wardrobe-collections {
+.wardrobe-stage-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+  margin-top: 10px;
 }
-.wardrobe-collections button {
+.wardrobe-stage-actions .secondary-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
   padding: 0 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--secondary);
-  font: inherit;
   font-size: 11px;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    color 0.15s ease;
 }
-.wardrobe-collections button b {
+.wardrobe-stage-actions .secondary-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Rarity chips reuse the shop's preview control. */
+.wardrobe-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wardrobe-tiers button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
-.wardrobe-collections button:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+.wardrobe-tiers button:hover {
+  border-color: var(--muted);
   color: var(--text);
 }
-.wardrobe-collections button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+.wardrobe-tiers button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
   color: var(--text);
 }
-.wardrobe-collections button[aria-pressed="true"] b {
-  color: var(--accent);
+.wardrobe-tiers button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 .wardrobe-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.wardrobe-slot {
-  position: relative;
+
+/* Same language as the shop cards: hairline border, lift on hover. */
+.wardrobe-look {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
   height: 100%;
-  padding: 14px 10px 12px;
+  padding: 11px 8px 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
@@ -193,108 +126,54 @@
   font: inherit;
   cursor: pointer;
   transition:
-    border-color 0.18s ease,
     transform 0.18s ease,
+    border-color 0.18s ease,
     box-shadow 0.18s ease;
 }
-.wardrobe-slot-art {
+.wardrobe-look-art {
   display: grid;
   place-items: center;
   width: 100%;
-  padding: 4px 0 2px;
+  min-height: 62px;
 }
-.wardrobe-slot:hover:not(:disabled) {
+.wardrobe-look:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--accent) 60%, black);
+  border-color: var(--muted);
+  box-shadow: 0 8px 22px #00000009;
 }
-.wardrobe-slot:focus-visible {
-  outline: 2px solid var(--accent);
+.wardrobe-look:focus-visible {
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
-.wardrobe-slot:disabled {
-  cursor: default;
+.wardrobe-look.is-selected {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 45%, transparent);
 }
-.wardrobe-slot.is-equipped {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+.wardrobe-look.is-equipped .wardrobe-look-meta {
+  color: var(--green);
 }
-.wardrobe-slot.is-locked {
-  opacity: 0.55;
-}
-.wardrobe-slot.is-locked:hover {
-  transform: none;
-  border-color: var(--border);
-  box-shadow: none;
-}
-.wardrobe-slot.is-locked .wardrobe-slot-art {
-  filter: grayscale(0.55);
-}
-.wardrobe-name {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
+.wardrobe-look-name {
   max-width: 100%;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
 }
-.wardrobe-slot.is-equipped .wardrobe-name {
-  color: var(--accent);
-}
-.wardrobe-slot-state {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-.wardrobe-slot-tag {
+.wardrobe-look-meta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--hover);
-  color: var(--secondary);
-  font-size: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
 }
 
-.wardrobe-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
-}
-.wardrobe-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 4px;
-  border: none;
-  background: none;
-  color: var(--secondary);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.wardrobe-toggle:hover {
-  color: var(--accent);
-}
-.wardrobe-toggle[aria-pressed="true"] {
-  color: var(--accent);
-}
-
-.wardrobe-no-results {
+.wardrobe-note {
   margin: 0;
-  padding: 14px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  color: var(--secondary);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
 }
 
 .wardrobe-empty {
@@ -302,7 +181,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 20px 16px;
+  padding: 18px 14px;
   border: 1px dashed var(--border);
   border-radius: 12px;
   color: var(--secondary);
@@ -310,50 +189,32 @@
 .wardrobe-empty p {
   margin: 0;
   max-width: 46ch;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.7;
 }
 .wardrobe-empty .secondary-button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 36px;
 }
 
-@media (max-width: 620px) {
-  .wardrobe-toolbar {
-    grid-template-columns: 1fr 1fr;
-  }
-  .wardrobe-search {
-    grid-column: 1 / -1;
-  }
-  .wardrobe-control select {
-    width: 100%;
-  }
-}
-@media (max-width: 480px) {
-  .wardrobe-feature {
+@media (max-width: 560px) {
+  .wardrobe-stage {
     grid-template-columns: 1fr;
-    text-align: left;
+    gap: 10px;
   }
-  .wardrobe-feature-preview {
-    min-width: 0;
-    width: 100%;
+  .wardrobe-stage-art {
+    min-height: 0;
   }
   .wardrobe-grid {
-    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-    gap: 9px;
-  }
-  .wardrobe-slot {
-    padding: 11px 7px 10px;
-  }
-  .wardrobe-name {
-    font-size: 11px;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wardrobe-slot,
-  .wardrobe-slot:hover:not(:disabled) {
+  .wardrobe-look,
+  .wardrobe-look:hover {
     transition: none;
     transform: none;
   }

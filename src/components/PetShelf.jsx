@@ -50,7 +50,7 @@ function PetSkinPicker({
             label: "Prism",
             owned: isOwned && unlocked,
             description:
-              "A luminous spectrum finish, unlocked from the First Light season pass.",
+              "A luminous spectrum finish, unlocked from an earlier season pass.",
           },
         ]
       : []),

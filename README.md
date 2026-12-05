@@ -35,8 +35,8 @@ RNGdle Infinite is a free browser game about surprising numbers, collectible bad
 
 ## Battle Pass
 
-Each Battle Pass season has its own published dates. **First Light** starts
-November 18, 2026 at 00:00 UTC. Every pass mission — daily, weekly and season
+Each Battle Pass season has its own published dates. The live season is
+**RNGmas 2026**, from December 1, 2026 to January 2, 2027 at 00:00 UTC. Every pass mission — daily, weekly and season
 milestones — lives on
 the **Tasks** page and pays **BPEP**, which only moves the pass; EP remains your
 shop wallet. The Pass page shows the vertical reward track across 30 levels.
@@ -53,7 +53,7 @@ you claim are yours forever.
 
 **The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes..
 
-From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1, when First Light closes, and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
+From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1 and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
 
 Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, Gift Cabin, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
 

@@ -9,7 +9,6 @@ import {
   BATTLE_PASS_LEVELS,
   BPEP_PER_LEVEL,
   BATTLE_PASS_MAX_XP,
-  PASS_OVERFLOW_MILESTONES,
   battlePassSeason,
   emptyBattlePass,
   passRewardState,
@@ -135,32 +134,36 @@ export async function run() {
     />,
   );
   await settle();
-  const ladder = overflow.host.querySelector(
-    '[data-testid="pass-overflow-ladder"]',
-  );
-  check(!!ladder, "the post-30 ladder is rendered");
+  // Past level 30 the rule is EP and nothing else, with no reward ladder.
   check(
-    ladder?.querySelectorAll("li").length === PASS_OVERFLOW_MILESTONES.length,
-    "the ladder lists every milestone",
+    !overflow.host.querySelector('[data-testid="pass-overflow-ladder"]'),
+    "there is no post-30 reward ladder any more",
   );
-  const progressCopy =
-    overflow.host.querySelector('[data-testid="pass-overflow-progress"]')
-      ?.textContent ?? "";
+  const overflowText = overflow.host.textContent ?? "";
   check(
-    /BPEP banked/.test(progressCopy) && /to go for/.test(progressCopy),
-    "the ladder shows what is banked and what is next",
+    /No level 31/.test(overflowText),
+    "the panel says there is no level 31",
   );
+  check(/EP only/.test(overflowText), "the panel says the overflow is EP only");
   check(
-    /Example:/.test(overflow.host.textContent ?? ""),
-    "the overflow note explains the flat conversion with an example",
+    /500 BPEP/.test(overflowText) && /50,000 EP/.test(overflowText),
+    "the worked example is shown",
   );
   check(
-    ladder?.querySelector(".is-reached") === null,
-    "140 banked BPEP has not reached the first milestone",
+    (
+      overflow.host.querySelector('[data-testid="pass-overflow-banked"]')
+        ?.textContent ?? ""
+    ).includes("140"),
+    "140 banked BPEP is shown",
   );
+  for (const word of ["keepsake", "laurels", "crest"])
+    check(
+      !new RegExp(word, "i").test(overflowText),
+      `no "${word}" reward language remains`,
+    );
   act(() => overflow.root.unmount());
 
-  const reached = mount(
+  const banked = mount(
     <BattlePass
       progress={{
         ...emptyProgress(),
@@ -177,12 +180,13 @@ export async function run() {
   );
   await settle();
   check(
-    reached.host.querySelectorAll(
-      '[data-testid="pass-overflow-ladder"] .is-reached',
-    ).length === 2,
-    "300 banked BPEP shows two milestones reached",
+    (
+      banked.host.querySelector('[data-testid="pass-overflow-banked"]')
+        ?.textContent ?? ""
+    ).includes("300"),
+    "a banked total updates with the save",
   );
-  act(() => reached.root.unmount());
+  act(() => banked.root.unmount());
 
   check(BATTLE_PASS_LEVELS === 30, "the track is still 30 levels");
 

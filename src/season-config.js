@@ -80,9 +80,9 @@ export const MONTH_THEMES = [
   },
   {
     month: 11,
-    name: "First Light",
+    name: "Short Days",
     theme:
-      "Gold at the horizon, warm light on a quiet field. Begin where the day breaks.",
+      "Light leaves early and the year turns inward. Warm colours before the dark.",
     accent: "#fbbf24",
   },
   {

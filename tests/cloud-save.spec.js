@@ -367,7 +367,7 @@ test("the comparison summary reports durable progress rather than save size", ()
 
 test("Cloud conflict summaries show cosmetics and lifetime Pass progress", () => {
   const saved = progress({
-    owned: ["quickwind-1", "pass-signal", "pass-firstlight"],
+    owned: ["quickwind-1", "pass-snowglobe", "pass-carillon"],
     battlePass: {
       ...emptyProgress().battlePass,
       seasonId: "first-light-1",

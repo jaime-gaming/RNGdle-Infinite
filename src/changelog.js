@@ -1,33 +1,5 @@
 export const CHANGELOG = [
   {
-    version: "v0.6.3",
-    date: "2026-12-05",
-    title:
-      "the pass actually turns over, a clearer wardrobe and honest retries",
-    body: [
-      "the RNGmas pass now opens on its own when a save still belongs to the closed season, even if sign-in is stuck.",
-      "a season change no longer pre-marks the new track as claimed; a fresh season starts with every reward earnable again.",
-      "after level 30 says what it is: every extra BPEP pays EP straight to your wallet and climbs five milestones. It shows an example.",
-      "settings → wardrobe: collection filters, sorting, search and a catalogue of what you are missing, with prices.",
-      "the Discord mark in the header is the icon alone. Connecting a Google sign-in by redirect now confirms that it worked.",
-      "a throttled roll reads the standard retry hint, so the Roll button waits instead of hammering a closed door.",
-    ],
-  },
-  {
-    version: "v0.6.2",
-    date: "2026-12-05",
-    title: "faster first load, an account gate and a pass that keeps paying",
-    body: [
-      "the RNGmas pass opens and closes with the festival: december 1 to january 2 at 00:00 UTC.",
-      "playing needs an account. The blocked page says why and links the fix; local profiles remain where Cloud is unreachable.",
-      "settings → offline rewards: keep the welcome-back card or get a small corner toast. Every roll and badge is credited either way.",
-      "first load opens on the scoring table and fetches the badge grid beside it; shop, pass, tasks and settings load on demand.",
-      "pass boosts queue: one window runs, the next waits, and a charge of the running boost adds its minutes. No stacking.",
-      "past level 30, overflow EP also climbs a milestone ladder at 150, 300, 600, 1,200 and 2,400 banked BPEP.",
-      "the Discord mark follows the active theme. There is no Discord account linking yet, and How to play says so.",
-    ],
-  },
-  {
     version: "v0.6.1",
     date: "2026-11-28",
     title: "rngmas: the winter village",
@@ -47,7 +19,7 @@ export const CHANGELOG = [
       "the Battle Pass has a schedule for each season, 30 levels, optional EP premium and boosts at levels 5, 8, 15, 18, 25 and 28.",
       "daily, weekly and season missions add BPEP; online rolls add more in season. Matching charges extend boosts.",
       "new originals: Perfect Number (mythic), Narcissistic (anomaly), Triangular (rare) and Kaprekar (anomaly).",
-      "also new: Automorphic (mythic), Factorion (mythic) and Emirp (uncommon), each with its own icon. Rarity follows how often a number appears.",
+      "also new: Automorphic (mythic), Factorion (mythic) and Emirp (uncommon); every one wears its own icon. Rarity now follows how often each number appears.",
       "companions get bolder portraits, species-specific frames and reveal animations: Moss Beetle, Clockwork Crab and Comet Axolotl.",
       "the premium track grants First Light Crown, a sunrise skin in Special & Limiteds; Prism Axolotl remains from the earlier pass.",
       "compact keys shrink saves, old vaults still open; Cloud copies shrink, wallet bonuses add, shop adds filters and Rebirth lists badge counts.",

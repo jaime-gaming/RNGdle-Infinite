@@ -27,10 +27,8 @@ import {
   PASS_BOOSTS,
   PASS_BOOST_PRICE,
   BOOST_QUEUE_LIMIT,
-  PASS_OVERFLOW_MILESTONES,
   activeBoosts,
   boostWindows,
-  nextOverflowMilestone,
   battlePassSeason,
   boostBuyStatus,
   boostCharges,
@@ -133,7 +131,6 @@ export default function BattlePass({
   const boostClock = Math.max(now, tick);
   const windows = boostWindows(pass.boosts, boostClock);
   const overflow = Number.isSafeInteger(pass.overflow) ? pass.overflow : 0;
-  const next = nextOverflowMilestone(overflow);
   const active = running;
   const queued = windows.filter((entry) => !entry.running);
   const multiplier = boostMultiplier(pass.boosts, boostClock);
@@ -445,63 +442,40 @@ export default function BattlePass({
             <Coins size={18} />
           </span>
           <div className="pass-overflow-copy">
-            <span>What happens after level {BATTLE_PASS_LEVELS}</span>
+            <span>Past level {BATTLE_PASS_LEVELS}</span>
             <strong>
-              Rolls keep paying: +{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)}{" "}
-              EP per BPEP
+              No level 31. Every extra BPEP pays{" "}
+              {formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP.
             </strong>
             <p>
-              The track stops at level {BATTLE_PASS_LEVELS}, but online rolls
-              and pass missions keep earning BPEP. Instead of a 31st level,
-              every BPEP past the end is worth{" "}
-              <b>{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP</b> straight
-              into your wallet. Example: 500 BPEP earned after the track ends
-              pays <b>{formatEP(500 * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP</b>.
-            </p>
-            <p>
-              Those same BPEP also count toward five milestones. Each one pays
-              once, the first time your banked total reaches it.
+              The track ends at level {BATTLE_PASS_LEVELS}. Online rolls and
+              pass missions still earn BPEP, and each one past the end goes
+              straight into your wallet at{" "}
+              <b>{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP per BPEP</b>.
+              It is EP only: there are no extra looks, milestones or bonus tiers
+              after the track.
             </p>
           </div>
-          <ol
-            className="pass-overflow-ladder"
-            data-testid="pass-overflow-ladder"
-            aria-label="Post-track milestones"
-          >
-            {PASS_OVERFLOW_MILESTONES.map((entry) => {
-              const reached = overflow >= entry.at;
-              const isNext = next?.at === entry.at;
-              return (
-                <li
-                  key={entry.at}
-                  className={`${reached ? "is-reached" : ""} ${isNext ? "is-next" : ""}`.trim()}
-                >
-                  <span
-                    className="pass-overflow-ladder-mark"
-                    aria-hidden="true"
-                  >
-                    {reached ? (
-                      <Check size={13} />
-                    ) : (
-                      <span>{formatEP(entry.at)} BPEP</span>
-                    )}
-                  </span>
-                  <span className="pass-overflow-ladder-label">
-                    {entry.label}
-                  </span>
-                  <strong>+{formatEP(entry.ep)} EP</strong>
-                </li>
-              );
-            })}
-          </ol>
-          <p
-            className="pass-overflow-progress"
-            data-testid="pass-overflow-progress"
-          >
-            {next
-              ? `${formatEP(overflow)} BPEP banked · ${formatEP(next.at - overflow)} to go for +${formatEP(next.ep)} EP`
-              : `${formatEP(overflow)} BPEP banked · every milestone paid this season`}
-          </p>
+          <dl className="pass-overflow-facts">
+            <div>
+              <dt>Banked past the track</dt>
+              <dd data-testid="pass-overflow-banked">
+                {formatEP(overflow)} BPEP
+              </dd>
+            </div>
+            <div>
+              <dt>Paid at that rate</dt>
+              <dd>
+                {formatEP(overflow * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              </dd>
+            </div>
+            <div>
+              <dt>Example</dt>
+              <dd>
+                500 BPEP = {formatEP(500 * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              </dd>
+            </div>
+          </dl>
         </aside>
         {inspectedLevel && inspectedDefinition && (
           <dialog

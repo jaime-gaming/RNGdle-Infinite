@@ -1,4 +1,5 @@
-// Render checks for the Settings wardrobe: filters, equip, and the locked view.
+// Render checks for the Settings wardrobe: it previews owned looks only, never
+// lists what the player has not earned, and equipping is the only change.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
@@ -32,6 +33,7 @@ const buttonByText = (host, pattern) =>
 export async function run() {
   const celestial = auraProducts.filter((a) => a.family === "celestial");
   const owned = [celestial[0].id, celestial[1].id, "pass-snowglobe"];
+  const unowned = auraProducts.find((a) => !owned.includes(a.id));
   let action = null;
 
   const { root, host } = mount(
@@ -47,108 +49,120 @@ export async function run() {
   );
   await settle();
 
+  const looks = host.querySelectorAll(".wardrobe-look");
+  check(
+    looks.length === 4,
+    `Original plus the three owned looks (${looks.length})`,
+  );
   check(
     (host.textContent ?? "").includes(celestial[0].name),
-    "the equipped aura is named on the page",
-  );
-  const slots = host.querySelectorAll(".wardrobe-slot");
-  check(
-    slots.length === 4,
-    `three auras plus Original render (${slots.length})`,
-  );
-  check(
-    host.querySelectorAll(".wardrobe-slot.is-equipped").length === 1,
-    "exactly one slot is marked equipped",
+    "the equipped look is named on the page",
   );
 
-  const collectionButtons = host.querySelectorAll(
-    ".wardrobe-collections button",
-  );
+  // No spoilers: nothing the player does not own may be named here.
   check(
-    collectionButtons.length === 3,
-    "the filter row lists All plus the two owned collections",
+    !(host.textContent ?? "").includes(unowned.name),
+    `an unowned look (${unowned.name}) is not revealed`,
   );
+  for (const word of ["Not owned", "locked", "Catalogue", "Show the"])
+    check(
+      !(host.textContent ?? "").includes(word),
+      `no "${word}" wording leaks the catalogue`,
+    );
   check(
-    /All\s*3/.test(collectionButtons[0]?.textContent ?? ""),
-    "the All filter counts owned auras",
+    host.querySelectorAll(".wardrobe-look.is-locked").length === 0,
+    "no locked placeholders are rendered",
   );
 
-  act(() => collectionButtons[1]?.click());
+  // The preview stage shows a sample roll wearing the selected look.
+  const stage = host.querySelector(".wardrobe-stage");
+  check(!!stage, "the preview stage is rendered");
+  check(
+    !!stage?.querySelector(".number-box"),
+    "the stage shows a number box, not just text",
+  );
+
+  const tiers = host.querySelectorAll(".wardrobe-tiers button");
+  check(
+    tiers.length === 7,
+    `seven sample rarities are offered (${tiers.length})`,
+  );
+  check(
+    tiers[0]?.getAttribute("aria-pressed") === "false",
+    "rarities are a single-choice group",
+  );
+
+  // Selecting a look updates the stage title without equipping it.
+  const snowglobe = [...host.querySelectorAll(".wardrobe-look")].find((look) =>
+    /Snowglobe/.test(look.textContent ?? ""),
+  );
+  act(() => snowglobe?.click());
   await settle();
-  const filtered = host.querySelectorAll(".wardrobe-slot");
   check(
-    filtered.length === 3,
-    "a collection filter narrows the grid to that family",
+    (host.textContent ?? "").includes("PREVIEW"),
+    "the stage is labelled as a preview",
   );
+  check(action === null, "selecting a look changes nothing");
 
-  // Clear the filter, then equip something else.
-  act(() => buttonByText(host, /^All/)?.click());
-  await settle();
-  const target = [...host.querySelectorAll(".wardrobe-slot")].find((slot) =>
-    /RNGmas|Battle Pass|Celestial|Elemental|Machine|Void|Randomness/.test(
-      slot.textContent ?? "",
-    ),
-  );
-  const pick = [...host.querySelectorAll(".wardrobe-slot")][2];
-  act(() => pick.click());
+  const equipButton = buttonByText(host, /Equip this look/);
+  check(!!equipButton, "the selected look offers an equip action");
+  act(() => equipButton?.click());
   await settle();
   check(
     action?.type === "equip",
-    `clicking a slot equips it (got ${action?.type ?? "nothing"})`,
+    `equipping reaches the reducer (got ${action?.type ?? "nothing"})`,
   );
-  check(!!target, "owned slots show their collection name");
+  check(
+    action?.id === "pass-snowglobe",
+    `the selected look is the one equipped (got ${action?.id ?? "none"})`,
+  );
 
-  // Search narrows by aura name.
-  const input = host.querySelector('input[type="search"]');
-  const setValue = Object.getOwnPropertyDescriptor(
-    Object.getPrototypeOf(input),
-    "value",
-  ).set;
-  act(() => {
-    setValue.call(input, "zzzz-nothing");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  check(input.value === "zzzz-nothing", "the search box accepts typing");
+  // Original is a look too, and it equips "none".
+  action = null;
+  const original = [...host.querySelectorAll(".wardrobe-look")].find((look) =>
+    /Original/.test(look.textContent ?? ""),
+  );
+  act(() => original?.click());
+  await settle();
+  const equipOriginal = buttonByText(host, /Equip this look/);
+  check(
+    !!equipOriginal,
+    `selecting Original offers the equip action (title: ${host.querySelector(".wardrobe-stage-copy h3")?.textContent})`,
+  );
+  act(() => equipOriginal?.click());
   await settle();
   check(
-    host.querySelectorAll(".wardrobe-slot").length === 1,
-    "an empty search leaves only the Original slot",
+    action?.type === "equip" && action?.id === "none",
+    `Original equips as none (got ${action?.type ?? "nothing"}:${action?.id ?? "none"})`,
   );
+
   check(
-    (host.textContent ?? "").includes("No auras match this search"),
-    "an empty search says so",
+    (host.textContent ?? "").includes("nothing is spoiled"),
+    "the panel states that nothing is spoiled",
   );
 
   act(() => root.unmount());
 
-  // The catalogue view must show what is missing, disabled.
-  const catalogue = mount(
+  // A player with no looks gets the short empty state, not a blank grid.
+  const empty = mount(
     <AuraWardrobe
-      progress={{ owned: [celestial[0].id], equipped: "none" }}
+      progress={{ owned: [], equipped: "none" }}
       onAction={async () => ({ ok: true })}
       navigate={() => {}}
       notify={() => {}}
     />,
   );
   await settle();
-  const toggle = buttonByText(catalogue.host, /Show the \d+ not owned/);
-  check(!!toggle, "the wardrobe offers the not-owned catalogue");
-  act(() => toggle?.click());
-  await settle();
-  const locked = catalogue.host.querySelectorAll(".wardrobe-slot.is-locked");
   check(
-    locked.length === auraProducts.length - 1,
-    `the catalogue marks every unowned aura locked (${locked.length})`,
+    empty.host.querySelectorAll(".wardrobe-grid").length === 0,
+    "no grid is rendered with nothing owned",
   );
   check(
-    [...locked].every((slot) => slot.disabled),
-    "locked auras cannot be equipped",
+    (empty.host.textContent ?? "").includes("shopping") ||
+      (empty.host.textContent ?? "").includes("shop"),
+    "the empty state points at the shop",
   );
-  check(
-    (catalogue.host.textContent ?? "").includes("Not owned"),
-    "locked slots say they are not owned",
-  );
-  act(() => catalogue.root.unmount());
+  act(() => empty.root.unmount());
 
   return results;
 }

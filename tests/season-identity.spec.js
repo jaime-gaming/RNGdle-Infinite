@@ -160,24 +160,22 @@ test("the month palette stays valid while only configured seasons are exposed", 
     expect(entry.accent).toMatch(/^#[0-9a-f]{6}$/);
   }
 
-  const first = battlePassSeason(BATTLE_PASS_FIRST_START);
-  expect(first.index).toBe(1);
-  // Season 1 opens on 18 November 2026, so it wears the November theme.
-  expect(first.month).toBe(11);
-  expect(first.name).toBe(MONTH_THEMES[10].name);
-  expect(first.accent).toBe(MONTH_THEMES[10].accent);
-  expect(first.theme).toBe(MONTH_THEMES[10].theme);
-  expect(first).not.toHaveProperty("daysLong");
-  expect(first).not.toHaveProperty("endsInMs");
+  // Before the live season opens there is no configured pass to describe.
+  const before = battlePassSeason(BATTLE_PASS_FIRST_START - 1000);
+  expect(before.upcoming).toBe(true);
+  expect(before).not.toHaveProperty("daysLong");
 
-  const active = battlePassSeason(BATTLE_PASS_FIRST_START + 1000);
-  expect(active.index).toBe(1);
-  expect(active.id).toBe("season-1");
-  expect(active.name).toBe(MONTH_THEMES[10].name);
-  expect(active.name).toBe(passSeasonName(1));
+  const active = battlePassSeason(BATTLE_PASS_FIRST_START);
+  expect(active.index).toBe(2);
+  expect(active.id).toBe("season-2");
+  expect(active.active).toBe(true);
+  expect(active.name).toBe("RNGmas 2026");
+  expect(active.name).toBe(passSeasonName(2));
   expect(active).not.toHaveProperty("nextName");
-  expect(seasonNumber(active.id)).toBe(1);
-  expect(seasonLabel(active.id)).toBe(`Season 1 ${"\u00b7"} ${active.name}`);
+  expect(seasonNumber(active.id)).toBe(2);
+  expect(seasonLabel(active.id)).toBe(`Season 2 ${"\u00b7"} ${active.name}`);
+  // The retired season keeps a neutral label instead of a missing one.
+  expect(seasonLabel("season-1")).toBe("Season 1");
 
   const closed = battlePassSeason(
     BATTLE_PASS_FIRST_START + BATTLE_PASS_SEASON_MS,
@@ -188,9 +186,11 @@ test("the month palette stays valid while only configured seasons are exposed", 
 
   expect(passSeasonIdentity(1).lap).toBe(1);
   expect(passSeasonIdentity(13).lap).toBe(2);
-  expect(passSeasonName(0)).toBe(first.name);
-  expect(passSeasonName(-4)).toBe(first.name);
-  expect(passSeasonName(NaN)).toBe(first.name);
+  // A missing or nonsense index clamps to season 1, which is now retired, so it
+  // gets the neutral label instead of borrowing the live season's name.
+  expect(passSeasonName(0)).toBe("Season 1");
+  expect(passSeasonName(-4)).toBe("Season 1");
+  expect(passSeasonName(NaN)).toBe("Season 1");
   expect(seasonLabel("")).toBe("Unstarted season");
   expect(seasonLabel("nonsense")).toBe("Unstarted season");
 });
@@ -210,29 +210,29 @@ test("each Battle Pass season accepts its own scheduled duration", () => {
   ).toBe(start + 21 * day);
 });
 
-test("First Light is a selectable temporary theme only while the pass is active", async ({
+test("the live pass offers its own temporary theme only while it runs", async ({
   page,
 }) => {
   await pauseClockAt(page, new Date(BATTLE_PASS_FIRST_START - 1));
   await page.goto("/");
   await waitForApp(page);
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  // The retired First Light theme is gone for good.
   await expect(
     page.getByRole("menuitemradio", { name: "First Light theme", exact: true }),
   ).toHaveCount(0);
 
   await pauseClockAt(page, new Date(BATTLE_PASS_FIRST_START));
   await page.clock.runFor(30_000);
-  const firstLight = page.getByRole("menuitemradio", {
-    name: "First Light theme",
+  const passTheme = page.getByRole("menuitemradio", {
+    name: "RNGmas 2026 theme",
     exact: true,
   });
-  await expect(firstLight).toBeVisible();
-  await expect(page.locator(".appearance-temporary")).toHaveText("TEMPORAL");
-  await firstLight.click();
+  await expect(passTheme).toBeVisible();
+  await passTheme.click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-pass-theme",
-    "first-light-pass",
+    "season-2-pass",
   );
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
@@ -241,9 +241,7 @@ test("First Light is a selectable temporary theme only while the pass is active"
   await waitForApp(page);
   await expect(page.locator("html")).not.toHaveAttribute("data-pass-theme");
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(
-    page.getByRole("menuitemradio", { name: "First Light theme", exact: true }),
-  ).toHaveCount(0);
+  await expect(passTheme).toHaveCount(0);
 });
 
 test("the pass page shows its season name, milestones and past seasons", async ({

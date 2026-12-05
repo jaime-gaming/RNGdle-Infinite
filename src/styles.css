@@ -60,8 +60,8 @@
   background: var(--bg);
   color: var(--text);
 }
-:root[data-pass-theme="first-light-pass"] {
-  --pass-accent: var(--season-accent, #fbbf24);
+:root[data-pass-theme] {
+  --pass-accent: var(--season-accent, #7dd3fc);
   --primary: var(--pass-accent);
   --accent: var(--pass-accent);
   --bg: #11191b;
@@ -88,7 +88,7 @@
   background: var(--bg);
   color: var(--text);
 }
-:root[data-pass-theme="first-light-pass"] {
+:root[data-pass-theme] {
   background:
     radial-gradient(ellipse at 12% 0%, #fbbf2418, transparent 34rem),
     radial-gradient(ellipse at 92% 48%, #f49f3510, transparent 42rem),
@@ -193,7 +193,7 @@ svg .cut-line {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   white-space: nowrap;
   border-radius: 6px;
@@ -829,13 +829,20 @@ footer button:hover,
 .footer-discord:hover {
   color: var(--text);
 }
+/* Sits beside the wordmark, raised to the title line instead of centred on the
+   two-line block, so it reads as part of the logo rather than a stray icon. */
 .header-discord {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-inline-start: 4px;
+  align-self: flex-start;
+  width: 20px;
+  height: 20px;
+  /* Pulls against the header's 29px grouping gap so the mark sits beside the
+     title, not in the middle of nowhere. */
+  margin-inline-start: -24px;
+  margin-right: -3px;
+  margin-top: -1px;
   padding: 0;
   color: var(--accent);
   text-decoration: none;
@@ -847,8 +854,8 @@ footer button:hover,
     transform 0.2s ease;
 }
 .header-discord svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   display: block;
   fill: currentColor;
 }
@@ -2267,6 +2274,7 @@ footer button:hover,
   .header .header-discord {
     position: absolute;
     right: calc(100% + 8px);
+    top: 0;
     margin: 0;
   }
 }

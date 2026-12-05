@@ -47,7 +47,10 @@ test("pass UI shows the season end, avoids a Season Status label and uses a comp
 test("the pass theme and skin transitions respect reduced motion", () => {
   const styles = read("components/battle-pass.css");
   const skinStyles = read("pet-skin-picker.css");
-  expect(styles).toContain('data-pass-theme="first-light-pass"');
+  // The pass theme follows the live season, so the stylesheet must style the
+  // generic attribute instead of one retired season id.
+  expect(styles).toContain("[data-pass-theme] .battle-pass");
+  expect(styles).not.toContain('data-pass-theme="first-light-pass"');
   expect(styles).toContain("prefers-reduced-motion: reduce");
   expect(skinStyles).toContain("@media (prefers-reduced-motion: reduce)");
 });

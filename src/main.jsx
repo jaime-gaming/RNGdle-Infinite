@@ -45,7 +45,7 @@ import Rebirth from "./components/Rebirth";
 const Shop = lazy(() => import("./components/Shop"));
 import { useProgress } from "./use-progress";
 import { prepareRolls } from "./roll-client.js";
-import LoadingScreen from "./components/LoadingScreen.jsx";
+import LoadingScreen, { LoadingEmblem } from "./components/LoadingScreen.jsx";
 import { shouldShowLoadingScreen } from "./loading-gate.js";
 import "./shop.css";
 import LocalProfile, { AvatarMark } from "./components/LocalProfile";
@@ -706,8 +706,7 @@ function App() {
     const rngmasTheme = RNGMAS_TEMPORARY_THEMES.find(
       (entry) => entry.id === theme,
     );
-    const isPassTheme =
-      passSeason.active && passSeason.index === 1 && Boolean(passTheme);
+    const isPassTheme = passSeason.active && Boolean(passTheme);
     const isRngmasTheme =
       frostfallAvailable(session.rngmas, rngmas.now) && Boolean(rngmasTheme);
     const update = () => {
@@ -991,7 +990,7 @@ function App() {
           <AppearanceMenu
             theme={theme}
             onTheme={setTheme}
-            passActive={passSeason.active && passSeason.index === 1}
+            passActive={passSeason.active}
             rngmasActive={rngmasThemeActive(rngmas.now)}
             frostfallKeepsake={session.rngmas?.frostfallKeepsake === true}
           />
@@ -1340,7 +1339,14 @@ function App() {
             </p>
           </section>
         ) : (
-          <Suspense fallback={<p className="page-loading">Loading…</p>}>
+          <Suspense
+            fallback={
+              <div className="page-loading" role="status" aria-live="polite">
+                <LoadingEmblem />
+                <span className="sr-only">Loading</span>
+              </div>
+            }
+          >
             <div
               className="roll-view"
               hidden={page !== "roll"}

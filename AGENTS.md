@@ -72,9 +72,10 @@ decorations.
 The Battle Pass (`src/battle-pass.js`) uses individually configured season
 end dates or durations. Only launched seasons are listed; a successor requires
 an explicit code update, and the interface must not reveal its name or date in
-advance. First Light
-starts on 2026-11-18. Its accent is shared by `/pass`, the temporary theme and
-the active Pass navigation animation. Every pass mission — daily, weekly and
+advance. Only the RNGmas pass runs (December 1 – January 2 UTC); First Light is
+retired and no pass covers the dates before it. The live season's accent is
+shared by `/pass`, its temporary theme and the active Pass navigation
+animation. Every pass mission — daily, weekly and
 season milestones — is listed on the Tasks page in its own section; `/pass`
 keeps the reward track. BPEP advances the pass but is not a shop wallet. Once
 the 15,000-BPEP track is complete, every additional BPEP earned from an online
@@ -88,9 +89,10 @@ queue behind each other (`boostWindows`, `activateBoost`, `BOOST_QUEUE_LIMIT`):
 a charge of the running boost extends its own window, a different boost waits
 its turn, and only the running window multiplies banked roll EP through
 `boostMultiplier(progress, skills, at)`. Past level 30, `progress.battlePass.overflow`
-counts the BPEP banked after the track; the `PASS_OVERFLOW_MILESTONES` ladder
-pays a one-time EP bonus on each crossing (never compounding) on top of the
-flat 100 EP per BPEP. Charges and the overflow
+counts the BPEP banked after the track for display only: the flat 100 EP per
+BPEP is the whole rule, with no milestone table, bonus tier or extra cosmetic.
+Keep it that way — a second reward rule past the end is what made the panel
+confusing. Charges and the overflow
 counter survive a season change, Rebirth, Prestige, Rollback and Fresh Start. Reward tracks are visible,
 each reward claims once, and earned rewards are delivered automatically when a
 season closes. `progress.battlePass` survives Rebirth, Prestige, Rollback and
@@ -413,6 +415,19 @@ keys are `track-level` and identical in every season, so a carried list marks th
 whole new track as already claimed. Repeats stay safe because
 `grantPassReward` pays `repeatEP` for a cosmetic the player already owns.
 
+Nothing in the pass may be pinned to one season's index. The temporary theme is
+built from the live season (`passTemporaryThemes`), the accents come from
+`--season-accent`, and `data-pass-theme` styles whichever theme is active. A
+hardcoded `index === 1` check is how the winter pass ended up with no theme of
+its own.
+
+The Settings wardrobe is a preview of owned looks only. It lists what
+`progress.owned` already holds, renders each look on a sample number box, and
+lets the player equip one. It must never name, price or preview an unowned
+aura: no catalogue, no locked placeholders, no "not owned" copy. Use the game's
+own surface/border/`--green` tokens so it reads as part of the shop, not a
+separate tool.
+
 A Google sign-in connected by redirect reloads the page, so its result cannot
 return to the caller. `linkWithRedirect` records a one-shot notice through
 `writeLinkNotice`, `getRedirectResult` confirms the `link` operation type and
@@ -516,7 +531,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix4`; do not change it
+  flow. The current label is exactly `v0.6.1fix5`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -559,11 +574,19 @@ extra skill rolls do not add progress. Weekly claims grant their permanent aura,
 modest EP (the last two weeks), Snowcoins and chapter-specific boost bundles. RNGmas 2026 is pass
 season 2, December 1–January 2 UTC. The local dev preview is December 17 UTC.
 
-Pass reward definitions are resolved by saved `seasonId` through `passRewardsFor`.
-Never use the First Light `BATTLE_PASS_REWARDS` constant directly for live claims,
-receipt repair, rollover delivery or the Pass page. RNGmas uses Snowglobe (free
-10), Midnight Carillon (premium 20) and Polar Crown (premium 30), with a smaller
-EP budget retained from its original schedule. Existing First Light ownership stays intact.
+Pass reward definitions are resolved through `passRewardsFor`, which returns the
+live season only. Every claim, receipt repair, rollover delivery and the Pass page
+must go through it. RNGmas uses Snowglobe (free 10), Midnight Carillon (premium 20) and Polar Crown (premium 30), with a smaller EP budget than the retired
+schedule.
+
+First Light (season 1) is removed: no season record, name, theme, track or reward
+table for it exists, and its two auras plus the "first-light-pass" theme are
+deleted. Only history stays readable — earned cosmetics in `owned`, `pass-reward`
+rows in `history`, and archive entries. `RETIRED_SEASON_ENDS` keeps
+`seasonEndFor(1)` returning 1 December so the Frostfall handover date and old
+archive labels still resolve; do not delete it. `seasonLabel("season-1")`
+degrades to "Season 1" with no invented name, and `passRewardsFor` never pays a
+retired table even if an old save still says `seasonId: "season-1"`.
 The Cloud verification outage fixes from upstream `d513747` are integrated;
 the event branch retains version `v0.6.1` rather than the main patch label.
 
