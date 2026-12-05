@@ -723,7 +723,9 @@ exchange opens December 15. Later weekly chapters offer one-time rewards for
 main online rolls: 25 even rolls, 8 ending in 5, 15 with adjacent equal digits,
 and 20 at or above 750,000 respectively. Preserve legacy completion receipts
 and never award the same chapter twice. The paid Golem roll stays available in
-Tasks with its statistics and persisted pending strike.
+Tasks with its statistics and persisted pending strike. If a prepaid batch
+finishes the golem early, refund unused strikes atomically without counting the
+refund as earned EP; repeated settlement must not refund twice.
 
 The full-screen Gift Cabin grants three independently saved presents from
 December 25 until January 2 UTC: 100,000 EP, 25 Snowcoins and one Surge charge.

@@ -2422,17 +2422,27 @@ function applyEvent(state, action) {
         productId: droppedPet,
         name: petById.get(droppedPet).name,
       });
+    const previousRngmas = state.rngmas ?? emptyRngmas();
+    const nextRngmas =
+      action.source === "offline"
+        ? state.rngmas
+        : recordWinterRoll(previousRngmas, committed.scored, at);
+    const week = action.source === "offline" ? null : rngmasWeekAt(at);
+    const previousGolem =
+      week?.metric === "damage" && previousRngmas.golems[week.id];
+    const nextGolem = week?.metric === "damage" && nextRngmas?.golems[week.id];
+    const refund =
+      previousGolem?.armed &&
+      previousGolem.damage < week.hp &&
+      nextGolem?.damage >= week.hp
+        ? Math.max(0, (previousGolem.queued ?? 1) - 1) * GOLEM_SMASH_COST
+        : 0;
+    if (!validAmount(balance + refund))
+      throw new Error("EP balance limit reached.");
     return {
       ...state,
       history: appendHistory(state.history, events),
-      rngmas:
-        action.source === "offline"
-          ? state.rngmas
-          : recordWinterRoll(
-              state.rngmas ?? emptyRngmas(),
-              committed.scored,
-              at,
-            ),
+      rngmas: nextRngmas,
       tasks,
       battlePass,
       pendingRoll: null,
@@ -2443,7 +2453,7 @@ function applyEvent(state, action) {
         skillChargeFactor(fired),
       ),
       skillCharge: chargeAfterSettlement(state, id, action.source),
-      balance,
+      balance: balance + refund,
       totalEarned,
       cycleEarnedEP: cycleEP,
       discovered: [...discovered],

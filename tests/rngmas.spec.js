@@ -278,6 +278,37 @@ test("golem preparations refuse wrong weeks, insufficient EP and a pending roll"
   ).toThrow(/current roll/);
 });
 
+test("a defeated golem refunds unused prepaid strikes exactly once", () => {
+  const week = RNGMAS_WEEKS[0];
+  let state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    balance: 500000,
+    totalEarned: 500000,
+  };
+  state.rngmas.golems.hollow.damage = week.hp - 1;
+  state = applyProgress(state, {
+    type: "golem-smash",
+    quantity: 5,
+    at: GOLEM_AT,
+  });
+  expect(state.balance).toBe(0);
+  state = parseProgress(JSON.stringify(state));
+  const finished = completeNumber(state, 123456, "golem-final");
+  expect(finished.rngmas.golems.hollow).toMatchObject({
+    damage: week.hp,
+    armed: false,
+    queued: 0,
+    strikes: 1,
+  });
+  expect(finished.balance).toBe(evaluate(123456).totalEP + 400000);
+  expect(finished.totalEarned).toBe(500000 + evaluate(123456).totalEP);
+  expect(completeNumber(finished, 123456, "golem-final")).toEqual(finished);
+  expect(parseProgress(JSON.stringify(finished)).balance).toBe(
+    finished.balance,
+  );
+});
+
 test("the RNGmas record repairs junk", () => {
   const junk = parseRngmas({
     claimed: [999, "8", 8, 8],
