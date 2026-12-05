@@ -29,6 +29,7 @@ export default function AppearanceMenu({
   onTheme,
   passActive = false,
   rngmasActive = false,
+  frostfallKeepsake = false,
 }) {
   const { settings, update } = useSettings();
   const [open, setOpen] = useState(false);
@@ -52,7 +53,13 @@ export default function AppearanceMenu({
         ])
       : []),
   ];
-  const options = [...THEMES, ...temporaryOptions];
+  // Lighting the whole tree keeps Frostfall after the season ends. It joins
+  // the permanent themes instead of TEMPORAL, which disappears with RNGmas.
+  const keepsakeTheme =
+    frostfallKeepsake && !rngmasActive
+      ? [["rngmas-frost", "Frostfall (keepsake)", Snowflake]]
+      : [];
+  const options = [...THEMES, ...keepsakeTheme, ...temporaryOptions];
 
   const effective = options.some(([value]) => value === theme)
     ? theme

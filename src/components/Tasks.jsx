@@ -92,6 +92,7 @@ export default function Tasks({
   notify,
   openSignup,
   canRoll = false,
+  navigate,
 }) {
   const [pending, setPending] = useState("");
   const [confirming, setConfirming] = useState("");
@@ -362,6 +363,7 @@ export default function Tasks({
           onAction={onAction}
           notify={notify}
           canRoll={canRoll}
+          navigate={navigate}
         />
       )}
       {activeView !== "winter" &&

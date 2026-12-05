@@ -1469,3 +1469,177 @@
 .winter-collection-progress::-moz-progress-bar {
   background: var(--green);
 }
+
+/* Unlockable collection badge: a live link to wherever the cosmetic drops */
+.festival-collection article[data-unlockable="true"] {
+  border-color: var(--winter-gold);
+  background: color-mix(in srgb, var(--winter-gold) 12%, var(--surface));
+}
+.festival-collection article[data-unlockable="true"] .winter-collection-state {
+  background: var(--winter-gold);
+  color: #241305;
+}
+.winter-collection-unlockable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--winter-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--winter-gold) 16%, transparent);
+  color: var(--winter-gold);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.winter-collection-unlockable::after {
+  content: "→";
+}
+.winter-collection-unlockable:hover,
+.winter-collection-unlockable:focus-visible {
+  background: color-mix(in srgb, var(--winter-gold) 26%, transparent);
+  text-decoration: underline;
+}
+.winter-collection-where {
+  color: var(--secondary);
+  font-size: 11px;
+  line-height: 1.35;
+  font-style: italic;
+}
+
+/* Daily warm-up tasks */
+.winter-daily-tasks {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 22px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--winter-pine) 35%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 92% 4%, #bae6fd22, transparent 45%),
+    var(--surface);
+}
+.winter-daily-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.winter-daily-heading h3 {
+  margin: 4px 0 6px;
+  font-size: 18px;
+}
+.winter-daily-heading p {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.winter-daily-ready {
+  color: var(--winter-gold);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.winter-daily-tasks ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.winter-daily-tasks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.winter-daily-tasks li[data-ready="true"] {
+  border-color: var(--winter-gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--winter-gold) 35%, transparent);
+}
+.winter-daily-tasks li[data-done="true"] {
+  opacity: 0.62;
+}
+.winter-daily-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--winter-pine) 14%, var(--surface));
+  font-size: 19px;
+}
+.winter-daily-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.winter-daily-copy small {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.winter-daily-copy progress {
+  width: 100%;
+  height: 7px;
+  margin-top: 5px;
+  accent-color: var(--winter-gold);
+}
+.winter-daily-count {
+  color: var(--secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.winter-daily-reward {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--winter-gold);
+  white-space: nowrap;
+}
+.winter-daily-tasks li button {
+  min-width: 104px;
+}
+.winter-daily-note {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+@media (max-width: 720px) {
+  .winter-daily-tasks li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon copy"
+      "reward reward"
+      "button button";
+  }
+  .winter-daily-icon {
+    grid-area: icon;
+  }
+  .winter-daily-copy {
+    grid-area: copy;
+  }
+  .winter-daily-reward {
+    grid-area: reward;
+    justify-items: start;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 10px;
+  }
+  .winter-daily-tasks li button {
+    grid-area: button;
+    width: 100%;
+  }
+}

@@ -1,4 +1,8 @@
-import { rngmasThemeActive, winterReadyCount } from "./rngmas.js";
+import {
+  frostfallAvailable,
+  rngmasThemeActive,
+  winterReadyCount,
+} from "./rngmas.js";
 import React, { useCallback, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -672,7 +676,8 @@ function App() {
     );
     const isPassTheme =
       passSeason.active && passSeason.index === 1 && Boolean(passTheme);
-    const isRngmasTheme = rngmasThemeActive(rngmas.now) && Boolean(rngmasTheme);
+    const isRngmasTheme =
+      frostfallAvailable(session.rngmas, rngmas.now) && Boolean(rngmasTheme);
     const update = () => {
       const resolved =
         passTheme || rngmasTheme
@@ -956,6 +961,7 @@ function App() {
             onTheme={setTheme}
             passActive={passSeason.active && passSeason.index === 1}
             rngmasActive={rngmasThemeActive(rngmas.now)}
+            frostfallKeepsake={session.rngmas?.frostfallKeepsake === true}
           />
           <button
             className="sign-in"
@@ -1641,6 +1647,7 @@ function App() {
                   onAction={dispatch}
                   notify={notify}
                   openSignup={openAuth}
+                  navigate={navigate}
                   canRoll={
                     playAccess.allowed &&
                     (isAuthReadyForCloud(auth) || localSessionAvailable) &&

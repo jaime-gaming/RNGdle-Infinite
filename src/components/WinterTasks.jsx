@@ -3,13 +3,120 @@ import WinterEventGuide from "./WinterEventGuide.jsx";
 import { WINTER_GATHERINGS } from "../winter-festival.js";
 import { WINTER_ROTATIONS, winterSchedule } from "../winter-rotation.js";
 import WinterMotif from "./WinterMotif.jsx";
+import WinterCountdown from "./WinterCountdown.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { gameNow } from "../game-clock.js";
+import {
+  winterDailyProgress,
+  winterDailyReady,
+  winterDailyResetAt,
+  winterDailyTasks,
+} from "../winter-daily.js";
 import { GOLEM_SMASH_COST } from "../rngmas.js";
 import WinterFestival from "./WinterFestival.jsx";
 import { WinterChapters } from "./Rngmas.jsx";
 
 import "../winter-village.css";
+
+const DAILY_METRIC_ICONS = {
+  rolls: "🎲",
+  even: "🕯️",
+  high: "⛰️",
+  seven: "🍀",
+  zero: "❄️",
+  pairs: "🎀",
+  thirds: "🔔",
+  digits: "✉️",
+};
+
+function DailyTasks({ progress, status, onAction, pending }) {
+  const now = status?.now ?? gameNow();
+  const tasks = winterDailyTasks(now);
+  const daily = progress.rngmas?.festival?.daily;
+  if (!tasks.length || !status?.active) return null;
+  const claimed = new Set(daily?.claimed ?? []);
+  const ready = winterDailyReady(daily, now);
+  const reset = winterDailyResetAt(now);
+  return (
+    <section
+      className="winter-daily-tasks winter-event"
+      aria-label="RNGmas daily tasks"
+      data-testid="winter-daily-tasks"
+    >
+      <header className="winter-daily-heading">
+        <div>
+          <p className="eyebrow">DAILY WARM-UP</p>
+          <h3>
+            Today&apos;s three small wishes
+            {ready > 0 && (
+              <span className="winter-daily-ready" role="status">
+                {" "}
+                · {ready} ready
+              </span>
+            )}
+          </h3>
+          <p>
+            Each day of the festival picks three short goals. They reset at
+            midnight UTC and pay EP and Snowcoins.
+          </p>
+        </div>
+        <WinterCountdown until={reset} label="Resets in" />
+      </header>
+      <ul>
+        {tasks.map((task) => {
+          const done = claimed.has(task.id);
+          const progressValue = Math.min(
+            task.goal,
+            winterDailyProgress(daily, task),
+          );
+          const canCollect = !done && progressValue >= task.goal;
+          return (
+            <li key={task.id} data-done={done} data-ready={canCollect}>
+              <span className="winter-daily-icon" aria-hidden="true">
+                {DAILY_METRIC_ICONS[task.metric] ?? "❄️"}
+              </span>
+              <div className="winter-daily-copy">
+                <strong>{task.title}</strong>
+                <small>{task.detail}</small>
+                <progress
+                  max={task.goal}
+                  value={progressValue}
+                  aria-label={`${task.title} progress`}
+                />
+                <span className="winter-daily-count">
+                  {progressValue} / {task.goal}
+                </span>
+              </div>
+              <div className="winter-daily-reward" aria-label="Reward">
+                <span>{task.ep.toLocaleString("en-US")} EP</span>
+                <span>
+                  {task.coins} Snowcoin{task.coins === 1 ? "" : "s"}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={canCollect ? "primary-button" : "secondary-button"}
+                disabled={pending || done || !canCollect}
+                onClick={() =>
+                  onAction(
+                    { type: "claim-winter-daily", id: task.id },
+                    `${task.title}: ${task.ep.toLocaleString("en-US")} EP and ${task.coins} Snowcoins collected.`,
+                  )
+                }
+              >
+                {done ? "Collected" : canCollect ? "Collect" : "Not yet"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="winter-daily-note">
+        Only main online rolls count toward daily tasks. Auto-Roll counts; guest
+        rolls and practice rolls do not.
+      </p>
+    </section>
+  );
+}
 
 export default function WinterTasks({
   progress,
@@ -17,6 +124,7 @@ export default function WinterTasks({
   onAction,
   notify,
   canRoll = false,
+  navigate,
 }) {
   const chapterFromUrl = () =>
     new URLSearchParams(globalThis.location?.search).get("week") || "";
@@ -110,6 +218,12 @@ export default function WinterTasks({
     <section className="winter-tasks winter-event" aria-label="RNGmas tasks">
       <WinterEventHeader status={status} />
       <WinterEventGuide status={status} />
+      <DailyTasks
+        progress={progress}
+        status={status}
+        onAction={run}
+        pending={pending}
+      />
       <nav className="festival-tabs" aria-label="RNGmas task sections">
         <button
           className="secondary-button"
@@ -140,6 +254,7 @@ export default function WinterTasks({
           status={status}
           onAction={run}
           pending={pending}
+          onNavigate={navigate}
         />
       ) : (
         <WinterChapters

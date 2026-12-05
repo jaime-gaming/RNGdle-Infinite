@@ -62,6 +62,7 @@ const cosmetics = new Set([
   "rngmas-newyear",
   "rngmas-gingerbread",
   "rngmas-star",
+  "rngmas-golden-ticket",
   "pass-snowglobe",
   "pass-carillon",
   "pass-polar-crown",

@@ -20,6 +20,7 @@ import {
   RNGMAS_REWARDS,
   RNGMAS_COSMETICS_BY_ID,
   winterRewardSource,
+  winterRewardUnlockable,
   rngmasDateLabel,
 } from "../rngmas.js";
 import NumberBox from "./NumberBox.jsx";
@@ -43,6 +44,7 @@ export default function WinterFestival({
   onAction,
   pending,
   collectionOnly = false,
+  onNavigate,
 }) {
   const [view, setView] = useState("tasks");
   const [fullCalendar, setFullCalendar] = useState(false);
@@ -389,13 +391,16 @@ export default function WinterFestival({
         <div className="festival-collection">
           {RNGMAS_REWARDS.map((aura) => {
             const source = winterRewardSource(aura.id);
+            const owned = progress.owned.includes(aura.id);
+            const unlockable = !owned && winterRewardUnlockable(source, now);
             return (
               <article
                 key={aura.id}
-                data-owned={progress.owned.includes(aura.id)}
+                data-owned={owned}
+                data-unlockable={unlockable}
               >
                 <span className="winter-collection-state">
-                  {progress.owned.includes(aura.id) ? "✓ Unlocked" : "Locked"}
+                  {owned ? "✓ Unlocked" : unlockable ? "Unlockable" : "Locked"}
                 </span>
                 {aura.kind === "pet-variant" ? (
                   <PetIcon pet={aura.petId} skin={aura.skinId} size={64} />
@@ -415,10 +420,46 @@ export default function WinterFestival({
                     : "Permanent aura"}
                 </small>
                 <small>
-                  {progress.owned.includes(aura.id)
+                  {owned
                     ? "Permanently yours"
-                    : "Not yet unlocked"}
+                    : unlockable
+                      ? "Open now — go and earn it"
+                      : "Not yet unlocked"}
                 </small>
+                {unlockable && source?.route ? (
+                  <a
+                    className="winter-collection-unlockable"
+                    href={source.route}
+                    data-testid={`unlockable-${aura.id}`}
+                    onClick={(event) => {
+                      if (!onNavigate) return;
+                      event.preventDefault();
+                      const target = source.route
+                        .split("?")[0]
+                        .replace(/^\//, "");
+                      const params = new URLSearchParams(
+                        source.route.split("?")[1] ?? "",
+                      );
+                      history.pushState(
+                        { event: "rngmas", week: params.get("week") ?? "" },
+                        "",
+                        source.route,
+                      );
+                      onNavigate(target, null, "");
+                      if (params.get("week"))
+                        window.dispatchEvent(new Event("popstate"));
+                    }}
+                  >
+                    Unlockable now · {source.where}
+                  </a>
+                ) : (
+                  source?.where &&
+                  !owned && (
+                    <small className="winter-collection-where">
+                      {source.where}
+                    </small>
+                  )
+                )}
               </article>
             );
           })}

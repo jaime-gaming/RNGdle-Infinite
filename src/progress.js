@@ -173,7 +173,10 @@ import {
   WINTER_CABIN_GIFTS,
   RNGMAS_END,
   ADVENT_FINALE,
+  GOLDEN_TICKET_ID,
   GOLEM_SMASH_COST,
+  ORNAMENT_MILESTONES,
+  ornamentMilestoneFor,
   RNGMAS_COSMETICS_BY_ID,
   RNGMAS_ID,
   RNGMAS_WEEKS,
@@ -186,6 +189,11 @@ import {
   rngmasRewardIds,
   rngmasWeekAt,
 } from "./rngmas.js";
+import {
+  WINTER_DAILY_POOL,
+  winterDailyTasks,
+  winterDailyProgress,
+} from "./winter-daily.js";
 export { HISTORY_LIMIT, HISTORY_WARNING };
 export const PROGRESS_KEY = "rng-infinite-progress-v1";
 export const PROFILE_DESCRIPTION_LIMIT = 200;
@@ -419,16 +427,19 @@ export function parseAndRepairProgress(raw) {
       note(`The ${label} list was unreadable, so it was reset.`);
       p[field] = [];
     }
-  let owned = [...new Set(p.owned.filter((id) => productById.has(id)))];
+  let owned = [
+    ...new Set(
+      p.owned.filter((id) => productById.has(id) || id === GOLDEN_TICKET_ID),
+    ),
+  ];
 
   let priorLength;
   do {
     priorLength = owned.length;
-    owned = owned.filter(
-      (id) =>
-        !productById.get(id).requires ||
-        owned.includes(productById.get(id).requires),
-    );
+    owned = owned.filter((id) => {
+      const item = productById.get(id);
+      return !item || !item.requires || owned.includes(item.requires);
+    });
   } while (owned.length !== priorLength);
 
   const flywheelMax = owned.includes("flywheel") ? flywheelRequired(owned) : 0;
@@ -1175,6 +1186,8 @@ const RNGMAS_PARTICIPATION_ACTIONS = new Set([
   "winter-game-play",
   "winter-cabin-gift",
   "claim-winter-week",
+  "claim-winter-daily",
+  "claim-ornament-milestone",
 ]);
 
 function rngmasParticipationAt(action) {
@@ -1538,6 +1551,128 @@ function applyEvent(state, action) {
         ? state.owned
         : [...state.owned, reward.aura],
       history: appendHistory(state.history, [row]),
+    };
+  }
+  if (action.type === "claim-winter-daily") {
+    const at = action.at ?? Math.ceil(gameNow());
+    if (!validAmount(at) || !rngmasWeekAt(at))
+      throw new Error("The winter festival is closed.");
+    const rngmas = state.rngmas ?? emptyRngmas();
+    const festival = rngmas.festival ?? emptyWinterFestival();
+    const tasks = winterDailyTasks(at);
+    const task = tasks.find((entry) => entry.id === action.id);
+    if (!task) throw new Error("That daily task is not open today.");
+    if ((festival.daily?.claimed ?? []).includes(task.id))
+      throw new Error("This daily task was already collected.");
+    if (winterDailyProgress(festival.daily, task) < task.goal)
+      throw new Error("Finish this daily task first.");
+    const balance = state.balance + task.ep;
+    const totalEarned = state.totalEarned + task.ep;
+    if (!validAmount(balance) || !validAmount(totalEarned))
+      throw new Error("EP balance limit reached.");
+    if (
+      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - task.coins ||
+      (rngmas.snowcoins ?? 0) + task.coins > SNOWCOIN_CAP
+    )
+      throw new Error("Snowcoin limit reached.");
+    return {
+      ...state,
+      balance,
+      totalEarned,
+      rngmas: {
+        ...rngmas,
+        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + task.coins),
+        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + task.coins,
+        festival: {
+          ...festival,
+          daily: {
+            ...festival.daily,
+            claimed: [...(festival.daily?.claimed ?? []), task.id],
+          },
+        },
+      },
+      history: appendHistory(state.history, [
+        {
+          id:
+            action.eventId ?? `winter-daily:${festival.daily?.day}:${task.id}`,
+          type: "winter-daily",
+          at,
+          missionId: task.id,
+          ep: task.ep,
+          coins: task.coins,
+          name: task.title,
+        },
+      ]),
+    };
+  }
+  if (action.type === "claim-ornament-milestone") {
+    const at = action.at ?? Math.ceil(gameNow());
+    if (!validAmount(at) || !rngmasWeekAt(at))
+      throw new Error("The winter festival is closed.");
+    const rngmas = state.rngmas ?? emptyRngmas();
+    const milestone = ornamentMilestoneFor(action.id);
+    if (!milestone) throw new Error("Unknown ornament milestone.");
+    const claimed = rngmas.ornaments?.claimed ?? [];
+    if (claimed.includes(milestone.id))
+      throw new Error("This ornament milestone was already collected.");
+    if ((rngmas.claimed?.length ?? 0) < milestone.at)
+      throw new Error("Light more ornaments first.");
+    const balance = state.balance + (milestone.ep ?? 0);
+    const totalEarned = state.totalEarned + (milestone.ep ?? 0);
+    if (!validAmount(balance) || !validAmount(totalEarned))
+      throw new Error("EP balance limit reached.");
+    const coins = milestone.coins ?? 0;
+    if (
+      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - coins ||
+      (rngmas.snowcoins ?? 0) + coins > SNOWCOIN_CAP
+    )
+      throw new Error("Snowcoin limit reached.");
+    if (
+      milestone.boost &&
+      boostCharges(state.battlePass?.boosts, milestone.boost) +
+        milestone.charges >
+        99
+    )
+      throw new Error(
+        `Use a ${passBoostById(milestone.boost)?.name ?? "boost"} charge before collecting; the 99-charge storage is full.`,
+      );
+    const owned = [...new Set(state.owned ?? [])];
+    if (milestone.ticket && !owned.includes(GOLDEN_TICKET_ID))
+      owned.push(GOLDEN_TICKET_ID);
+    return {
+      ...state,
+      balance,
+      totalEarned,
+      owned,
+      battlePass: milestone.boost
+        ? {
+            ...state.battlePass,
+            boosts: grantBoost(
+              state.battlePass?.boosts,
+              milestone.boost,
+              milestone.charges,
+              at,
+            ),
+          }
+        : state.battlePass,
+      rngmas: {
+        ...rngmas,
+        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + coins),
+        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + coins,
+        ornaments: { claimed: [...claimed, milestone.id] },
+        frostfallKeepsake:
+          rngmas.frostfallKeepsake === true || milestone.id === "ornaments-24",
+      },
+      history: appendHistory(state.history, [
+        {
+          id: action.eventId ?? `ornament-milestone:${milestone.id}`,
+          type: "winter-ornament",
+          at,
+          milestoneId: milestone.id,
+          ep: milestone.ep ?? 0,
+          coins,
+        },
+      ]),
     };
   }
   if (

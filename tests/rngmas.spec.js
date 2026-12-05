@@ -409,6 +409,78 @@ test("an open advent door pays EP from the calendar", async ({ page }) => {
   await expect(door).toBeDisabled();
 });
 
+test("the ornament track claims a milestone from the Advent tree", async ({
+  page,
+}) => {
+  const base = emptyProgress();
+  await seedProgress(page, {
+    ...base,
+    profile: testProfile,
+    balance: 0,
+    totalEarned: 0,
+    rngmas: {
+      ...base.rngmas,
+      claimed: [1, 2, 3, 4, 5, 6],
+    },
+  });
+  await pauseClockAt(page, Date.UTC(2026, 11, 10, 12));
+  await page.goto("/shop/rngmas");
+  await waitForApp(page);
+  const track = page.getByTestId("ornament-track");
+  await expect(track).toBeVisible();
+  await expect(track).toContainText("6 / 24 lit");
+  const collect = track.getByRole("button", { name: "Collect" }).first();
+  await expect(collect).toBeEnabled();
+  await collect.click();
+  await expect
+    .poll(async () => (await readSavedProgress(page)).balance)
+    .toBe(50000);
+  const saved = await readSavedProgress(page);
+  expect(saved.rngmas.ornaments.claimed).toEqual(["ornaments-6"]);
+  expect(saved.rngmas.snowcoins).toBe(10);
+  await expect(
+    track.getByRole("button", { name: "Collected" }).first(),
+  ).toBeDisabled();
+});
+
+test("RNGmas Rewards marks an open source as Unlockable and links to its zone", async ({
+  page,
+}) => {
+  await seedProgress(page, { ...emptyProgress(), profile: testProfile });
+  // Week 4 (Gift workshop) is open on December 27, so its aura is earnable.
+  await pauseClockAt(page, Date.UTC(2026, 11, 27, 12));
+  await page.goto("/shop/rngmas");
+  await waitForApp(page);
+  await page
+    .locator(".winter-shop-tabs")
+    .getByRole("button", { name: "Rewards" })
+    .click();
+  const link = page.getByTestId("unlockable-rngmas-golem");
+  await expect(link).toBeVisible();
+  await expect(link).toContainText("Unlockable now");
+  await expect(link).toContainText("Weekly chapters");
+  await link.click();
+  await expect(page).toHaveURL(/\/tasks\?event=rngmas&week=golem/);
+  // A calendar keepsake whose door has not opened yet is not unlockable.
+  await expect(page.getByTestId("unlockable-rngmas-gingerbread")).toHaveCount(
+    0,
+  );
+});
+
+test("the daily warm-up refuses a claim until the task is finished", async ({
+  page,
+}) => {
+  await seedProgress(page, { ...emptyProgress(), profile: testProfile });
+  await pauseClockAt(page, Date.UTC(2026, 11, 10, 12));
+  await page.goto("/tasks?event=rngmas");
+  await waitForApp(page);
+  const panel = page.getByTestId("winter-daily-tasks");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("li")).toHaveCount(3);
+  for (const button of await panel.getByRole("button").all())
+    await expect(button).toBeDisabled();
+});
+
 test("the golem can be rolled in Tasks and settles its saved paid strike once", async ({
   page,
 }) => {

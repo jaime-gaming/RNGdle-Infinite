@@ -444,3 +444,53 @@
     0 0 18px color-mix(in srgb, var(--aura-b) 30%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--aura-b) 20%, transparent);
 }
+
+/* Full-tree keepsake: warm gold foil with a punched ticket edge */
+.number-box[data-cosmetic="rngmas-golden-ticket"] {
+  --box-background:
+    radial-gradient(circle at 18% 22%, #fef9c355 0 8%, transparent 9%),
+    linear-gradient(150deg, #3f2d05, #a16207 52%, #3f2d05);
+  --box-border: #fde68a;
+  --box-ink: #fffbeb;
+  --box-shadow: 0 0 26px #facc1577, inset 0 0 0 1px #fde68a66;
+}
+.number-box[data-cosmetic="rngmas-golden-ticket"] .box-ribbon {
+  display: block;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+        circle at 0 50%,
+        transparent 0 6px,
+        #fde68a22 7px 8px,
+        transparent 9px
+      )
+      0 0 / 12px 24px repeat-y,
+    radial-gradient(
+        circle at 100% 50%,
+        transparent 0 6px,
+        #fde68a22 7px 8px,
+        transparent 9px
+      )
+      100% 0 / 12px 24px repeat-y;
+  animation: box-sweep 9s ease-in-out infinite;
+}
+.number-box[data-cosmetic="rngmas-golden-ticket"] .box-particles i {
+  background: #fde68a;
+  clip-path: polygon(
+    50% 0%,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0 50%,
+    39% 39%
+  );
+  filter: drop-shadow(0 0 3px #f59e0b);
+}
+@media (prefers-reduced-motion: reduce) {
+  .number-box[data-cosmetic="rngmas-golden-ticket"] .box-ribbon {
+    animation: none;
+  }
+}

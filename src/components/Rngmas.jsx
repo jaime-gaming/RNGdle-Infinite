@@ -42,9 +42,13 @@ import {
   adventDoorAt,
   adventFinaleAt,
   adventRewardFor,
+  ornamentMilestoneFor,
+  ornamentProgress,
+  ORNAMENT_MILESTONES,
   rngmasDateLabel,
   rngmasRangeLabel,
 } from "../rngmas.js";
+import { winterDailyProgress, winterDailyTasks } from "../winter-daily.js";
 import { passBoostById } from "../battle-pass.js";
 import { formatEP } from "../roll-data.js";
 import { pathForPage, pathForSubpage } from "../router.js";
@@ -764,7 +768,98 @@ function WinterChapter({ week, progress, status, onAction, onSmash, pending }) {
 /*  Advent Tree: 24 ornaments + star                                  */
 /* ------------------------------------------------------------------ */
 
-export function AdventTree({ record, status, onClaim, pending }) {
+function OrnamentTrack({ record, status, onClaim, pending }) {
+  const progress = ornamentProgress(record);
+  const [awarded, setAwarded] = useState(null);
+  if (!status.active && status.over) return null;
+  const readyMilestone = ORNAMENT_MILESTONES.find(
+    (entry) => !progress.claimed.includes(entry.id) && progress.lit >= entry.at,
+  );
+  return (
+    <section
+      className="rngmas-ornament-track winter-event"
+      aria-label="Ornament reward track"
+      data-testid="ornament-track"
+    >
+      <div className="rngmas-ornament-track-heading">
+        <div>
+          <p className="eyebrow">
+            <Star size={13} aria-hidden="true" /> THE ORNAMENT TRACK
+          </p>
+          <h3>Every light counts</h3>
+          <p>
+            Each lit ornament also fills this track. Rewards are paid once and
+            stay yours after the season.
+          </p>
+        </div>
+        <span className="rngmas-ornament-track-count">
+          <strong>{progress.lit}</strong> / 24 lit
+        </span>
+      </div>
+      <progress
+        className="rngmas-ornament-track-progress"
+        max={24}
+        value={Math.min(24, progress.lit)}
+        aria-label={`${progress.lit} of 24 ornaments lit`}
+      />
+      <ol className="rngmas-ornament-track-stops">
+        {ORNAMENT_MILESTONES.map((milestone) => {
+          const claimed = progress.claimed.includes(milestone.id);
+          const ready = !claimed && progress.lit >= milestone.at;
+          return (
+            <li
+              key={milestone.id}
+              data-claimed={claimed}
+              data-ready={ready}
+              data-upcoming={!claimed && !ready}
+            >
+              <span className="rngmas-ornament-track-gift" aria-hidden="true">
+                {claimed ? <Check size={15} /> : <Gift size={15} />}
+              </span>
+              <div>
+                <strong>{milestone.name}</strong>
+                <small>
+                  {milestone.at} ornaments · {milestone.blurb}
+                </small>
+              </div>
+              <button
+                type="button"
+                className={ready ? "primary-button" : "secondary-button"}
+                disabled={pending || claimed || !ready}
+                onClick={async () => {
+                  const result = await onClaim(milestone.id);
+                  if (result === true) setAwarded(milestone.name);
+                }}
+              >
+                {claimed
+                  ? "Collected"
+                  : ready
+                    ? "Collect"
+                    : `${Math.max(0, milestone.at - progress.lit)} left`}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {readyMilestone && (
+        <p className="rngmas-ornament-track-ready" role="status">
+          <Sparkles size={14} aria-hidden="true" /> {readyMilestone.name} is
+          ready to collect.
+        </p>
+      )}
+      {awarded && (
+        <UnlockToast
+          active
+          title={`${awarded} collected`}
+          subtitle="EP, Snowcoins and boost charges are in your wallet."
+          onEnd={() => setAwarded(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
   const now = status.now;
   const claimed = new Set(record?.claimed ?? []);
   const claimable = useMemo(
@@ -889,6 +984,15 @@ export function AdventTree({ record, status, onClaim, pending }) {
                 ),
               )} (UTC daily reset)`}
         </div>
+      )}
+
+      {onMilestone && (
+        <OrnamentTrack
+          record={record}
+          status={status}
+          onClaim={onMilestone}
+          pending={pending}
+        />
       )}
 
       {/* Christmas Day star */}
@@ -1869,7 +1973,7 @@ export function VillageNow({ progress, status, onAction, pending }) {
 /*  Main shelf — ordered hub                                          */
 /* ------------------------------------------------------------------ */
 
-export default function RngmasShelf({ progress, onAction, notify }) {
+export default function RngmasShelf({ progress, onAction, notify, navigate }) {
   const status = useRngmasStatus();
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -1904,6 +2008,16 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         ? "The RNGmas Star is yours."
         : `Ornament ${day} lit.`,
     );
+
+  const claimMilestone = (id) => {
+    const milestone = ornamentMilestoneFor(id);
+    return run(
+      { type: "claim-ornament-milestone", id },
+      milestone
+        ? `${milestone.name} collected — rewards are in your wallet.`
+        : "Ornament milestone collected.",
+    );
+  };
 
   const [view, setView] = useState("calendar");
   const record = progress.rngmas;
@@ -1965,6 +2079,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
             record={record}
             status={status}
             onClaim={claim}
+            onMilestone={claimMilestone}
             pending={pending}
           />
         )}
@@ -1975,6 +2090,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
             onAction={run}
             pending={pending}
             collectionOnly
+            onNavigate={navigate}
           />
         )}
         {view === "cabin" && (

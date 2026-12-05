@@ -3747,3 +3747,143 @@
 .winter-event .festival-card {
   background-color: var(--surface);
 }
+
+/* ── Ornament reward track ────────────────────────────────────────────────
+   Sits inside the Advent tree: a single progress rule over four paid stops,
+   so every door the player lights also moves a visible reward bar. */
+.rngmas-ornament-track {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--rngmas-ribbon) 45%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 8% 0%, #fbbf2414, transparent 42%), var(--surface);
+}
+.rngmas-ornament-track-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.rngmas-ornament-track-heading h3 {
+  margin: 4px 0 6px;
+  font-size: 18px;
+}
+.rngmas-ornament-track-heading p {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rngmas-ornament-track-count {
+  color: var(--secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rngmas-ornament-track-count strong {
+  color: var(--rngmas-ribbon);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.rngmas-ornament-track-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--rngmas-ribbon);
+}
+.rngmas-ornament-track-stops {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.rngmas-ornament-track-stops li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg);
+}
+.rngmas-ornament-track-stops li[data-ready="true"] {
+  border-color: var(--rngmas-ribbon);
+  background: color-mix(in srgb, var(--rngmas-ribbon) 10%, var(--bg));
+}
+.rngmas-ornament-track-stops li[data-claimed="true"] {
+  border-color: var(--rngmas-pine);
+  background: color-mix(in srgb, var(--rngmas-pine) 12%, var(--bg));
+}
+.rngmas-ornament-track-stops li[data-upcoming="true"] {
+  opacity: 0.78;
+}
+.rngmas-ornament-track-gift {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rngmas-ribbon) 22%, var(--surface));
+  color: var(--rngmas-ribbon);
+}
+.rngmas-ornament-track-stops
+  li[data-claimed="true"]
+  .rngmas-ornament-track-gift {
+  background: color-mix(in srgb, var(--rngmas-pine) 24%, var(--surface));
+  color: var(--rngmas-pine);
+}
+.rngmas-ornament-track-stops strong {
+  display: block;
+  font-size: 13.5px;
+}
+.rngmas-ornament-track-stops small {
+  display: block;
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.rngmas-ornament-track-stops button {
+  min-width: 96px;
+}
+.rngmas-ornament-track-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rngmas-ribbon) 16%, transparent);
+  color: var(--rngmas-ribbon);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .rngmas-ornament-track-stops li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "gift copy"
+      "button button";
+  }
+  .rngmas-ornament-track-gift {
+    grid-area: gift;
+  }
+  .rngmas-ornament-track-stops li > div {
+    grid-area: copy;
+  }
+  .rngmas-ornament-track-stops button {
+    grid-area: button;
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rngmas-ornament-track * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
