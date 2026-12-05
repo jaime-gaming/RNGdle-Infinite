@@ -3851,6 +3851,21 @@
 .rngmas-ornament-track-stops button {
   min-width: 96px;
 }
+.rngmas-ornament-track-stops li[data-ready="true"] .rngmas-ornament-track-gift {
+  animation: ornament-ready-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ornament-ready-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--rngmas-ribbon) 18%, transparent);
+    transform: scale(1.06);
+  }
+}
 .rngmas-ornament-track-ready {
   display: inline-flex;
   align-items: center;
@@ -3885,5 +3900,29 @@
   .rngmas-ornament-track * {
     animation: none !important;
     transition: none !important;
+  }
+}
+.rngmas-ornament-track-forever {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rngmas-pine) 10%, transparent);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.rngmas-ornament-track-forever svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rngmas-pine);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rngmas-ornament-track-stops
+    li[data-ready="true"]
+    .rngmas-ornament-track-gift {
+    animation: none;
   }
 }

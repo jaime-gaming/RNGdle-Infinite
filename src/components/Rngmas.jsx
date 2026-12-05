@@ -796,6 +796,12 @@ function OrnamentTrack({ record, status, onClaim, pending }) {
           <strong>{progress.lit}</strong> / 24 lit
         </span>
       </div>
+      <p className="rngmas-ornament-track-forever">
+        <Lock size={12} aria-hidden="true" /> Everything this track pays is
+        permanent: EP and Snowcoins spend normally, boost charges wait on the
+        Pass page, and the Golden Ticket and Frostfall theme stay after January
+        2.
+      </p>
       <progress
         className="rngmas-ornament-track-progress"
         max={24}
