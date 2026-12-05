@@ -394,11 +394,19 @@ cannot catch an error that only appears at runtime, so run `test:render` after
 touching `src/main.jsx`, `src/use-progress.js` or the overlay.
 
 The pass season switch must stay independent of Cloud readiness. It is local
-arithmetic over the save and the clock, so `src/main.jsx` opens the season
-without waiting for sign-in; a stalled or unverified account must never pin the
-Pass page to a closed season. `tools/render-sim/pass-season-switch.mjs` mounts
-the real `useProgress` with a stale season-1 save and asserts the switch, the
-archive entry and that the new season's rewards are not pre-claimed.
+arithmetic over the save and the clock: `src/main.jsx` no longer waits for
+`cloud.ready`, and `src/use-progress.js` exempts `initialize-pass-season` from
+the cloud-gate guard. A stalled sign-in or an unverified device must never pin
+the Pass page to a closed season.
+
+That exemption is narrow on purpose. The switch still refuses when the device
+copy cannot be read, because it grants EP and cosmetics; writing those onto a
+stale copy would overwrite the disk. It also still fails when the new state
+cannot be saved. Refusing and retrying is the safe outcome, granting is not.
+`tools/render-sim/pass-season-switch.mjs` mounts the real `useProgress` with a
+stale season-1 save and asserts the switch, the archive entry, that the new
+rewards are not pre-claimed, and that an unreadable copy is refused with the
+save left exactly as it was.
 
 Carrying `battlePass.claimed` across a season change is a bug, not a fix: claim
 keys are `track-level` and identical in every season, so a carried list marks the

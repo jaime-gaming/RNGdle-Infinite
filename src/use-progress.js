@@ -1589,9 +1589,15 @@ export function useProgress({
         });
         if (!deletingCloudAccount && !accountAccess.allowed)
           return { ok: false, message: accountAccess.message };
+        // Opening the pass season is local arithmetic over the save and the
+        // clock: it never reads or writes Cloud, and it is idempotent. Gating it
+        // on cloud readiness left a stalled sign-in or an unverified device on
+        // the season that had already closed. Every other action still waits.
+        const localSeasonSwitch = action.type === "initialize-pass-season";
         if (
           !maintenance &&
           !deletingCloudAccount &&
+          !localSeasonSwitch &&
           auth.cloudEnabled &&
           auth.userId &&
           (!cloudGate.current.ready ||
@@ -1763,15 +1769,10 @@ export function useProgress({
           const deleteLocal =
             !deletingCloudAccount ||
             cloudAccountOwnsLocalSave(cloudUser, localOwner);
-          // Opening a new pass season only moves the pass forward and grants
-          // what an old season already earned, so it never needs the full save
-          // to be readable. Blocking it left the Pass page showing the closed
-          // season for the rest of the session.
-          if (
-            !readable &&
-            !deletingCloudAccount &&
-            action.type !== "initialize-pass-season"
-          )
+          // A pass season still needs a readable save: the switch grants EP and
+          // cosmetics, so applying it to an unreadable copy could overwrite the
+          // disk with stale state. The blocking case was Cloud readiness below.
+          if (!readable && !deletingCloudAccount)
             return { ok: false, message: "Your progress could not be opened." };
           if (cloudUser) {
             if (deletingCloudAccount) cloudGeneration.current += 1;

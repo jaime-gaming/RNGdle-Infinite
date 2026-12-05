@@ -104,6 +104,41 @@ export async function run() {
   );
 
   act(() => root.unmount());
+
+  // A session that is already running keeps going when its device copy cannot
+  // be reopened: the profile is in memory, so the season must still turn over.
+  const liveHost = document.createElement("div");
+  document.body.append(liveHost);
+  const liveRoot = createRoot(liveHost);
+  localStorage.setItem(
+    PROGRESS_KEY,
+    JSON.stringify({ ...stale, battlePass: { ...stale.battlePass } }),
+  );
+  act(() => liveRoot.render(React.createElement(Probe)));
+  await settle();
+  check(
+    latest?.progress?.profile?.id === "season-check",
+    "a running session has its profile in memory",
+  );
+  // The device copy becomes unreadable while the tab stays open.
+  localStorage.setItem(PROGRESS_KEY, "{not json");
+  const unreadable = await act(async () =>
+    latest.dispatch({ type: "initialize-pass-season" }),
+  );
+  await settle();
+  // Rewards must never be granted onto a copy that cannot be read back: that
+  // would overwrite the disk with stale state. Refusing is the safe answer, and
+  // the old season stays visible until the save can be opened again.
+  check(
+    unreadable?.ok === false,
+    "an unreadable device copy refuses the switch instead of guessing",
+  );
+  check(
+    latest.progress.battlePass.seasonId === "season-1" &&
+      latest.progress.battlePass.xp === BATTLE_PASS_MAX_XP,
+    "a refused switch leaves the loaded save exactly as it was",
+  );
+  act(() => liveRoot.unmount());
   localStorage.removeItem(PROGRESS_KEY);
   return results;
 }
