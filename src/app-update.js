@@ -486,7 +486,7 @@ async function checkForCurrentBuild() {
       active: true,
       completed: false,
       message:
-        "The update server has not answered yet. I’ll keep checking and retrying; your progress stays saved.",
+        "The update server has not answered yet. The game keeps checking and retrying; your progress stays saved.",
     });
   } finally {
     checking = false;

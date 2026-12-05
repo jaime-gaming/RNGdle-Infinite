@@ -240,20 +240,21 @@
   ],
   "files": {
     "ep": {
-      "path": "/data/ep-table.bin.gz",
-      "transportPath": "/data/ep-table.5163dde67766ba02.json",
-      "sha256": "5163dde67766ba02a71ba916fa9226c7fc7feee1be5436f6c12d3e13eea7b3b3",
-      "compressedBytes": 2099404,
+      "path": "/data/ep-table.cdc8d3b1a709552a.bin",
+      "transportPath": "/data/ep-table.cdc8d3b1a709552a.bin",
+      "sha256": "cdc8d3b1a709552a5b4838946540010dca54949382e9521b58fe931ae2c8b166",
+      "compressedBytes": 4000004,
       "inflatedBytes": 4000004,
       "inflatedSha256": "cdc8d3b1a709552a5b4838946540010dca54949382e9521b58fe931ae2c8b166"
     },
     "badge": {
-      "path": "/data/badge-table.bin.gz",
-      "transportPath": "/data/badge-table.54201d5edae158df.json",
-      "sha256": "54201d5edae158dffeff7ab470d2f2add235197110cdcf3e2c8bdd33117cf016",
+      "path": "/data/badge-table.437cb8b932ca0403.bin.gz",
+      "transportPath": "/data/badge-table.437cb8b932ca0403.bin.gz",
+      "sha256": "437cb8b932ca0403f8ebefa6bb2525c48b4d1810074e7d7cd256b31971337225",
       "compressedBytes": 395276,
       "inflatedBytes": 29125233,
-      "inflatedSha256": "2143adf24ef1c5ae63b5e979b6c0e5da0c83a30679e70b548dcb771cc6651c92"
+      "inflatedSha256": "2143adf24ef1c5ae63b5e979b6c0e5da0c83a30679e70b548dcb771cc6651c92",
+      "encoding": "gzip"
     }
   },
   "tiers": [

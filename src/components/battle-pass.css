@@ -207,6 +207,101 @@
   font-size: 11px;
   line-height: 1.5;
 }
+.pass-overflow-ladder {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pass-overflow-ladder li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  opacity: 0.72;
+}
+.pass-overflow-ladder li.is-reached {
+  border-color: color-mix(in srgb, var(--pass-accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--pass-accent) 8%, var(--surface));
+  opacity: 1;
+}
+.pass-overflow-ladder li.is-next {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--pass-accent) 60%, var(--border));
+  opacity: 1;
+}
+.pass-overflow-ladder-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pass-accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.pass-overflow-ladder-label {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pass-overflow-ladder li strong {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.pass-overflow-ladder li.is-reached strong {
+  color: var(--pass-accent);
+}
+.pass-overflow-progress {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.pass-boost-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--pass-accent) 28%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pass-accent) 5%, var(--bg));
+  list-style: none;
+}
+.pass-boost-queue li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pass-boost-queue li strong {
+  color: var(--text);
+  font-size: 11px;
+}
+.pass-boost-queue-order {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  color: var(--pass-accent);
+  background: color-mix(in srgb, var(--pass-accent) 14%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+}
 .pass-level + .pass-level {
   margin-top: 8px;
 }

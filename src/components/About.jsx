@@ -8,6 +8,7 @@ import {
   Medal,
   Save,
   ShoppingBag,
+  MessagesSquare,
 } from "lucide-react";
 import { POPULATION } from "../probability.js";
 import { rebirthUnlocked } from "../rebirth.js";
@@ -59,6 +60,16 @@ export default function About({ navigate, progress }) {
         showsRebirth
           ? "Rebirth starts a new run for permanent bonuses; your auras, pass rewards and Battle Pass season stay."
           : "Collect badges and earn EP to unlock Rebirth.",
+      ],
+    },
+    {
+      icon: MessagesSquare,
+      title: "Community and Discord",
+      points: [
+        "The Discord server is where updates, screenshots and number hunts are shared. The invite in the header and footer opens it in a new tab.",
+        "There is no Discord account linking yet. Signing in here uses your email and the game's own account, and the server does not read your progress, badges or EP.",
+        "Do not post your sign-in email or anything that identifies your account in the server. Staff never ask for passwords or verification codes.",
+        "If you want to share a run, use your public profile link; it is the only thing the game publishes, and only when you choose to.",
       ],
     },
     {

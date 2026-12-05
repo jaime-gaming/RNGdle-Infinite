@@ -15,6 +15,7 @@ import {
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_XP,
   BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
+  PASS_OVERFLOW_MILESTONES,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_REWARDS,
   BATTLE_PASS_COSMETICS,
@@ -273,8 +274,13 @@ test("only BPEP beyond the finished track converts into EP", () => {
     { type: "claim-pass-mission", id: mission.id, at },
   );
   const overflowBpep = mission.reward - 100;
-  const bonusEP = overflowBpep * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
+  // The flat conversion plus every ladder milestone the inflow crossed.
+  const ladderEP = PASS_OVERFLOW_MILESTONES.filter(
+    (entry) => entry.at <= overflowBpep,
+  ).reduce((sum, entry) => sum + entry.ep, 0);
+  const bonusEP = overflowBpep * BATTLE_PASS_OVERFLOW_EP_PER_BPEP + ladderEP;
   expect(claimed.battlePass.xp).toBe(BATTLE_PASS_MAX_XP);
+  expect(claimed.battlePass.overflow).toBe(overflowBpep);
   expect(claimed.balance).toBe(bonusEP);
   expect(claimed.totalEarned).toBe(bonusEP);
   expect(claimed.cycleEarnedEP).toBe(0);
@@ -433,6 +439,7 @@ test("malformed pass saves repair without losing the rest of the profile", () =>
   expect(repaired.progress.battlePass).toEqual({
     ...emptyBattlePass(),
     seasonId: "season-1",
+    overflow: 0,
   });
   expect(repaired.repairs.join(" ")).toMatch(/battle pass/i);
 });
@@ -732,7 +739,7 @@ test("boost saves repair multiple live windows without stacking multipliers", ()
   );
   expect(parsed.repaired).toBe(true);
   expect(parsed.boosts.active).toEqual([
-    { id: "boost-spark", until: at + 60_000 },
+    { id: "boost-spark", startsAt: 0, until: at + 60_000 },
   ]);
   expect(boostMultiplier(parsed.boosts, at)).toBe(1.5);
 });
@@ -795,7 +802,7 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
   });
   expect(extended.battlePass.boosts.charges).toEqual({});
   expect(extended.battlePass.boosts.active).toEqual([
-    { id: "boost-spark", until: at + 30 * 60_000 },
+    { id: "boost-spark", startsAt: at, until: at + 30 * 60_000 },
   ]);
   expect(extended.history.at(-1).until).toBe(at + 30 * 60_000);
   expect(boostMultiplier(extended.battlePass.boosts, at + 60_000)).toBe(1.5);
@@ -810,13 +817,19 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
       },
     },
   };
-  expect(() =>
-    applyProgress(differentCharge, {
-      type: "activate-boost",
-      id: "boost-surge",
-      at,
-    }),
-  ).toThrow("different boost is already running");
+  // A second boost waits its turn behind the running window instead of
+  // blocking the purchase, and it never multiplies on top of it.
+  const queued = applyProgress(differentCharge, {
+    type: "activate-boost",
+    id: "boost-surge",
+    at,
+  });
+  expect(queued.battlePass.boosts.active.map((entry) => entry.id)).toEqual([
+    "boost-spark",
+    "boost-surge",
+  ]);
+  expect(boostMultiplier(queued.battlePass.boosts, at + 60_000)).toBe(1.5);
+  expect(boostMultiplier(queued.battlePass.boosts, at + 16 * 60_000)).toBe(2);
 
   // The multiplier is real EP: the same roll banks more inside the window than
   // outside it, while cycle gates still count only the number itself.
@@ -1043,4 +1056,43 @@ test("before the first season the pass shows its opening date and locks Shop pur
   await expect(
     page.getByRole("button", { name: /Unlock in Shop/ }),
   ).toBeDisabled();
+});
+
+test("the post-track ladder pays each milestone once and never compounds", () => {
+  const pass = readyPass();
+  pass.xp = BATTLE_PASS_MAX_XP;
+  pass.overflow = 149;
+  // Crossing 150 pays that milestone only; 149 already banked pays nothing.
+  const state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    battlePass: pass,
+  };
+  const first = applyProgress(state, roll("ladder-1", at));
+  expect(first.battlePass.overflow).toBe(150);
+  const rollEvent = first.history.find((event) => event.id === "ladder-1");
+  expect(rollEvent.passBonus).toBe(25_000);
+  // Replaying the same receipt must not pay the ladder again.
+  const repeat = applyProgress(first, roll("ladder-1", at));
+  expect(repeat.balance).toBe(first.balance);
+  expect(repeat.battlePass.overflow).toBe(150);
+  // The next roll is past the milestone and pays no second bonus.
+  const second = applyProgress(first, roll("ladder-2", at + 1_000));
+  expect(
+    second.history.find((event) => event.id === "ladder-2").passBonus,
+  ).toBeUndefined();
+  expect(second.battlePass.overflow).toBe(151);
+});
+
+test("a malformed overflow counter repairs to zero without touching the rest", () => {
+  const pass = { ...readyPass(), overflow: "many" };
+  const repaired = parseAndRepairProgress(
+    JSON.stringify({
+      ...emptyProgress(),
+      profile: testProfile,
+      battlePass: pass,
+    }),
+  );
+  expect(repaired.progress.battlePass.overflow).toBe(0);
+  expect(repaired.progress.profile.username).toBe(testProfile.username);
 });

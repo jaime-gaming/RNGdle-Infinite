@@ -241,17 +241,24 @@ test("corrupt delivery awards nothing; retry loads the text-safe scoring data", 
 }) => {
   let corrupt = true;
   await mockRandom(page, [1]);
-  await page.route("**/data/*-table.*.json", async (route) => {
+  await page.route("**/data/*-table.*.bin*", async (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1);
     const body =
       corrupt && name.startsWith("ep-")
         ? Buffer.from("corrupt")
-        : fs.readFileSync(new URL(`../public/data/${name}`, import.meta.url));
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body,
-    });
+        : fs.readFileSync(
+            new URL(
+              `../public/data/${
+                name.startsWith("ep-")
+                  ? "ep-table." + manifest.files.ep.sha256.slice(0, 16) + ".bin"
+                  : "badge-table." +
+                    manifest.files.badge.sha256.slice(0, 16) +
+                    ".bin.gz"
+              }`,
+              import.meta.url,
+            ),
+          );
+    await route.fulfill({ status: 200, body });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -282,7 +289,7 @@ test("the quiet loader owns the page while scoring data loads, then help and bad
     requestSeen = new Promise((r) => {
       requested = r;
     });
-  await page.route("**/data/ep-table.*.json", async (route) => {
+  await page.route("**/data/ep-table.*.bin", async (route) => {
     requested();
     await gate;
     await route.continue();

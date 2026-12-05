@@ -1,9 +1,4 @@
-// REMOVE-RNGMAS: delete this file (and src/rngmas.js, src/rngmas.css,
-// src/rngmas-auras.css, src/components/RngmasDecor.jsx, src/components/WinterMotif.jsx,
-// src/components/WinterCountdown.jsx, src/components/WinterFestival.jsx,
-// src/components/WinterTasks.jsx, src/winter-festival.js, src/winter-rotation.js,
-// src/use-rngmas.js) when the RNGmas/Christmas event ends.
-import React, { useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useMemo, useRef, useState } from "react";
 import WinterEventHeader from "./WinterEventHeader.jsx";
 import WinterEventGuide from "./WinterEventGuide.jsx";
 import WinterFestival from "./WinterFestival.jsx";
@@ -61,7 +56,8 @@ import NumberBox from "./NumberBox";
 import PetIcon from "./PetIcon.jsx";
 import WinterCountdown from "./WinterCountdown.jsx";
 import WinterMotif from "./WinterMotif.jsx";
-import GiftCabin from "./GiftCabin.jsx";
+// The Gift cabin carries the 3D scene bundle, so it loads only when opened.
+const GiftCabin = lazy(() => import("./GiftCabin.jsx"));
 import "../rngmas.css";
 import "../winter-missions.css";
 import {
@@ -2100,15 +2096,17 @@ export default function RngmasShelf({ progress, onAction, notify, navigate }) {
           />
         )}
         {view === "cabin" && (
-          <GiftCabin
-            record={record}
-            status={status}
-            pending={pending}
-            onClose={() => setView("calendar")}
-            onOpen={(giftId) =>
-              run({ type: "winter-cabin-gift", giftId }, "Present opened!")
-            }
-          />
+          <Suspense fallback={<p className="shop-note">Opening the cabin…</p>}>
+            <GiftCabin
+              record={record}
+              status={status}
+              pending={pending}
+              onClose={() => setView("calendar")}
+              onOpen={(giftId) =>
+                run({ type: "winter-cabin-gift", giftId }, "Present opened!")
+              }
+            />
+          </Suspense>
         )}
         {view === "market" && (
           <GiftMarket

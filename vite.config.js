@@ -162,4 +162,21 @@ export default defineConfig({
     winterSandboxEntry(),
   ],
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
+  build: {
+    // Vendor code changes far less often than the game does, so keeping React,
+    // Firebase and the icon set in their own files lets a deploy reuse the
+    // response already cached by the browser.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("/firebase/") || id.includes("/@firebase/"))
+            return "vendor-firebase";
+          if (id.includes("lucide-react")) return "vendor-icons";
+          if (id.includes("/react-dom/") || id.includes("/react/"))
+            return "vendor-react";
+        },
+      },
+    },
+  },
 });

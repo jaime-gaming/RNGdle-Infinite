@@ -90,3 +90,41 @@ test("Escape closes a finished offline summary but never abandons a running batc
     .poll(async () => (await readSavedProgress(page)).offline.report)
     .toBeNull();
 });
+
+test("the small toast credits the same batch and dismisses itself", async ({
+  page,
+}) => {
+  // Toast mode is a presentation choice: the rewards are identical, and the
+  // notice must not sit in the corner after the player has moved on.
+  await page.addInitScript(
+    ({ key }) => {
+      const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...settings, offlineSummary: "toast" }),
+      );
+    },
+    { key: "rng-infinite-settings-v1" },
+  );
+  await seedProgress(page, away(45));
+  await mockRandom(page, [604827]);
+  await page.goto("/");
+  await waitForApp(page);
+
+  const toast = page.locator('[data-screen="offline-rewards-toast"]');
+  await expect(toast).toBeVisible({ timeout: 20000 });
+  await expect(
+    page.getByRole("dialog", { name: "Offline rewards" }),
+  ).toHaveCount(0);
+  const box = await toast.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box.width).toBeLessThan(viewport.width);
+  expect(box.height).toBeLessThan(viewport.height / 2);
+
+  const saved = await readSavedProgress(page);
+  expect(saved.offline.report).toBeNull();
+  expect(saved.batch ?? null).toBeNull();
+  expect(saved.balance).toBeGreaterThan(0);
+
+  await expect(toast).toHaveCount(0, { timeout: 15000 });
+});

@@ -48,24 +48,62 @@ export async function decodeIndex(bytes, file) {
   return buffer;
 }
 
-export async function readIndex(file, baseURL) {
-  const response = await fetch(
-    `${baseURL}${file.transportPath.replace(/^\//, "")}`,
-    { cache: "no-cache" },
-  );
-  if (!response.ok)
-    throw new Error(
-      "The game data could not be downloaded. Check your connection and try again.",
-    );
-  let bytes;
-  try {
-    const payload = await response.json();
-    if (payload?.encoding !== "gzip-base64" || typeof payload.data !== "string")
+// The bytes are fetched directly. The Worker serves them gzip-encoded with a
+// content hash in the file name, so the transfer is already compressed and the
+// browser can cache it as an immutable asset. Older builds wrapped the payload
+// in a JSON base64 envelope; that shape is still accepted so a tab running an
+// old service worker cannot fail after a deploy.
+export async function readIndex(file, baseURL, fetcher = fetch) {
+  const path = String(file.transportPath ?? "").replace(/^\//, "");
+  const attempt = async (url) => {
+    const response = await fetcher(url);
+    if (!response.ok)
+      throw new Error(
+        "The game data could not be downloaded. Check your connection and try again.",
+      );
+    const type = String(response.headers?.get?.("content-type") ?? "");
+    if (type.includes("json")) {
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw integrityError();
+      }
+      if (
+        payload?.encoding !== "gzip-base64" ||
+        typeof payload.data !== "string"
+      )
+        throw integrityError();
+      let raw;
+      try {
+        raw = atob(payload.data);
+      } catch {
+        throw integrityError();
+      }
+      return decodeIndex(
+        Uint8Array.from(raw, (char) => char.charCodeAt(0)).buffer,
+        file,
+      );
+    }
+    let bytes;
+    try {
+      bytes = await response.arrayBuffer();
+    } catch {
       throw integrityError();
-    const raw = atob(payload.data);
-    bytes = Uint8Array.from(raw, (char) => char.charCodeAt(0)).buffer;
-  } catch {
-    throw integrityError();
+    }
+    return decodeIndex(bytes, file);
+  };
+  try {
+    return await attempt(`${baseURL}${path}`);
+  } catch (error) {
+    // A stale cached table fails the hash check even though the network is
+    // fine. One cache-busting retry recovers it without forcing a reload.
+    try {
+      return await attempt(
+        `${baseURL}${path}${path.includes("?") ? "&" : "?"}retry=${Date.now().toString(36)}`,
+      );
+    } catch {
+      throw error;
+    }
   }
-  return decodeIndex(bytes, file);
 }

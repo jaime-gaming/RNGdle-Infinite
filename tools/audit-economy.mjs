@@ -10,7 +10,7 @@ import {
   offlineSettings,
 } from "../src/shop-data.js";
 const buffer = gunzipSync(
-  fs.readFileSync(new URL("../public/data/ep-table.bin.gz", import.meta.url)),
+  fs.readFileSync(new URL("../src/data/ep-table.bin.gz", import.meta.url)),
 );
 const scores = Uint32Array.from(
   { length: manifest.population },

@@ -1,4 +1,5 @@
 import { gameNow } from "./game-clock.js";
+import { RNGMAS_END, RNGMAS_START } from "./rngmas.js";
 
 // Keep only launched seasons here. To launch another, add its record and make
 // it current in code; no future pass is inferred from a calendar cadence.
@@ -13,11 +14,14 @@ export const BATTLE_PASS_SEASONS = [
       "Gold at the horizon, warm light on a quiet field. Begin where the day breaks.",
     accent: "#fbbf24",
   },
+  // The winter pass opens and closes with the RNGmas event itself. Both bounds
+  // come from the event, so a schedule change can never leave the track running
+  // after the festival it rewards, or close it while claims are still opening.
   {
     index: 2,
     id: "season-2",
-    start: Date.UTC(2026, 11, 1),
-    end: Date.UTC(2027, 0, 2),
+    start: RNGMAS_START,
+    end: RNGMAS_END,
     name: "RNGmas 2026",
     theme: "Frostfall settles over the winter reward track.",
     accent: "#7dd3fc",
@@ -35,6 +39,48 @@ export const BPEP_PER_ROLL = 1;
 export const BATTLE_PASS_MAX_XP = BATTLE_PASS_LEVELS * BPEP_PER_LEVEL;
 export const BATTLE_PASS_OVERFLOW_EP_PER_BPEP = 100;
 export const BATTLE_PASS_PREMIUM_PRICE = 2_000_000;
+
+// The overflow ladder gives the post-30 track a reason to keep rolling beyond a
+// flat conversion. Every milestone counts the BPEP banked after the track ended,
+// so a bonus is paid once, on the crossing, and never compounds.
+export const PASS_OVERFLOW_MILESTONES = [
+  { at: 150, ep: 25_000, label: "Winter keepsake" },
+  { at: 300, ep: 60_000, label: "Warm light" },
+  { at: 600, ep: 150_000, label: "Long night" },
+  { at: 1_200, ep: 350_000, label: "Frostfall crest" },
+  { at: 2_400, ep: 800_000, label: "Season laurels" },
+];
+
+export function overflowAboveTotal(overflow) {
+  return Number.isSafeInteger(overflow) && overflow > 0 ? overflow : 0;
+}
+
+export function passOverflowBonus(previousOverflow, nextOverflow) {
+  const before = overflowAboveTotal(previousOverflow);
+  const after = overflowAboveTotal(nextOverflow);
+  if (after <= before) return 0;
+  return PASS_OVERFLOW_MILESTONES.reduce(
+    (sum, entry) =>
+      entry.at > before && entry.at <= after ? sum + entry.ep : sum,
+    0,
+  );
+}
+
+// The next milestone still ahead, so the pass screen can name a real target.
+// How much BPEP an incoming amount banks past the last level, counted from the
+// lifetime total already stored on the pass.
+export function passOverflowAfter(pass, bpep) {
+  const xp = Number.isSafeInteger(pass?.xp) ? pass.xp : 0;
+  const incoming = Number.isSafeInteger(bpep) && bpep > 0 ? bpep : 0;
+  const stored = overflowAboveTotal(pass?.overflow);
+  const past = Math.max(0, bpep - Math.max(0, BATTLE_PASS_MAX_XP - xp));
+  return Math.min(10_000_000, stored + Math.max(0, past));
+}
+
+export function nextOverflowMilestone(overflow) {
+  const banked = overflowAboveTotal(overflow);
+  return PASS_OVERFLOW_MILESTONES.find((entry) => entry.at > banked) ?? null;
+}
 
 export function passOverflowEP(xp, bpep) {
   const current = Number.isSafeInteger(xp) && xp > 0 ? xp : 0;
@@ -245,6 +291,9 @@ const BOOST_BY_ID = new Map(PASS_BOOSTS.map((boost) => [boost.id, boost]));
 // A charge can also be bought with EP, one per day, so a boost is never a
 // lottery only three levels can win.
 export const PASS_BOOST_PRICE = 250_000;
+// One window runs while the rest wait their turn; five is enough to plan a
+// session without turning the save into an unbounded list.
+export const BOOST_QUEUE_LIMIT = 5;
 export const PASS_BOOST_BUY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export function boostBuyStatus(boosts, at = gameNow()) {
@@ -646,17 +695,40 @@ export function boostCharges(boosts, id) {
 
 // A window stays listed until the client clock passes it; saves keep their own
 // copy so a slow or fast device never silently deletes a charge in progress.
-export function activeBoosts(boosts, at = gameNow()) {
-  const list = Array.isArray(boosts?.active) ? boosts.active : [];
-  return list
+// Windows are kept back to back: one runs now, the rest open as each previous
+// window closes, so two boosts never multiply at the same moment.
+function cleanWindows(active, at) {
+  return (Array.isArray(active) ? active : [])
     .filter(
       (entry) =>
         entry &&
         passBoostById(entry.id) &&
+        Number.isSafeInteger(entry.startsAt) &&
         Number.isSafeInteger(entry.until) &&
         entry.until > at,
     )
-    .map((entry) => ({ ...passBoostById(entry.id), until: entry.until }));
+    .map((entry) => ({
+      id: entry.id,
+      startsAt: entry.startsAt,
+      until: entry.until,
+    }))
+    .sort((a, b) => a.startsAt - b.startsAt || a.until - b.until);
+}
+
+export function boostWindows(boosts, at = gameNow()) {
+  return cleanWindows(boosts?.active, at).map((entry) => ({
+    ...passBoostById(entry.id),
+    startsAt: entry.startsAt,
+    until: entry.until,
+    running: entry.startsAt <= at,
+  }));
+}
+
+// Only the window that is actually running multiplies rolled EP.
+export function activeBoosts(boosts, at = gameNow()) {
+  return boostWindows(boosts, at)
+    .filter((entry) => entry.running)
+    .slice(0, 1);
 }
 
 export function boostMultiplier(boosts, at = gameNow()) {
@@ -664,6 +736,10 @@ export function boostMultiplier(boosts, at = gameNow()) {
     (total, boost) => total * boost.mult,
     1,
   );
+}
+
+export function queuedBoosts(boosts, at = gameNow()) {
+  return boostWindows(boosts, at).filter((entry) => !entry.running);
 }
 
 // Reading a save must never throw away a window just because it is measured
@@ -676,7 +752,11 @@ function pruneBoosts(boosts, at, keepExpired = false) {
       Number.isSafeInteger(entry.until) &&
       (keepExpired || entry.until > at),
   );
-  return { charges: { ...(boosts?.charges ?? {}) }, active };
+  return {
+    charges: { ...(boosts?.charges ?? {}) },
+    active,
+    boughtAt: Number.isSafeInteger(boosts?.boughtAt) ? boosts.boughtAt : 0,
+  };
 }
 
 export function grantBoost(boosts, id, charges, at = gameNow()) {
@@ -698,20 +778,33 @@ export function activateBoost(boosts, id, at) {
   const clean = pruneBoosts(boosts, at);
   if (boostCharges(clean, id) < 1)
     throw new Error("You have no charge of that boost.");
-  const running = clean.active[0] ?? null;
-  if (running && running.id !== id)
-    throw new Error("A different boost is already running.");
   const charges = { ...clean.charges };
   if (boostCharges(clean, id) <= 1) delete charges[id];
   else charges[id] = boostCharges(clean, id) - 1;
+  const windows = cleanWindows(clean.active, at);
+  const live = windows.find((entry) => entry.startsAt <= at);
+  const length = boost.minutes * 60 * 1000;
+  if (live && live.id === id) {
+    // Spending another charge of the running boost grows its window; every
+    // window behind it keeps the same length and moves back by that amount.
+    const grown = windows.map((entry) =>
+      entry === live ? { ...entry, until: entry.until + length } : entry,
+    );
+    const cursor = grown[0].until;
+    let end = cursor;
+    const active = grown.map((entry, index) => {
+      if (index === 0) return entry;
+      const startsAt = end;
+      end = startsAt + (entry.until - entry.startsAt);
+      return { ...entry, startsAt, until: end };
+    });
+    return { ...clean, charges, active };
+  }
+  const tail = windows.reduce((end, entry) => Math.max(end, entry.until), at);
   return {
+    ...clean,
     charges,
-    active: [
-      {
-        id,
-        until: (running?.until ?? at) + boost.minutes * 60 * 1000,
-      },
-    ],
+    active: [...windows, { id, startsAt: tail, until: tail + length }],
   };
 }
 
@@ -756,15 +849,25 @@ export function parseBoosts(value, at = gameNow()) {
         continue;
       }
       // An expired window is normal bookkeeping, not damage.
-      if (active.length >= 1) {
+      if (active.length >= BOOST_QUEUE_LIMIT) {
         repaired = true;
         continue;
       }
-      if (active.some((kept) => kept.id === entry.id)) {
+      const startsAt = Number.isSafeInteger(entry.startsAt)
+        ? Math.min(entry.startsAt, entry.until)
+        : 0;
+      if (startsAt !== (entry.startsAt ?? 0) && entry.startsAt !== undefined)
+        repaired = true;
+      const clash = active.some(
+        (kept) =>
+          kept.id === entry.id ||
+          (startsAt < kept.until && kept.startsAt < entry.until),
+      );
+      if (clash) {
         repaired = true;
         continue;
       }
-      active.push({ id: entry.id, until: entry.until });
+      active.push({ id: entry.id, startsAt, until: entry.until });
     }
   const boughtAt =
     Number.isSafeInteger(value.boughtAt) &&
@@ -887,6 +990,7 @@ export function emptyBattlePass() {
     claimed: [],
     missions: emptyPassMissions(),
     boosts: emptyBoosts(),
+    overflow: 0,
     archive: [],
   };
 }
@@ -1199,6 +1303,11 @@ export function parseBattlePass(value, at = gameNow()) {
   }
   const boostRead = parseBoosts(value.boosts, at);
   if (boostRead.repaired) repaired = true;
+  // Lifetime BPEP banked after the last level. Older saves simply start at 0.
+  const overflow = validAmount(value.overflow)
+    ? Math.min(value.overflow, 10_000_000)
+    : 0;
+  if (overflow !== (value.overflow ?? 0)) repaired = true;
   const archive = [];
   if (Array.isArray(value.archive)) {
     for (const entry of value.archive.slice(-BATTLE_PASS_ARCHIVE_LIMIT)) {
@@ -1227,6 +1336,7 @@ export function parseBattlePass(value, at = gameNow()) {
       claimed,
       missions,
       boosts: boostRead.boosts,
+      overflow,
       archive,
     },
     repaired,

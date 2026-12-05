@@ -1,17 +1,21 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, BedDouble, Moon, Sparkles, X } from "lucide-react";
 import { formatEP } from "../roll-data";
 import { useModalDialog } from "../use-modal-dialog.js";
 import "../offline.css";
 
-// Full-screen on purpose: the roll view and its ads must not keep painting
-// underneath the reward while committed offline rolls are still being credited.
+// Offline rewards arrive either as the full welcome-back screen or, when the
+// player picks "Small toast" in Settings, as a corner notice. Both credit the
+// same committed rolls through the same batch; only the presentation differs.
+// The full screen stays full-screen on purpose so the roll view and its ads
+// cannot keep painting while committed rolls are still being credited.
 export default function OfflineRewards({
   progress,
   status,
   onDismiss,
   onHistory,
+  mode = "full",
 }) {
   const [dismissing, setDismissing] = useState(false);
   // Dismissing a failure hides this message only; the batch is untouched.
@@ -24,6 +28,17 @@ export default function OfflineRewards({
   );
   const open = eligible && Boolean(report || batch || failed);
   const dialog = useModalDialog(open);
+  const compact = mode === "toast";
+  const toastTimer = useRef(null);
+
+  // In toast mode the batch still settles in the background; this only reports
+  // it. The report is cleared here as well, so nothing is left waiting behind
+  // a notice that already said the rewards arrived.
+  useEffect(() => {
+    if (!compact || !open || !report || batch) return undefined;
+    toastTimer.current = setTimeout(() => void dismiss(), 9000);
+    return () => clearTimeout(toastTimer.current);
+  }, [compact, open, report, batch]);
 
   if (!open) return null;
 
@@ -51,6 +66,67 @@ export default function OfflineRewards({
     await dismiss();
     onHistory?.();
   }
+
+  if (compact)
+    return (
+      <div
+        className="offline-toast"
+        role="status"
+        aria-label="Offline rewards"
+        data-screen="offline-rewards-toast"
+      >
+        <span className="offline-toast-icon" aria-hidden="true">
+          <Sparkles size={16} />
+        </span>
+        <div className="offline-toast-copy">
+          <strong>
+            {batch
+              ? `Restoring ${total - done} offline ${total - done === 1 ? "roll" : "rolls"}…`
+              : `Welcome back · +${formatEP(report?.ep ?? 0)} EP`}
+          </strong>
+          <small>
+            {batch
+              ? "Rewards are added automatically. You can keep playing."
+              : `${formatEP(rolls)} ${rolls === 1 ? "roll" : "rolls"} added to your wallet and collection${
+                  report?.newBadges
+                    ? ` · ${formatEP(report.newBadges)} new ${
+                        report.newBadges === 1 ? "badge" : "badges"
+                      }`
+                    : ""
+                }.`}
+          </small>
+        </div>
+        <div className="offline-toast-actions">
+          {report && (
+            <button type="button" onClick={explore}>
+              History
+            </button>
+          )}
+          {failed ? (
+            <button type="button" onClick={status.retry} disabled={status.busy}>
+              Retry
+            </button>
+          ) : (
+            !batch && (
+              <button
+                type="button"
+                className="offline-toast-close"
+                aria-label="Dismiss offline summary"
+                onClick={dismiss}
+                disabled={dismissing}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )
+          )}
+        </div>
+        {failed && (
+          <p className="offline-toast-error" role="alert">
+            {status.error}
+          </p>
+        )}
+      </div>
+    );
 
   return createPortal(
     <dialog

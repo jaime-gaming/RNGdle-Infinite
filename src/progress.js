@@ -134,10 +134,11 @@ import {
   passRewardsFor,
   battlePassSeason,
   passOverflowEP,
+  passOverflowAfter,
+  passOverflowBonus,
   claimPassMission,
   emptyBattlePass,
   activateBoost,
-  activeBoosts,
   boostBuyStatus,
   boughtBoost,
   PASS_BOOST_PRICE,
@@ -2046,22 +2047,28 @@ function applyEvent(state, action) {
     )
       throw new Error("This pass mission is already claimed.");
     const overflowEP = passOverflowEP(ready.battlePass.xp, mission?.reward);
-    const balance = ready.balance + overflowEP;
-    const totalEarned = ready.totalEarned + overflowEP;
+    // Every BPEP past the last level feeds the post-track ladder as well.
+    const overflow = passOverflowAfter(ready.battlePass, mission?.reward);
+    const bonusEP = passOverflowBonus(ready.battlePass.overflow, overflow);
+    const balance = ready.balance + overflowEP + bonusEP;
+    const totalEarned = ready.totalEarned + overflowEP + bonusEP;
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
     const claimed = claimPassMission(ready.battlePass, action.id, at);
-    const battlePass = mission.boost
-      ? {
-          ...claimed,
-          boosts: grantBoost(
-            claimed.boosts,
-            mission.boost.id,
-            mission.boost.charges,
-            at,
-          ),
-        }
-      : claimed;
+    const battlePass = {
+      ...claimed,
+      overflow,
+      ...(mission.boost
+        ? {
+            boosts: grantBoost(
+              claimed.boosts,
+              mission.boost.id,
+              mission.boost.charges,
+              at,
+            ),
+          }
+        : {}),
+    };
     return {
       ...ready,
       balance,
@@ -2076,7 +2083,8 @@ function applyEvent(state, action) {
           missionId: action.id,
           name: mission.title,
           bpep: mission.reward,
-          ...(overflowEP ? { ep: overflowEP } : {}),
+          ...(overflowEP + bonusEP > 0 ? { ep: overflowEP + bonusEP } : {}),
+          ...(bonusEP ? { passBonus: bonusEP } : {}),
         },
       ]),
     };
@@ -2113,9 +2121,8 @@ function applyEvent(state, action) {
     if (!boost) throw new Error("That boost does not exist.");
     if (boostCharges(pass.boosts, boost.id) < 1)
       throw new Error("You have no charge of that boost.");
-    if (activeBoosts(pass.boosts, at).some((active) => active.id !== boost.id))
-      throw new Error("A different boost is already running.");
     const boosts = activateBoost(pass.boosts, boost.id, at);
+    const window = boosts.active.at(-1);
     return {
       ...state,
       battlePass: { ...pass, boosts },
@@ -2127,7 +2134,7 @@ function applyEvent(state, action) {
           boostId: boost.id,
           name: boost.name,
           minutes: boost.minutes,
-          until: boosts.active[0].until,
+          until: window.until,
         },
       ]),
     };
@@ -2416,8 +2423,10 @@ function applyEvent(state, action) {
         ? BPEP_PER_ROLL
         : 0;
     const passEP = passOverflowEP(pass.xp, rollBpep);
-    const balance = state.balance + credited + passEP,
-      totalEarned = state.totalEarned + credited + passEP;
+    const overflow = passOverflowAfter(pass, rollBpep);
+    const passBonus = passOverflowBonus(pass.overflow, overflow);
+    const balance = state.balance + credited + passEP + passBonus,
+      totalEarned = state.totalEarned + credited + passEP + passBonus;
     if (
       !validAmount(balance) ||
       !validAmount(totalEarned) ||
@@ -2461,6 +2470,7 @@ function applyEvent(state, action) {
             ep: scored.totalEP,
             ...(first && rollBpep ? { bpep: rollBpep } : {}),
             ...(first && passEP ? { passEP } : {}),
+            ...(first && passBonus ? { passBonus } : {}),
             ...(ownPetBonus
               ? { petBonus: ownPetBonus, pet: state.activePet }
               : {}),
@@ -2548,6 +2558,7 @@ function applyEvent(state, action) {
       battlePass = {
         ...battlePass,
         xp: Math.min(BATTLE_PASS_MAX_XP, battlePass.xp + rollBpep),
+        ...(overflow !== (pass.overflow ?? 0) ? { overflow } : {}),
       };
     if (droppedPet)
       events.push({
@@ -2954,6 +2965,9 @@ function parseHistory(value) {
           ...(validAmount(e.bpep) && e.bpep > 0 ? { bpep: e.bpep } : {}),
           ...(validAmount(e.passEP) && e.passEP > 0
             ? { passEP: e.passEP }
+            : {}),
+          ...(validAmount(e.passBonus) && e.passBonus > 0
+            ? { passBonus: e.passBonus }
             : {}),
           tier:
             manifest.tiers.findLast((tier) => e.ep >= tier.minEP)?.id ?? e.tier,
