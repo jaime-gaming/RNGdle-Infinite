@@ -1159,6 +1159,11 @@ function ensurePassSeason(state, at) {
         // Boosts are consumables, not season rewards: unused charges and a
         // window still running carry into the new season.
         boosts: pass.boosts ?? emptyBoosts(),
+        // Claim keys are "track-level" and identical in every season, so the
+        // list must start empty. Carrying it over marked the new season's own
+        // rewards as already claimed, and the fresh track looked dead.
+        // Repeats are still safe: grantPassReward pays repeatEP for a cosmetic
+        // the player already owns, so nothing is handed out twice.
         archive,
       },
     };

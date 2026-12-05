@@ -1763,7 +1763,15 @@ export function useProgress({
           const deleteLocal =
             !deletingCloudAccount ||
             cloudAccountOwnsLocalSave(cloudUser, localOwner);
-          if (!readable && !deletingCloudAccount)
+          // Opening a new pass season only moves the pass forward and grants
+          // what an old season already earned, so it never needs the full save
+          // to be readable. Blocking it left the Pass page showing the closed
+          // season for the rest of the session.
+          if (
+            !readable &&
+            !deletingCloudAccount &&
+            action.type !== "initialize-pass-season"
+          )
             return { ok: false, message: "Your progress could not be opened." };
           if (cloudUser) {
             if (deletingCloudAccount) cloudGeneration.current += 1;

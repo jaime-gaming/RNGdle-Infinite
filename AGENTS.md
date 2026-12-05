@@ -393,6 +393,30 @@ without a downloaded browser. Playwright stays the end-to-end check, but it
 cannot catch an error that only appears at runtime, so run `test:render` after
 touching `src/main.jsx`, `src/use-progress.js` or the overlay.
 
+The pass season switch must stay independent of Cloud readiness. It is local
+arithmetic over the save and the clock, so `src/main.jsx` opens the season
+without waiting for sign-in; a stalled or unverified account must never pin the
+Pass page to a closed season. `tools/render-sim/pass-season-switch.mjs` mounts
+the real `useProgress` with a stale season-1 save and asserts the switch, the
+archive entry and that the new season's rewards are not pre-claimed.
+
+Carrying `battlePass.claimed` across a season change is a bug, not a fix: claim
+keys are `track-level` and identical in every season, so a carried list marks the
+whole new track as already claimed. Repeats stay safe because
+`grantPassReward` pays `repeatEP` for a cosmetic the player already owns.
+
+A Google sign-in connected by redirect reloads the page, so its result cannot
+return to the caller. `linkWithRedirect` records a one-shot notice through
+`writeLinkNotice`, `getRedirectResult` confirms the `link` operation type and
+`CloudAccount` reports it with `readLinkNotice`. Keep that path working: without
+it the panel silently looks unchanged after a successful link.
+
+Throttling follows the standard header. `jsonResponse` in `src/edge-worker.js`
+and `src/game-session.js` adds `Retry-After` to a 429 with `retryAfterMs`, and
+`retryAfterHeaderMs` in `src/game-authority-client.js` reads it back, so the Roll
+button holds even when the body carries no usable hint. Only an integer number
+of seconds or a real HTTP date is accepted; `Date.parse` alone is too eager.
+
 Re-run `verify:cloud` after changing `src/cloud-save.js`,
 `src/use-progress.js` or `firestore.rules`; it is the only automated check of the
 rules/contract pair, because Firebase itself is never reached from CI.

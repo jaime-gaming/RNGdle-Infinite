@@ -19,14 +19,17 @@ const IP_MAX_REPORTS = 8;
 const CODE_COOLDOWN_MS = 30_000;
 
 function jsonResponse(status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  // Throttled responses also carry the standard header, so a proxy or a client
+  // that does not read the body still waits instead of retrying at once.
+  const retryAfterMs = Number(body?.retryAfterMs);
+  if (status === 429 && Number.isFinite(retryAfterMs) && retryAfterMs > 0)
+    headers["Retry-After"] = String(Math.ceil(retryAfterMs / 1000));
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function allowedOriginFor(env) {

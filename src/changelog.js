@@ -1,5 +1,19 @@
 export const CHANGELOG = [
   {
+    version: "v0.6.3",
+    date: "2026-12-05",
+    title:
+      "the pass actually turns over, a clearer wardrobe and honest retries",
+    body: [
+      "the RNGmas pass now opens on its own when a save still belongs to the closed season. no reload, no waiting for Cloud.",
+      "a season change no longer pre-marks the new track as claimed; a fresh season starts with every reward earnable again.",
+      "after level 30 says what it is: every extra BPEP pays EP straight to your wallet and climbs five milestones. It shows an example.",
+      "settings → wardrobe: collection filters, sorting, search and a catalogue of what you are missing, with prices.",
+      "the Discord mark in the header is the icon alone. Connecting a Google sign-in by redirect now confirms that it worked.",
+      "a throttled roll reads the standard retry hint, so the Roll button waits instead of hammering a closed door.",
+    ],
+  },
+  {
     version: "v0.6.2",
     date: "2026-12-05",
     title: "faster first load, an account gate and a pass that keeps paying",

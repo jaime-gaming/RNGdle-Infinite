@@ -26,14 +26,17 @@ const IDEMPOTENCY_TTL_MS = 30 * 60 * 1_000;
 const ROLL_COUNT = 1_000_001;
 
 function jsonResponse(status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  // A cooldown refusal tells the client exactly when to come back. Sending it
+  // in the standard header as well keeps every retry path honest.
+  const retryAfterMs = Number(body?.retryAfterMs);
+  if (status === 429 && Number.isFinite(retryAfterMs) && retryAfterMs > 0)
+    headers["Retry-After"] = String(Math.ceil(retryAfterMs / 1000));
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function emptySession() {

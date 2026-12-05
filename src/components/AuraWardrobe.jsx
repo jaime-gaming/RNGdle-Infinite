@@ -1,10 +1,19 @@
-import React, { useState } from "react";
-import { Shirt, Check, ArrowRight } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import {
+  Shirt,
+  Check,
+  ArrowRight,
+  Search,
+  Sparkles,
+  Lock,
+  Eye,
+} from "lucide-react";
 import { auraProducts, productById } from "../shop-data.js";
+import { useFormatEP } from "../use-settings.jsx";
 import NumberBox from "./NumberBox";
 import "../wardrobe.css";
 
-const tiers = [
+const TIERS = [
   "common",
   "uncommon",
   "rare",
@@ -14,29 +23,107 @@ const tiers = [
   "godly",
 ];
 
+const FAMILY_LABELS = {
+  celestial: "Celestial",
+  element: "Elemental",
+  machine: "Machine",
+  void: "Void",
+  randomness: "Randomness",
+  "battle-pass": "Battle Pass",
+  rngmas: "RNGmas",
+  legacy: "Legacy",
+  "black-friday": "Black Friday",
+};
+
+const familyLabel = (family) =>
+  FAMILY_LABELS[family] ?? (family ? family.replace(/-/g, " ") : "Other");
+
+const SORTS = [
+  ["equipped", "Equipped first"],
+  ["name", "Name A–Z"],
+  ["family", "Collection"],
+  ["price", "Most expensive"],
+];
+
 export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
+  const formatEP = useFormatEP();
   const [previewTier, setPreviewTier] = useState("rare");
   const [collection, setCollection] = useState("all");
-  const [search, setSearch] = useState("");
-  const [pending, setPending] = useState(false);
-  const auras = auraProducts.filter((item) => progress.owned.includes(item.id));
-  const hasSpecial = auras.some((item) => item.eventOnly);
-  const visibleCollection =
-    collection === "legacy" && !hasSpecial ? "all" : collection;
-  const shownAuras = auras.filter(
-    (item) =>
-      (visibleCollection === "all" ||
-        (visibleCollection === "legacy" ? item.eventOnly : !item.eventOnly)) &&
-      item.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const [sort, setSort] = useState("equipped");
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState("");
+  const [showMissing, setShowMissing] = useState(false);
+
+  const owned = progress.owned ?? [];
   const equipped = progress.equipped ?? "none";
-  const total = auraProducts.filter(
-    (item) => !item.eventOnly || progress.owned.includes(item.id),
-  ).length;
+  const ownedAuras = useMemo(
+    () => auraProducts.filter((item) => owned.includes(item.id)),
+    [owned],
+  );
+  const lockedAuras = useMemo(
+    () => auraProducts.filter((item) => !owned.includes(item.id)),
+    [owned],
+  );
+
+  // Only families the player can actually use become filters, so an empty
+  // collection never shows a dead tab.
+  const families = useMemo(() => {
+    const seen = new Map();
+    for (const aura of ownedAuras)
+      seen.set(
+        aura.family ?? "other",
+        (seen.get(aura.family ?? "other") ?? 0) + 1,
+      );
+    return [...seen.entries()].sort((a, b) => b[1] - a[1]);
+  }, [ownedAuras]);
+
+  const search = query.trim().toLowerCase();
+  const shown = useMemo(() => {
+    const list = (showMissing ? auraProducts : ownedAuras).filter(
+      (item) =>
+        (collection === "all" || (item.family ?? "other") === collection) &&
+        (!search ||
+          item.name.toLowerCase().includes(search) ||
+          familyLabel(item.family).toLowerCase().includes(search)),
+    );
+    const sorted = [...list];
+    if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sort === "family")
+      sorted.sort(
+        (a, b) =>
+          familyLabel(a.family).localeCompare(familyLabel(b.family)) ||
+          a.name.localeCompare(b.name),
+      );
+    else if (sort === "price")
+      sorted.sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+    else {
+      // Equipped first, then the order the collections were bought in.
+      sorted.sort((a, b) => {
+        if (a.id === equipped) return -1;
+        if (b.id === equipped) return 1;
+        return 0;
+      });
+    }
+    return sorted;
+  }, [
+    auraProducts,
+    ownedAuras,
+    showMissing,
+    collection,
+    search,
+    sort,
+    equipped,
+  ]);
+
+  const equippedName =
+    equipped === "none"
+      ? "Original"
+      : (productById.get(equipped)?.name ?? "Original");
+  const equippedFamily = productById.get(equipped)?.family;
 
   async function equip(id) {
     if (pending || equipped === id) return;
-    setPending(true);
+    setPending(id);
     try {
       const result = await onAction({ type: "equip", id });
       notify?.(
@@ -51,7 +138,7 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
           : { kind: "error", text: result.message },
       );
     } finally {
-      setPending(false);
+      setPending("");
     }
   }
 
@@ -69,127 +156,186 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
             compact
           />
         </div>
-        <div>
-          <span className="wardrobe-kicker">CURRENT LOOK</span>
-          <h3>{productById.get(equipped)?.name ?? "Original"}</h3>
+        <div className="wardrobe-feature-copy">
+          <span className="wardrobe-kicker">
+            <Sparkles size={11} aria-hidden="true" /> CURRENT LOOK
+          </span>
+          <h3>{equippedName}</h3>
           <p>
-            Auras are cosmetic. Switching is free and never changes your rolls.
+            {equippedFamily
+              ? `${familyLabel(equippedFamily)} collection · `
+              : ""}
+            Cosmetic only. Switching is free and never changes a roll.
           </p>
+          <div className="wardrobe-feature-stats">
+            <span>
+              <strong>{ownedAuras.length}</strong> of {auraProducts.length}{" "}
+              owned
+            </span>
+            <span>
+              Previewing <strong>{previewTier.toUpperCase()}</strong>
+            </span>
+          </div>
         </div>
       </section>
-      <div className="wardrobe-head">
-        <p className="wardrobe-count">
-          <strong>
-            {auras.length} / {total}
-          </strong>{" "}
-          auras owned
-        </p>
-        <label className="wardrobe-tier">
-          Preview rarity
+
+      <div className="wardrobe-toolbar">
+        <label className="wardrobe-search">
+          <Search size={14} aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Search auras or collections"
+            aria-label="Search auras"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label className="wardrobe-control">
+          <span>Preview rarity</span>
           <select
             aria-label="Wardrobe preview rarity"
             value={previewTier}
-            onChange={(e) => setPreviewTier(e.target.value)}
+            onChange={(event) => setPreviewTier(event.target.value)}
           >
-            {tiers.map((tier) => (
+            {TIERS.map((tier) => (
               <option key={tier} value={tier}>
                 {tier.toUpperCase()}
               </option>
             ))}
           </select>
         </label>
+        <label className="wardrobe-control">
+          <span>Sort by</span>
+          <select
+            aria-label="Sort auras"
+            value={sort}
+            onChange={(event) => setSort(event.target.value)}
+          >
+            {SORTS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      {auras.length ? (
+
+      {ownedAuras.length ? (
         <>
-          <label className="wardrobe-search">
-            Search your collection
-            <input
-              type="search"
-              placeholder="Search auras"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
           <div
             className="wardrobe-collections"
             role="group"
             aria-label="Aura collections"
           >
-            {[
-              ["all", "All"],
-              ["regular", "Regular"],
-
-              ...(hasSpecial ? [["legacy", "Special & Limiteds"]] : []),
-            ].map(([id, label]) => (
+            <button
+              type="button"
+              aria-pressed={collection === "all"}
+              onClick={() => setCollection("all")}
+            >
+              All <b>{ownedAuras.length}</b>
+            </button>
+            {families.map(([family, count]) => (
               <button
-                key={id}
-                aria-pressed={visibleCollection === id}
-                onClick={() => setCollection(id)}
+                key={family}
+                type="button"
+                aria-pressed={collection === family}
+                onClick={() => setCollection(family)}
               >
-                {label}
+                {familyLabel(family)} <b>{count}</b>
               </button>
             ))}
           </div>
-          {visibleCollection === "legacy" && (
-            <h3 className="wardrobe-collection-title">
-              {shownAuras.length
-                ? "Special & Limiteds collection"
-                : "No special or limited auras in this save"}
-            </h3>
-          )}
-          {!shownAuras.length && (
-            <p className="wardrobe-no-results">No auras match this filter.</p>
-          )}
+
           <ul className="wardrobe-grid">
             <li>
               <button
                 type="button"
                 className={`wardrobe-slot ${equipped === "none" ? "is-equipped" : ""}`}
                 aria-pressed={equipped === "none"}
-                disabled={pending}
+                disabled={Boolean(pending)}
                 onClick={() => equip("none")}
               >
-                <NumberBox value="??????" tier={previewTier} compact />
+                <span className="wardrobe-slot-art">
+                  <NumberBox value="??????" tier={previewTier} compact />
+                </span>
                 <span className="wardrobe-name">
                   Original
                   {equipped === "none" && (
                     <Check size={13} aria-hidden="true" />
                   )}
                 </span>
+                <small className="wardrobe-slot-state">No aura</small>
               </button>
             </li>
-            {shownAuras.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={`wardrobe-slot ${equipped === item.id ? "is-equipped" : ""}`}
-                  aria-pressed={equipped === item.id}
-                  disabled={pending}
-                  onClick={() => equip(item.id)}
-                >
-                  <NumberBox
-                    value="??????"
-                    tier={previewTier}
-                    aura={item.id}
-                    compact
-                  />
-                  <span className="wardrobe-name">
-                    {item.name}
-                    {equipped === item.id && (
-                      <Check size={13} aria-hidden="true" />
+            {shown.map((item) => {
+              const isEquipped = equipped === item.id;
+              const isOwned = owned.includes(item.id);
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`wardrobe-slot ${isEquipped ? "is-equipped" : ""} ${isOwned ? "" : "is-locked"}`}
+                    aria-pressed={isEquipped}
+                    disabled={Boolean(pending) || !isOwned}
+                    onClick={() => equip(item.id)}
+                  >
+                    <span className="wardrobe-slot-art">
+                      <NumberBox
+                        value="??????"
+                        tier={previewTier}
+                        aura={item.id}
+                        compact
+                      />
+                    </span>
+                    <span className="wardrobe-name">
+                      {item.name}
+                      {isEquipped && <Check size={13} aria-hidden="true" />}
+                    </span>
+                    <small className="wardrobe-slot-state">
+                      {isEquipped
+                        ? "Equipped"
+                        : isOwned
+                          ? familyLabel(item.family)
+                          : "Not owned"}
+                    </small>
+                    {!isOwned && (
+                      <span className="wardrobe-slot-tag">
+                        <Lock size={10} aria-hidden="true" />
+                        {item.price ? formatEP(item.price) : "Event reward"}
+                      </span>
                     )}
-                  </span>
-                  <small className="wardrobe-slot-state">
-                    {equipped === item.id
-                      ? "Equipped"
-                      : item.eventOnly
-                        ? "Limited · Equip"
-                        : "Equip"}
-                  </small>
-                </button>
-              </li>
-            ))}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+
+          {shown.length === 0 && (
+            <p className="wardrobe-no-results">
+              No auras match this search. Clear it to see the whole wardrobe.
+            </p>
+          )}
+
+          <div className="wardrobe-footer">
+            <button
+              type="button"
+              className="wardrobe-toggle"
+              aria-pressed={showMissing}
+              onClick={() => setShowMissing((value) => !value)}
+            >
+              <Eye size={14} aria-hidden="true" />
+              {showMissing
+                ? "Showing the full catalogue"
+                : `Show the ${lockedAuras.length} not owned`}
+            </button>
+            <button
+              type="button"
+              className="wardrobe-toggle"
+              onClick={() => navigate("shop")}
+            >
+              Get more auras <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
         </>
       ) : (
         <div className="wardrobe-empty">

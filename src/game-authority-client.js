@@ -111,6 +111,27 @@ function updateSecurity(onSecurity, security) {
   if (validSecurity(security)) onSecurity?.(security);
 }
 
+const HTTP_DATE =
+  /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+// Retry-After is either a number of seconds or an HTTP date. Anything that is
+// not a usable future-ish value is ignored rather than guessed.
+export function retryAfterHeaderMs(response, now = Date.now()) {
+  const raw = response?.headers?.get?.("Retry-After");
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const value = raw.trim();
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isFinite(seconds) ? seconds * 1000 : null;
+  }
+  // Only the HTTP-date form is accepted. Date.parse alone is far too eager:
+  // it turns "-5" or "1.5" into dates instead of rejecting them.
+  if (!HTTP_DATE.test(value)) return null;
+  const at = Date.parse(value);
+  if (!Number.isFinite(at)) return null;
+  return Math.max(0, at - now);
+}
+
 async function readJsonResponse(response) {
   try {
     return await response.json();
@@ -263,8 +284,12 @@ export async function requestServerRoll(userId, profileId, onSecurity) {
         hint: typeof body?.hint === "string" ? body.hint : "",
       }),
     });
+    const retryHeader = retryAfterHeaderMs(response);
     if (Number.isSafeInteger(body?.retryAfterMs) && body.retryAfterMs >= 0)
       error.retryAfterMs = body.retryAfterMs;
+    // A retry hint in headers alone still has to hold the Roll button, or the
+    // player pokes a throttled endpoint until it answers with something worse.
+    else if (retryHeader !== null) error.retryAfterMs = retryHeader;
     throw error;
   }
 

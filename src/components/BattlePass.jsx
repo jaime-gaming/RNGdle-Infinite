@@ -439,20 +439,28 @@ export default function BattlePass({
         <aside
           className={`pass-overflow-reward ${currentSeason && level >= BATTLE_PASS_LEVELS ? "is-active" : ""}`}
           data-testid="pass-overflow-reward"
-          aria-label="Post-track bonus"
+          aria-label="What happens after level 30"
         >
           <span className="pass-overflow-icon" aria-hidden="true">
             <Coins size={18} />
           </span>
           <div className="pass-overflow-copy">
-            <span>After level {BATTLE_PASS_LEVELS}</span>
+            <span>What happens after level {BATTLE_PASS_LEVELS}</span>
             <strong>
-              +{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP per BPEP
+              Rolls keep paying: +{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)}{" "}
+              EP per BPEP
             </strong>
             <p>
-              Once the track is full, each extra BPEP from online rolls or pass
-              missions adds {formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP to
-              your wallet and counts toward the milestones below.
+              The track stops at level {BATTLE_PASS_LEVELS}, but online rolls
+              and pass missions keep earning BPEP. Instead of a 31st level,
+              every BPEP past the end is worth{" "}
+              <b>{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP</b> straight
+              into your wallet. Example: 500 BPEP earned after the track ends
+              pays <b>{formatEP(500 * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP</b>.
+            </p>
+            <p>
+              Those same BPEP also count toward five milestones. Each one pays
+              once, the first time your banked total reaches it.
             </p>
           </div>
           <ol
@@ -475,13 +483,13 @@ export default function BattlePass({
                     {reached ? (
                       <Check size={13} />
                     ) : (
-                      <span>{formatEP(entry.at)}</span>
+                      <span>{formatEP(entry.at)} BPEP</span>
                     )}
                   </span>
                   <span className="pass-overflow-ladder-label">
                     {entry.label}
                   </span>
-                  <strong>{formatEP(entry.ep)} EP</strong>
+                  <strong>+{formatEP(entry.ep)} EP</strong>
                 </li>
               );
             })}
@@ -491,8 +499,8 @@ export default function BattlePass({
             data-testid="pass-overflow-progress"
           >
             {next
-              ? `${formatEP(next.at - overflow)} BPEP to ${next.label}`
-              : "Every milestone claimed this season."}
+              ? `${formatEP(overflow)} BPEP banked · ${formatEP(next.at - overflow)} to go for +${formatEP(next.ep)} EP`
+              : `${formatEP(overflow)} BPEP banked · every milestone paid this season`}
           </p>
         </aside>
         {inspectedLevel && inspectedDefinition && (
