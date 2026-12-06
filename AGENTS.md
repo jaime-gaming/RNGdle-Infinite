@@ -67,6 +67,22 @@ off so date-sensitive tests remain deterministic. A preview must never be pinned
 and `.env.development` both leave the clock at 0 (the real calendar day), and
 only `npm run sandbox:winter` freezes a date, by passing it in the environment.
 
+Browsing never needs an account. `cloudGameAccess` may refuse play, but the
+refusal only replaces the roll surface: Shop, Pass, Tasks, Badges and History
+render for a visitor with no save. Gate copy must say what is still open, and
+`tools/render-sim/app-shell.mjs` asserts the shell is never reduced to the gate.
+
+A repeated notice is one card with a counter, capped at `REPEAT_LIMIT`. A
+retrying action that keeps failing would otherwise climb without limit; the
+pending-season warning reached five figures. Anything that reschedules itself
+must keep its timer in a ref, clear it on cleanup, and stop after a fixed number
+of attempts (`PASS_SWITCH_RETRIES`).
+
+Frostfall and the RNGmas pass are one season, so they share one colour system:
+`RNGMAS_TEMPORARY_THEMES` entries carry an `accent`, `main.jsx` writes it to
+`--season-accent`, and `rngmas.css` mixes every surface from it exactly like
+`battle-pass.css` does. Adding a skin means adding an accent, not a palette.
+
 New Year's Eve (`src/new-year.js`) runs an hourly world event across all of
 31 December UTC. Each hour has its own name, accent and EP multiplier
 (`NEW_YEAR_HOURS`), rising to ×5 in the last hour, and it costs the player

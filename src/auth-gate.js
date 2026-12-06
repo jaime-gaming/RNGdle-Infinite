@@ -64,9 +64,9 @@ export function cloudGameAccess({
 
 const GATE_COPY = {
   "account-required": {
-    title: "An account is required",
+    title: "An account is required to roll",
     detail:
-      "Progress, badges and purchases live in your account, so the game pauses here until you sign in.",
+      "Look around as much as you like: the Shop, Pass, Tasks and Badges are open. A roll writes to a save, so it needs an account (or a local profile) to belong to.",
   },
   checking: {
     title: "Checking your account",

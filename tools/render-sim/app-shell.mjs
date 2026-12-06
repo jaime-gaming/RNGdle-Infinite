@@ -53,6 +53,13 @@ export async function run() {
   check(!boundary, "the error boundary did not replace the page");
   check(html.length > 0, "the shell produced markup");
   check(Boolean(host.querySelector(".header")), "the header is present");
+  // Browsing is open even when rolling is gated: the shell must still paint the
+  // navigation and the roll page, never a blank page behind the gate.
+  check(
+    Boolean(host.querySelector(".header nav, .mobile-tabbar")),
+    "navigation is rendered while browsing without an account",
+  );
+  check(html.length > 2000, "the shell is not reduced to the gate alone");
 
   const failed = results.filter((entry) => !entry.ok);
   assert.equal(failed.length, 0, `${failed.length} shell check(s) failed`);

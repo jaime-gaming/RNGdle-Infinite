@@ -114,10 +114,12 @@ test("a blocked page names the missing account and offers the fix", async () => 
     cloudGameAccess({ required: true, configured: true, authReady: true }),
   );
   expect(blocked).toMatchObject({
-    title: "An account is required",
+    title: "An account is required to roll",
     reason: "account-required",
   });
-  expect(blocked.detail).toMatch(/account/i);
+  // The gate now guards the roll only, so its copy must say what is still open.
+  expect(blocked.detail).toMatch(/look around/i);
+  expect(blocked.detail).toMatch(/shop|pass|tasks|badges/i);
   expect(blocked.message).toMatch(/needs an account/i);
   // Allowed play has no gate at all.
   expect(playGateCopy({ allowed: true, message: "" })).toBeNull();

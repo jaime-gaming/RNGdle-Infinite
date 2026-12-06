@@ -463,10 +463,14 @@ export const RNGMAS_WEEKS = [
   },
 ];
 
+// One record per seasonal skin. `accent` feeds --season-accent, the same
+// variable the pass theme uses, so a skin and its pass share a palette instead
+// of each carrying its own hand-picked colours.
 export const RNGMAS_TEMPORARY_THEMES = [
   {
     id: "rngmas-frost",
     label: "Frostfall",
+    accent: "#7dd3fc",
     blurb: "Blue ice, white snow and winter light.",
   },
 ];

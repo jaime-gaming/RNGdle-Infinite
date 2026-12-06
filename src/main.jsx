@@ -182,6 +182,9 @@ function shopSectionFromLocation(target) {
 }
 
 const NO_BADGES = [];
+// How many times the season switch retries before it stops warning. The switch
+// is idempotent, so retrying is safe, but an unbounded loop only produces noise.
+const PASS_SWITCH_RETRIES = 4;
 const RARITY_NAME = {
   epic: "Epic",
   anomaly: "Anomaly",
@@ -376,9 +379,26 @@ function App() {
     // leaving the Pass page on the season that already closed.
     const attempt = ++passSwitch.current;
     let retry = null;
+    let cancelled = false;
+    // The retry used to be scheduled but never cleared, so every effect run
+    // left another live timer behind and the warning kept re-entering itself.
+    // Now one retry may be pending, it is cleared on unmount or on a newer
+    // attempt, and it gives up after a few tries instead of warning forever.
+    const schedule = (triesLeft, delay) => {
+      if (cancelled || attempt !== passSwitch.current || triesLeft <= 0) return;
+      retry = setTimeout(() => {
+        if (cancelled || attempt !== passSwitch.current) return;
+        void Promise.resolve(dispatch({ type: "initialize-pass-season" })).then(
+          (result) => {
+            if (result?.ok === false) schedule(triesLeft - 1, 15000);
+          },
+        );
+      }, delay);
+    };
     void Promise.resolve(dispatch({ type: "initialize-pass-season" })).then(
       (result) => {
-        if (result?.ok !== false || attempt !== passSwitch.current) return;
+        if (cancelled || result?.ok !== false || attempt !== passSwitch.current)
+          return;
         // The save is still readable, so trying again shortly is safe and the
         // player does not have to reload to get the new track.
         notify({
@@ -386,13 +406,11 @@ function App() {
           title: "Pass season pending",
           text: `The ${passSeason.name} track is still opening. Nothing was lost; it retries on its own.`,
         });
-        retry = setTimeout(
-          () => dispatch({ type: "initialize-pass-season" }),
-          15000,
-        );
+        schedule(PASS_SWITCH_RETRIES, 15000);
       },
     );
     return () => {
+      cancelled = true;
       if (retry) clearTimeout(retry);
     };
   }, [
@@ -722,14 +740,21 @@ function App() {
       document.documentElement.dataset.theme = resolved;
       if (isRngmasTheme) document.documentElement.dataset.rngmasTheme = theme;
       else delete document.documentElement.dataset.rngmasTheme;
-      if (isPassTheme) {
-        document.documentElement.dataset.passTheme = theme;
+      if (isPassTheme) document.documentElement.dataset.passTheme = theme;
+      else delete document.documentElement.dataset.passTheme;
+      // Both seasonal skins read this one accent, so Frostfall and the RNGmas
+      // pass cannot disagree about the colour of the same season.
+      if (isRngmasTheme) {
+        document.documentElement.style.setProperty(
+          "--season-accent",
+          rngmasTheme.accent,
+        );
+      } else if (isPassTheme) {
         document.documentElement.style.setProperty(
           "--season-accent",
           passSeason.accent,
         );
       } else {
-        delete document.documentElement.dataset.passTheme;
         document.documentElement.style.removeProperty("--season-accent");
       }
       setAppliedTheme(resolved);
@@ -1292,7 +1317,10 @@ function App() {
       >
         {loading ? (
           <LoadingScreen />
-        ) : playGate ? (
+        ) : playGate && page === "roll" ? (
+          // Browsing is open: Shop, Pass, Tasks, Badges and History render for a
+          // visitor with no account. Only the roll surface is gated, because a
+          // roll is the one action whose outcome must be written to a save.
           <section
             className="play-gate"
             aria-labelledby="play-gate-title"

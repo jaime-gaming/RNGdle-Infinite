@@ -921,25 +921,51 @@
 }
 
 /* The winter theme */
-:root[data-rngmas-theme="rngmas-frost"] {
-  --bg: #06121c;
-  --surface: #0b1e2c;
+/* Frostfall and the RNGmas pass are the same season, so they render through the
+   same system: one accent (--season-accent) mixed into neutral surfaces. That
+   way the two themes cannot drift apart, and a future season only sets an
+   accent. */
+:root[data-rngmas-theme] {
+  --pass-accent: var(--season-accent, #7dd3fc);
+  --primary: var(--pass-accent);
+  --accent: var(--pass-accent);
+  color-scheme: dark;
+  --bg: color-mix(in srgb, var(--pass-accent) 7%, #06121c);
+  --surface: color-mix(in srgb, var(--pass-accent) 5%, #0b1e2c);
+  --hover: color-mix(in srgb, var(--pass-accent) 10%, #102a3a);
+  --border: color-mix(in srgb, var(--pass-accent) 16%, #1d3f52);
   --text: #eafcff;
-  --muted: #9fc3d5;
   --secondary: #cfeaf5;
-  --border: #1d3f52;
-  --hover: #102a3a;
-  --green: #7dd3fc;
-  --green-bg: #0c2a3a;
+  --muted: #9fc3d5;
+  --green: color-mix(in srgb, var(--pass-accent) 60%, #a5f3fc);
+  --green-bg: color-mix(in srgb, var(--pass-accent) 14%, #0c2a3a);
   --danger: #ffb4ab;
   --danger-border: #ffb4ab66;
   --warning: #a5f3fc;
-  --button: #7dd3fc;
-  --scrim: #06121ccc;
-  --scrim-strong: #06121c99;
+  --button: var(--pass-accent);
+  --scrim: color-mix(in srgb, var(--bg) 80%, transparent);
+  --scrim-strong: color-mix(in srgb, var(--bg) 60%, transparent);
   --shadow: none;
 }
-:root[data-rngmas-theme="rngmas-frost"] .primary-button {
+:root[data-rngmas-theme]::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in srgb, var(--pass-accent) 14%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      ellipse at 92% 48%,
+      color-mix(in srgb, var(--pass-accent) 8%, transparent),
+      transparent 42rem
+    );
+  content: "";
+  pointer-events: none;
+}
+:root[data-rngmas-theme] .primary-button {
   color: #04121c;
 }
 :root[data-rngmas-theme] body,
