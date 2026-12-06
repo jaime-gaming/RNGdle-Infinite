@@ -667,7 +667,7 @@ export default function ActivityFeed({
                                                                       ? "Snowcoin exchange"
                                                                       : event.type ===
                                                                           "winter-market"
-                                                                        ? "Christmas market purchase"
+                                                                        ? "Lantern market purchase"
                                                                         : `Equipped ${event.name}`}
                     </h2>
                     <time dateTime={new Date(event.at).toISOString()}>

@@ -137,6 +137,7 @@ import RebirthNav from "./components/RebirthNav";
 import MobileTabBar from "./components/MobileTabBar";
 import InstallApp from "./components/InstallApp";
 import StatusBanner from "./components/StatusBanner.jsx";
+import NewYearBanner from "./components/NewYearBanner.jsx";
 import StatusIndicator from "./components/StatusIndicator.jsx";
 import { maintenanceActiveFor, useStatusIssue } from "./use-status-issue.js";
 import { useTwoFactor } from "./use-two-factor.js";
@@ -887,35 +888,41 @@ function App() {
   return (
     <>
       <RngmasDecor />
+      <NewYearBanner />
       <header className="header">
         <div className="header-left">
-          <button
-            className="wordmark"
-            aria-label="RNGdle Infinite home"
-            onClick={() => navigate("roll")}
-          >
-            <span className="brand-name">
-              <span className="brand-title">
-                RNG<span>dle</span>
+          {/* The wordmark and its Discord mark share one group so the logo sits
+              against the title at every width instead of being nudged there
+              with negative margins. */}
+          <div className="brand-lockup">
+            <button
+              className="wordmark"
+              aria-label="RNGdle Infinite home"
+              onClick={() => navigate("roll")}
+            >
+              <span className="brand-name">
+                <span className="brand-title">
+                  RNG<span>dle</span>
+                </span>
+                <span className="brand-edition">INFINITE</span>
               </span>
-              <span className="brand-edition">INFINITE</span>
-            </span>
-          </button>
-          <a
-            href="https://discord.gg/sY5N9GAkqZ"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="header-discord"
-            aria-label="Join the Discord community server"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                fillRule="nonzero"
-                d="M20.33028,4.22781 C18.77672,3.50093 17.11558,2.97267 15.3789,2.67188 C15.16561,3.05749 14.91643,3.57614 14.74463,3.98873 C12.8985,3.71109 11.06934,3.71109 9.25716,3.98873 C9.08539,3.57614 8.83055,3.05749 8.61536,2.67188 C6.87681,2.97267 5.21376,3.50287 3.66019,4.23166 C0.52664,8.96686 -0.32281,13.58445 0.10192,18.13647 C2.18025,19.68852 4.19441,20.63135 6.17457,21.2483 C6.66349,20.57542 7.09953,19.86013 7.47518,19.10627 C6.75975,18.83443 6.07453,18.49896 5.42707,18.1095 C5.59884,17.98224 5.76686,17.8492 5.92918,17.71231 C9.87819,19.55936 14.1689,19.55936 18.07074,17.71231 C18.23497,17.8492 18.40295,17.98224 18.57284,18.1095 C17.92348,18.50086 17.23638,18.83634 16.52096,19.10822 C16.8966,19.86013 17.33077,20.57736 17.82156,21.25021 C19.80363,20.63325 21.81966,19.69046 23.898,18.13647 C24.39635,12.85952 23.04666,8.28434 20.33028,4.22781 Z M8.01318,15.33702 C6.82772,15.33702 5.85555,14.23033 5.85555,12.88265 C5.85555,11.53497 6.80696,10.42636 8.01318,10.42636 C9.21942,10.42636 10.19156,11.53303 10.1708,12.88265 C10.17267,14.23033 9.21942,15.33702 8.01318,15.33702 Z M15.98674,15.33702 C14.80129,15.33702 13.82912,14.23033 13.82912,12.88265 C13.82912,11.53497 14.78049,10.42636 15.98674,10.42636 C17.19295,10.42636 18.16512,11.53303 18.14436,12.88265 C18.14436,14.23033 17.19295,15.33702 15.98674,15.33702 Z"
-              />
-            </svg>
-          </a>
+            </button>
+            <a
+              href="https://discord.gg/sY5N9GAkqZ"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="header-discord"
+              aria-label="Join the Discord community server"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                <path
+                  fill="currentColor"
+                  fillRule="nonzero"
+                  d="M20.33028,4.22781 C18.77672,3.50093 17.11558,2.97267 15.3789,2.67188 C15.16561,3.05749 14.91643,3.57614 14.74463,3.98873 C12.8985,3.71109 11.06934,3.71109 9.25716,3.98873 C9.08539,3.57614 8.83055,3.05749 8.61536,2.67188 C6.87681,2.97267 5.21376,3.50287 3.66019,4.23166 C0.52664,8.96686 -0.32281,13.58445 0.10192,18.13647 C2.18025,19.68852 4.19441,20.63135 6.17457,21.2483 C6.66349,20.57542 7.09953,19.86013 7.47518,19.10627 C6.75975,18.83443 6.07453,18.49896 5.42707,18.1095 C5.59884,17.98224 5.76686,17.8492 5.92918,17.71231 C9.87819,19.55936 14.1689,19.55936 18.07074,17.71231 C18.23497,17.8492 18.40295,17.98224 18.57284,18.1095 C17.92348,18.50086 17.23638,18.83634 16.52096,19.10822 C16.8966,19.86013 17.33077,20.57736 17.82156,21.25021 C19.80363,20.63325 21.81966,19.69046 23.898,18.13647 C24.39635,12.85952 23.04666,8.28434 20.33028,4.22781 Z M8.01318,15.33702 C6.82772,15.33702 5.85555,14.23033 5.85555,12.88265 C5.85555,11.53497 6.80696,10.42636 8.01318,10.42636 C9.21942,10.42636 10.19156,11.53303 10.1708,12.88265 C10.17267,14.23033 9.21942,15.33702 8.01318,15.33702 Z M15.98674,15.33702 C14.80129,15.33702 13.82912,14.23033 13.82912,12.88265 C13.82912,11.53497 14.78049,10.42636 15.98674,10.42636 C17.19295,10.42636 18.16512,11.53303 18.14436,12.88265 C18.14436,14.23033 17.19295,15.33702 15.98674,15.33702 Z"
+                />
+              </svg>
+            </a>
+          </div>
           <div className="nav-divider" />
           <nav aria-label="Main navigation">
             {[

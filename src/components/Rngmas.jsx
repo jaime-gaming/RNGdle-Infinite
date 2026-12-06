@@ -761,7 +761,7 @@ function WinterChapter({ week, progress, status, onAction, onSmash, pending }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Advent Tree: 24 ornaments + star                                  */
+/*  Odds Tree: 24 daily nodes + the top payout node                     */
 /* ------------------------------------------------------------------ */
 
 function OrnamentTrack({ record, status, onClaim, pending }) {
@@ -878,7 +878,8 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
 
   const [toast, setToast] = React.useState(null);
 
-  // Tree layout: rows of decreasing width (classic Christmas tree shape)
+  // Tree layout: rows of decreasing width, so the set reads as one payout tree
+  // that narrows toward the top node.
   const treeRows = [
     [1],
     [2, 3],
@@ -890,20 +891,20 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
   ];
 
   return (
-    <section className="rngmas-advent-tree" aria-label="Advent calendar">
+    <section className="rngmas-advent-tree" aria-label="Odds tree">
       <div className="rngmas-section-heading">
         <div>
           <h2>
             <CalendarDays size={20} aria-hidden="true" />
-            Advent Tree
+            Odds Tree
           </h2>
           <p>
-            Light one ornament each day from December 1. Claim before midnight
-            UTC or lose it forever.
+            One node opens each day from December 1, paying a drop from the roll
+            table. Claim before midnight UTC or the node rerolls without you.
           </p>
         </div>
         <span className="rngmas-section-stat">
-          {opened} / {ADVENT_DAYS} ornaments
+          {opened} / {ADVENT_DAYS} nodes
         </span>
       </div>
 
@@ -936,7 +937,7 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
                               ADVENT_DOORS.find((d) => d.day === day),
                             );
                             setToast({
-                              title: `Ornament ${day} lit`,
+                              title: `Node ${day} opened`,
                               subtitle: reward,
                             });
                           }
@@ -945,7 +946,7 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
                     }
                   }}
                   aria-label={
-                    "Advent door " +
+                    "Odds node " +
                     day +
                     (isClaimed
                       ? ", lit"
@@ -976,8 +977,8 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
         <div className="rngmas-tree-countdown">
           <Clock3 size={13} aria-hidden="true" />
           {status.upcoming
-            ? `First ornament lights in ${waitText(status.startsInMs)}`
-            : `Next ornament available in ${waitText(
+            ? `First node opens in ${waitText(status.startsInMs)}`
+            : `Next node opens in ${waitText(
                 Math.max(
                   0,
                   Math.floor(now / RNGMAS_DAY_MS) * RNGMAS_DAY_MS +
@@ -997,7 +998,7 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
         />
       )}
 
-      {/* Christmas Day star */}
+      {/* The final node: the highest payout on the tree. */}
       <button
         type="button"
         className={`rngmas-star ${
@@ -1018,7 +1019,7 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
           }
         }}
         aria-label={
-          "Christmas Day star" +
+          "Solstice node" +
           (finaleClaimed
             ? ", claimed"
             : finale.openNow
@@ -1033,14 +1034,14 @@ export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
           <Star size={28} />
         </span>
         <span className="rngmas-star-copy">
-          <strong>Christmas Day · RNGmas Star</strong>
+          <strong>Solstice node · top payout</strong>
           <small>
             {finaleClaimed
-              ? "The star is yours. Forever."
+              ? "The top node paid out. Forever."
               : finale.openNow
-                ? "Open the star and claim the limited aura."
+                ? "Open the node and claim the limited aura."
                 : finale.missed
-                  ? "Missed · this door closed at midnight UTC."
+                  ? "Missed · this node closed at midnight UTC."
                   : "Opens December 25 · " +
                     waitText(Math.max(0, finale.open - now))}
           </small>

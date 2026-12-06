@@ -14,6 +14,7 @@ import {
   winterFestivalCount,
 } from "./winter-festival.js";
 import { gameNow } from "./game-clock.js";
+import { newYearMultiplier } from "./new-year.js";
 import { unpackVaultSave } from "./save-codec.js";
 
 import { reaperAct } from "./rngween-legacy.js";
@@ -2372,6 +2373,13 @@ function applyEvent(state, action) {
       state.battlePass?.boosts,
       action.at ?? Date.now(),
     );
+    // New Year's Eve adds a world multiplier on 31 December UTC, one step per
+    // hour. It is free (no charge is spent) and stacks with the player's own
+    // boosts, so the day reads as an event rather than a purchase.
+    const eventFactor = newYearMultiplier(
+      action.at ?? Date.now(),
+      action.rolledAt ?? action.at ?? Date.now(),
+    );
 
     const pending =
       action.source === "offline" || state.pendingRoll?.id !== id
@@ -2391,6 +2399,7 @@ function applyEvent(state, action) {
         baseMultiplier *
         skillMultiplier *
         boostFactor *
+        eventFactor *
         (key === 0 ? reaperMultiplier : 1);
       const credit =
         multiplier === 1

@@ -21,7 +21,7 @@ class CabinSceneBoundary extends React.Component {
     return this.state.failed ? (
       <div className="cabin-scene-fallback" aria-hidden="true">
         ✦ 🎄 ✦<br />
-        Select a present below.
+        Select a cache below.
       </div>
     ) : (
       this.props.children
@@ -105,22 +105,22 @@ export default function GiftCabin({
           <button ref={closeRef} type="button" onClick={onClose}>
             <ArrowLeft size={17} /> Back to RNGmas
           </button>
-          <span>RNGMAS 2026 · DECEMBER 25</span>
+          <span>RNGMAS 2026 · DROP DAY 25</span>
         </header>
         <div className="cabin-intro">
           <p>THE SNOW VILLAGE</p>
-          <h1 id="cabin-title">The Gift Cabin</h1>
+          <h1 id="cabin-title">The Drop Cabin</h1>
           <span>
             {open
-              ? "A little warmth, just for you."
-              : "The presents are waiting for Christmas."}
+              ? "Three caches, one per profile, paid from the roll table."
+              : "The caches unlock on Drop Day, December 25."}
           </span>
         </div>
         <div className="cabin-gift-panel">
           <div className="cabin-panel-heading">
             <div>
-              <small>UNDER THE TREE</small>
-              <h2>Christmas presents</h2>
+              <small>ROLL CACHES</small>
+              <h2>Open a drop</h2>
             </div>
             <strong>
               {claimed.length} / {WINTER_CABIN_GIFTS.length}
@@ -128,8 +128,8 @@ export default function GiftCabin({
           </div>
           <p>
             {open
-              ? "Choose a gift in the cabin or below, then open it."
-              : "The presents unlock on December 25 at 00:00 UTC."}
+              ? "Pick a cache in the cabin or below, then open it."
+              : "The caches unlock on December 25 at 00:00 UTC."}
           </p>
           {!open && status.now < WINTER_CABIN_OPENS && (
             <WinterCountdown until={WINTER_CABIN_OPENS} label="Opens in" />
@@ -161,7 +161,7 @@ export default function GiftCabin({
           <div className="cabin-gift-action">
             <span>
               {claimed.includes(selected)
-                ? "This present is yours."
+                ? "This cache is claimed."
                 : gift.description}
             </span>
             <button
@@ -172,17 +172,17 @@ export default function GiftCabin({
                 setError("");
                 if (!(await onOpen(selected)))
                   setError(
-                    "Could not open this present. Check that your EP, Snowcoin or Surge charge storage is not full and try again.",
+                    "Could not open this cache. Check that your EP, Snowcoin or Surge charge storage is not full and try again.",
                   );
               }}
             >
               {claimed.includes(selected) ? (
-                "Present opened"
+                "Cache claimed"
               ) : open ? (
-                "Open present"
+                "Open cache"
               ) : (
                 <>
-                  <Lock size={15} /> Locked until Christmas
+                  <Lock size={15} /> Locked until Drop Day
                 </>
               )}
             </button>

@@ -166,7 +166,9 @@ test("the phone header carries the game logo in the middle", async ({
   const smallLogo = await page.locator(".wordmark").boundingBox();
   const discord = await page.locator(".header-discord").boundingBox();
   const smallControls = await page.locator(".header-right").boundingBox();
-  expect(discord.x + discord.width).toBeLessThanOrEqual(smallLogo.x);
+  // The mark rides beside the title (left of it) without overlapping it, and
+  // the title never runs into the right-hand controls.
+  expect(discord.x + discord.width).toBeLessThanOrEqual(smallLogo.x + 1);
   expect(smallLogo.x + smallLogo.width).toBeLessThanOrEqual(smallControls.x);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

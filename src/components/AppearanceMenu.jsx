@@ -189,7 +189,7 @@ export default function AppearanceMenu({
             <button
               type="button"
               role="menuitemcheckbox"
-              aria-label="Christmas mode"
+              aria-label="Frostfall mode"
               aria-checked={rngmasActive && settings.christmasMode}
               disabled={!rngmasActive}
               className="appearance-option appearance-christmas"
@@ -200,7 +200,7 @@ export default function AppearanceMenu({
             >
               <Snowflake size={16} aria-hidden="true" />
               <span className="appearance-christmas-label">
-                <span>Christmas mode</span>
+                <span>Frostfall mode</span>
                 <small>Dec 1, 2026 – Jan 2, 2027</small>
               </span>
               <span className="appearance-christmas-state" aria-hidden="true">

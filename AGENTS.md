@@ -63,7 +63,19 @@ CSS keyframes, and a reduced-motion path for each.
 Dev builds honour
 `VITE_GAME_PREVIEW_AT` (a UTC epoch in milliseconds) to shift the shared game
 clock for previews; production ignores that variable, and Playwright forces it
-off so date-sensitive tests remain deterministic. Special & Limiteds banners
+off so date-sensitive tests remain deterministic. A preview must never be pinned to a stale season: `.env.test`
+and `.env.development` both leave the clock at 0 (the real calendar day), and
+only `npm run sandbox:winter` freezes a date, by passing it in the environment.
+
+New Year's Eve (`src/new-year.js`) runs an hourly world event across all of
+31 December UTC. Each hour has its own name, accent and EP multiplier
+(`NEW_YEAR_HOURS`), rising to ×5 in the last hour, and it costs the player
+nothing: `newYearMultiplier` is a free factor that stacks on top of their own
+boosts. A roll keeps the rate of the hour it was rolled in, so a late save never
+loses an event it earned. `src/components/NewYearBanner.jsx` + `new-year.css`
+render the countdown above the header, one day before and during the event, and
+must stay a single small ticking leaf so the boards do not re-render each
+second. Special & Limiteds banners
 and wardrobe filters appear only when the save owns an event aura. Aura cards
 have a rarity preview. Moving reveal digits are lighter than landed digits
 using opacity only, without adding backgrounds, borders, underlines or other

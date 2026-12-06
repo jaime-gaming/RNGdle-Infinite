@@ -50,13 +50,16 @@ export function frostfallAvailable(record, at = gameNow()) {
 
 export const GOLEM_SMASH_COST = 100000;
 export const WINTER_CABIN_OPENS = Date.UTC(2026, 11, 25);
+// The cabin pays in the game's own currencies, so each cache reads as a roll
+// drop rather than a present: EP from the table, Snowcoins from the event, and
+// one stored Surge charge.
 export const WINTER_CABIN_GIFTS = [
-  { id: "ep", name: "Golden present", description: "100,000 EP" },
-  { id: "coins", name: "Snowcoin present", description: "25 Snowcoins" },
+  { id: "ep", name: "Golden roll", description: "100,000 EP on the table" },
+  { id: "coins", name: "Snowcoin cache", description: "25 Snowcoins minted" },
   {
     id: "boost",
-    name: "Surge present",
-    description: "1 Surge Capacitor charge",
+    name: "Surge charge",
+    description: "1 Surge Capacitor charge stored",
   },
 ];
 export const WINTER_CABIN_GIFT = {
@@ -103,7 +106,7 @@ export const RNGMAS_COSMETICS = [
     swatch: ["#431407", "#fdba74"],
     icon: "ember",
     description:
-      "The Christmas market's reward: coal black with a warm ember glow. Kept forever, never sold.",
+      "The lantern odds desk's reward: coal black with a warm ember glow. Kept forever, never sold.",
   },
   {
     id: "rngmas-hollow",
@@ -169,7 +172,7 @@ export const RNGMAS_COSMETICS = [
     swatch: ["#3f1d0b", "#fef08a"],
     icon: "star",
     description:
-      "The Christmas Day star: gold light with a red ribbon glow. Kept forever, never sold.",
+      "The solstice roll: gold light with a red ribbon glow. Kept forever, never sold.",
   },
 ];
 
@@ -391,9 +394,9 @@ export const RNGMAS_WEEKS = [
     id: "ember",
     start: Date.UTC(2026, 11, 8),
     end: Date.UTC(2026, 11, 15),
-    name: "Christmas market",
+    name: "Lantern odds market",
     blurb:
-      "Deliver even rolls to the lantern market, or buy from three winter stalls. The market stays open until January 2.",
+      "Trade even rolls at the lantern odds desk, or buy from three winter stalls. The market stays open until January 2.",
     metric: "purchases",
     goal: 3,
     hp: 1000000,
@@ -409,7 +412,7 @@ export const RNGMAS_WEEKS = [
     id: "frost",
     start: Date.UTC(2026, 11, 15),
     end: Date.UTC(2026, 11, 22),
-    name: "Snowcoin exchange",
+    name: "Snowcoin conversion",
     blurb:
       "Stamp the ledger with rolls ending in 5, or exchange 100 Snowcoins. Conversion is one-way and capped at 200 coins.",
     metric: "exchanged",
@@ -427,7 +430,7 @@ export const RNGMAS_WEEKS = [
     id: "golem",
     start: Date.UTC(2026, 11, 22),
     end: Date.UTC(2026, 11, 29),
-    name: "Gift workshop",
+    name: "Gift roll table",
     blurb:
       "Find matching adjacent digits for gift ribbons, or finish 80 online rolls containing a 0.",
     metric: "contains0",
@@ -996,11 +999,11 @@ export function winterRewardSource(id) {
     };
   if (id === "rngmas-star")
     return {
-      label: "Christmas Day star",
+      label: "Solstice roll",
       opensAt: Date.UTC(2026, 11, 25),
       closesAt: Date.UTC(2026, 11, 26),
       section: "calendar",
-      where: "Shop → RNGmas → Advent tree → Christmas Day star",
+      where: "Shop → RNGmas → Advent tree → Solstice roll",
       route: "/shop/rngmas",
     };
   if (WINTER_KEEPSAKES.some((item) => item.id === id))

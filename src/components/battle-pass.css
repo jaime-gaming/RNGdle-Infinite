@@ -888,93 +888,141 @@
   }
 }
 
-/* Chosen from the live season, so this styles whichever pass theme is active
-   rather than naming a season that has closed. */
+/* The pass theme follows the live season: every colour here is mixed from
+   --season-accent (set from the season record in main.jsx), so a new season
+   looks like itself without editing this file. Percentages are the contrast
+   budget that keeps light and dark both readable. */
+:root[data-pass-theme] {
+  --pass-accent: var(--season-accent, #7dd3fc);
+  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 78%, #06121a);
+  --pass-tint: color-mix(in srgb, var(--pass-accent) 10%, transparent);
+  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 20%, transparent);
+  --pass-line: color-mix(in srgb, var(--pass-accent) 40%, var(--border));
+  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 62%, var(--border));
+}
 :root[data-pass-theme] .battle-pass {
   --pass-accent: var(--season-accent, #7dd3fc);
 }
 :root[data-pass-theme] .header {
-  border-bottom-color: #f7c65d26;
-  background: color-mix(in srgb, #11191b 90%, transparent);
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--pass-accent) 18%,
+    var(--border)
+  );
 }
 :root[data-pass-theme] .mobile-tabbar {
-  border-top-color: #f7c65d35;
-  background: color-mix(in srgb, #1a2727 92%, transparent);
+  border-top-color: color-mix(in srgb, var(--pass-accent) 22%, var(--border));
 }
 :root[data-pass-theme] .pass-hero {
   background:
     radial-gradient(
       ellipse at 92% 100%,
-      color-mix(in srgb, #f5a742 23%, transparent),
+      color-mix(in srgb, var(--pass-accent) 22%, transparent),
       transparent 36%
     ),
     radial-gradient(
       ellipse at 73% 10%,
-      color-mix(in srgb, #f7c65d 13%, transparent),
+      color-mix(in srgb, var(--pass-accent) 12%, transparent),
       transparent 38%
     ),
-    linear-gradient(125deg, #1d2b28, #1a2727 58%, #202b28);
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in srgb, var(--pass-accent) 8%, transparent),
+      transparent 30rem
+    );
+  border-color: var(--pass-line);
   box-shadow:
-    inset 3px 0 #f7c65d99,
-    0 12px 34px #070d0b42;
+    inset 3px 0 var(--pass-line-strong),
+    0 12px 34px color-mix(in srgb, #000 26%, transparent);
 }
 :root[data-pass-theme] .pass-level.is-milestone {
-  border-color: color-mix(in srgb, #f7c65d 54%, var(--border));
+  border-color: var(--pass-line-strong);
   background:
-    linear-gradient(110deg, #f7c65d12, transparent 75%), var(--surface);
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--pass-accent) 9%, transparent),
+      transparent 75%
+    ),
+    var(--surface);
 }
 :root[data-pass-theme] .pass-level.is-next {
-  border-color: #f7c65d80;
-  background: linear-gradient(100deg, #f7c65d0d, var(--surface) 55%);
+  border-color: var(--pass-line);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--pass-accent) 7%, transparent),
+    var(--surface) 55%
+  );
 }
 :root[data-pass-theme] .pass-hero-mark {
-  border-color: #f7c65d88;
+  border-color: var(--pass-line);
   background:
-    radial-gradient(circle at 50% 70%, #f7c65d40, transparent 58%),
-    linear-gradient(145deg, #fff1c5, #f4c362 72%, #e69a3d);
-  color: #553b18;
+    radial-gradient(
+      circle at 50% 70%,
+      var(--pass-tint-strong),
+      transparent 58%
+    ),
+    var(--surface);
+  color: var(--pass-accent-ink);
   box-shadow:
-    0 0 0 5px #f7c65d12,
-    0 8px 24px #f7c65d22;
+    0 0 0 5px var(--pass-tint),
+    0 8px 24px var(--pass-tint-strong);
 }
 :root[data-pass-theme] .pass-hero-mark svg {
-  filter: drop-shadow(0 1px 1px #ffffff80);
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, #fff 40%, transparent));
 }
 :root[data-pass-theme] .pass-track-head {
-  border-bottom-color: #f7c65d35;
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--pass-accent) 22%,
+    var(--border)
+  );
 }
 :root[data-pass-theme] .pass-premium {
-  border-color: #f7c65d45;
+  border-color: var(--pass-line);
   background:
-    radial-gradient(ellipse at 0 50%, #f7c65d18, transparent 55%),
+    radial-gradient(ellipse at 0 50%, var(--pass-tint), transparent 55%),
     var(--surface);
-  box-shadow: inset 3px 0 #f7c65d88;
+  box-shadow: inset 3px 0 var(--pass-line-strong);
 }
 :root[data-pass-theme] .pass-premium h3 svg,
 :root[data-pass-theme] .pass-premium-owned {
-  color: #f7c65d;
+  color: var(--pass-accent-ink);
 }
 :root[data-pass-theme] .pass-reward.is-claimable {
-  border-color: #f7c65d88;
-  background: linear-gradient(110deg, #f7c65d22, #d9913718);
+  border-color: var(--pass-line-strong);
+  background: linear-gradient(
+    110deg,
+    var(--pass-tint-strong),
+    color-mix(in srgb, var(--pass-accent) 6%, transparent)
+  );
 }
 :root[data-pass-theme] .pass-level-progress progress {
-  accent-color: #f7c65d;
+  accent-color: var(--pass-accent);
 }
 :root[data-pass-theme] .pass-level-progress progress::-webkit-progress-bar {
-  border: 1px solid #f7c65d35;
+  border: 1px solid var(--pass-line);
   border-radius: 99px;
-  background: #0c1414;
+  background: color-mix(in srgb, var(--bg) 88%, var(--pass-accent));
 }
 :root[data-pass-theme] .pass-level-progress progress::-webkit-progress-value {
   border-radius: 99px;
-  background: linear-gradient(90deg, #d99137, #f7c65d, #ffe6a0);
-  box-shadow: 0 0 12px #f7c65d70;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pass-accent) 60%, var(--bg)),
+    var(--pass-accent),
+    color-mix(in srgb, var(--pass-accent) 55%, #fff)
+  );
+  box-shadow: 0 0 12px var(--pass-tint-strong);
 }
 :root[data-pass-theme] .pass-level-progress progress::-moz-progress-bar {
   border-radius: 99px;
-  background: linear-gradient(90deg, #d99137, #f7c65d, #ffe6a0);
-  box-shadow: 0 0 12px #f7c65d70;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pass-accent) 60%, var(--bg)),
+    var(--pass-accent),
+    color-mix(in srgb, var(--pass-accent) 55%, #fff)
+  );
+  box-shadow: 0 0 12px var(--pass-tint-strong);
 }
 
 .pass-hero {
@@ -1087,22 +1135,22 @@
   background:
     radial-gradient(
       ellipse at 92% 8%,
-      color-mix(in srgb, #fbbf24 15%, transparent),
+      color-mix(in srgb, var(--pass-accent) 15%, transparent),
       transparent 38%
     ),
     linear-gradient(
       115deg,
-      color-mix(in srgb, #fbbf24 6%, var(--surface)),
+      color-mix(in srgb, var(--pass-accent) 6%, var(--surface)),
       var(--surface) 65%
     );
 }
 :root[data-pass-theme] .pass-hero-mark {
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, #fff3c4 45%, var(--surface)),
+    color-mix(in srgb, var(--pass-accent) 22%, var(--surface)),
     var(--surface)
   );
-  color: #a96b00;
+  color: var(--pass-accent-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pass-hero-mark {
