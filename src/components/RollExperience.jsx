@@ -200,6 +200,11 @@ export default function RollExperience({
   arrivalPet = null,
   onRefreshAccess = null,
   onPlayLocally = null,
+  // True when this visitor cannot roll yet (no account, or no local profile).
+  // The page still renders so they can look around; pressing Roll is what
+  // raises the gate, instead of the gate replacing the page up front.
+  rollGated = false,
+  onRequestAccount = null,
 }) {
   const settings = rollSettings(session.owned);
   const { settings: preferences } = useSettings();
@@ -732,6 +737,10 @@ export default function RollExperience({
   }
 
   async function generate() {
+    if (rollGated) {
+      onRequestAccount?.();
+      return;
+    }
     if (
       drawPending.current ||
       loading ||

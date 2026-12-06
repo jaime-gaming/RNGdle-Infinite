@@ -442,6 +442,14 @@ function App() {
     twoFactorPending: twoFactor.pending,
   });
   const playGate = playGateCopy(playAccess);
+  // The gate is not shown up front: a visitor browses freely and the Roll
+  // button raises it. That way nothing is hidden before they try to act.
+  const [gateRequested, setGateRequested] = useState(false);
+  useEffect(() => {
+    // Returning to browsing (or fixing the account) lowers the gate, so it never
+    // stays in front of a visitor who has moved on.
+    if (!playGate || page !== "roll") setGateRequested(false);
+  }, [playGate, page]);
   const localSessionAvailable = localPlay && !auth.user;
   useEffect(() => {
     if (localSessionAvailable && !session.profile && page !== "profile")
@@ -1317,10 +1325,9 @@ function App() {
       >
         {loading ? (
           <LoadingScreen />
-        ) : playGate && page === "roll" ? (
-          // Browsing is open: Shop, Pass, Tasks, Badges and History render for a
-          // visitor with no account. Only the roll surface is gated, because a
-          // roll is the one action whose outcome must be written to a save.
+        ) : playGate && gateRequested && page === "roll" ? (
+          // Raised by pressing Roll. Leaving the page or fixing the account
+          // lowers it again, so the visitor can go back to browsing.
           <section
             className="play-gate"
             aria-labelledby="play-gate-title"
@@ -1409,6 +1416,8 @@ function App() {
                 onRefreshAccess={refreshGameSecurity}
                 onPlayLocally={continueLocally}
                 openSignup={openAuth}
+                rollGated={Boolean(playGate)}
+                onRequestAccount={() => setGateRequested(true)}
                 aura={session.equipped}
                 arrivalPet={arrivalPet}
               >

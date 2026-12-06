@@ -60,6 +60,16 @@ export async function run() {
     "navigation is rendered while browsing without an account",
   );
   check(html.length > 2000, "the shell is not reduced to the gate alone");
+  // The gated visitor must still see the Roll button, so the gate is reachable
+  // by pressing it rather than by being shown instead of the page.
+  check(
+    Boolean(host.querySelector(".generate")),
+    "the Roll button is rendered before the gate is raised",
+  );
+  check(
+    !host.querySelector('[data-testid="play-gate"]'),
+    "no gate is shown before the visitor tries to roll",
+  );
 
   const failed = results.filter((entry) => !entry.ok);
   assert.equal(failed.length, 0, `${failed.length} shell check(s) failed`);
