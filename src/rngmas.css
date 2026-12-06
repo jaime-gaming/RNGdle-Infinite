@@ -161,6 +161,7 @@
   letter-spacing: 0.22em;
 }
 .rngmas-dialog-hero {
+  color: #f0fdf4;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -217,6 +218,7 @@
   margin: 0 0 18px;
 }
 .rngmas-dialog-highlights span {
+  color: #f0fdf4;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -236,6 +238,7 @@
   line-height: 1.3;
 }
 .rngmas-block {
+  color: #f0fdf4;
   margin: 0 0 18px;
   padding: 14px 16px;
   border: 1px solid #1d4630;
@@ -279,6 +282,7 @@
   list-style: none;
 }
 .rngmas-week-list li {
+  color: #f0fdf4;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -751,6 +755,7 @@
   min-width: 0;
 }
 .golem-hp {
+  color: #f0fdf4;
   position: relative;
   height: 12px;
   overflow: hidden;
@@ -916,25 +921,51 @@
 }
 
 /* The winter theme */
-:root[data-rngmas-theme="rngmas-frost"] {
-  --bg: #06121c;
-  --surface: #0b1e2c;
+/* Frostfall and the RNGmas pass are the same season, so they render through the
+   same system: one accent (--season-accent) mixed into neutral surfaces. That
+   way the two themes cannot drift apart, and a future season only sets an
+   accent. */
+:root[data-rngmas-theme] {
+  --pass-accent: var(--season-accent, #7dd3fc);
+  --primary: var(--pass-accent);
+  --accent: var(--pass-accent);
+  color-scheme: dark;
+  --bg: color-mix(in srgb, var(--pass-accent) 7%, #06121c);
+  --surface: color-mix(in srgb, var(--pass-accent) 5%, #0b1e2c);
+  --hover: color-mix(in srgb, var(--pass-accent) 10%, #102a3a);
+  --border: color-mix(in srgb, var(--pass-accent) 16%, #1d3f52);
   --text: #eafcff;
-  --muted: #9fc3d5;
   --secondary: #cfeaf5;
-  --border: #1d3f52;
-  --hover: #102a3a;
-  --green: #7dd3fc;
-  --green-bg: #0c2a3a;
+  --muted: #9fc3d5;
+  --green: color-mix(in srgb, var(--pass-accent) 60%, #a5f3fc);
+  --green-bg: color-mix(in srgb, var(--pass-accent) 14%, #0c2a3a);
   --danger: #ffb4ab;
   --danger-border: #ffb4ab66;
   --warning: #a5f3fc;
-  --button: #7dd3fc;
-  --scrim: #06121ccc;
-  --scrim-strong: #06121c99;
+  --button: var(--pass-accent);
+  --scrim: color-mix(in srgb, var(--bg) 80%, transparent);
+  --scrim-strong: color-mix(in srgb, var(--bg) 60%, transparent);
   --shadow: none;
 }
-:root[data-rngmas-theme="rngmas-frost"] .primary-button {
+:root[data-rngmas-theme]::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in srgb, var(--pass-accent) 14%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      ellipse at 92% 48%,
+      color-mix(in srgb, var(--pass-accent) 8%, transparent),
+      transparent 42rem
+    );
+  content: "";
+  pointer-events: none;
+}
+:root[data-rngmas-theme] .primary-button {
   color: #04121c;
 }
 :root[data-rngmas-theme] body,
@@ -2455,6 +2486,7 @@
 }
 
 .village-motif {
+  color: #f0fdf4;
   flex: none;
   display: grid;
   place-items: center;
@@ -2509,6 +2541,7 @@
 }
 
 .village-progress {
+  color: #f0fdf4;
   width: 100%;
   height: 7px;
   border-radius: 999px;
@@ -2605,6 +2638,7 @@
 }
 
 .village-node-art {
+  color: #f0fdf4;
   display: grid;
   place-items: center;
   width: 56px;
@@ -2692,6 +2726,7 @@
 
 /* Advent doors: clean states, smooth hover, gentle open animation. */
 .advent-door-card {
+  color: #f0fdf4;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2716,6 +2751,7 @@
 }
 
 .advent-door-card.is-unlocked {
+  color: #f0fdf4;
   border-color: #3f6248;
   background: #092216;
 }
@@ -2733,6 +2769,7 @@
 }
 
 .advent-door-card.is-claimed {
+  color: #f0fdf4;
   border-color: #15803d;
   background: #062211;
 }
@@ -2767,6 +2804,7 @@
 }
 
 .advent-door-seal {
+  color: #f0fdf4;
   position: relative;
   display: grid;
   place-items: center;
@@ -2787,6 +2825,7 @@
 }
 
 .advent-door-card.is-claimed .advent-door-seal {
+  color: #f0fdf4;
   border-color: #4ade80;
   background: #062211;
   box-shadow: 0 0 0 6px #4ade801a;
@@ -3256,16 +3295,19 @@
 }
 
 .rngmas-ornament.is-open {
+  color: #14532d;
   border-color: #15803d;
   background: #ecfdf5;
 }
 
 .rngmas-ornament.is-claimed {
+  color: #14532d;
   border-color: #15803d;
   background: #d1fae5;
 }
 
 .rngmas-ornament.is-missed {
+  color: #991b1b;
   border-color: #ef4444;
   background: #fee2e2;
 }
@@ -3315,11 +3357,13 @@
 }
 
 .rngmas-star.is-open {
+  color: #78350f;
   border-color: #fbbf24;
   background: #fefce8;
 }
 
 .rngmas-star.is-claimed {
+  color: #14532d;
   border-color: #15803d;
   background: #d1fae5;
 }
@@ -3398,6 +3442,7 @@
 }
 
 .rngmas-path-marker.is-current {
+  color: #1e3a8a;
   border-color: var(--accent);
   background: #eff6ff;
   box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2);
@@ -3512,6 +3557,7 @@
 }
 
 .rngmas-gift-item.is-bought {
+  color: #14532d;
   border-color: #15803d;
   background: #f0fdf4;
 }
@@ -3703,6 +3749,7 @@
 }
 
 .rngmas-flip-face--back {
+  color: #f0fdf4;
   transform: rotateX(180deg);
   background: #092216;
 }
@@ -3746,4 +3793,183 @@
 }
 .winter-event .festival-card {
   background-color: var(--surface);
+}
+
+/* ── Ornament reward track ────────────────────────────────────────────────
+   Sits inside the Advent tree: a single progress rule over four paid stops,
+   so every door the player lights also moves a visible reward bar. */
+.rngmas-ornament-track {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--rngmas-ribbon) 45%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 8% 0%, #fbbf2414, transparent 42%), var(--surface);
+}
+.rngmas-ornament-track-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.rngmas-ornament-track-heading h3 {
+  margin: 4px 0 6px;
+  font-size: 18px;
+}
+.rngmas-ornament-track-heading p {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rngmas-ornament-track-count {
+  color: var(--secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rngmas-ornament-track-count strong {
+  color: var(--rngmas-ribbon);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.rngmas-ornament-track-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--rngmas-ribbon);
+}
+.rngmas-ornament-track-stops {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.rngmas-ornament-track-stops li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg);
+}
+.rngmas-ornament-track-stops li[data-ready="true"] {
+  border-color: var(--rngmas-ribbon);
+  background: color-mix(in srgb, var(--rngmas-ribbon) 10%, var(--bg));
+}
+.rngmas-ornament-track-stops li[data-claimed="true"] {
+  border-color: var(--rngmas-pine);
+  background: color-mix(in srgb, var(--rngmas-pine) 12%, var(--bg));
+}
+.rngmas-ornament-track-stops li[data-upcoming="true"] {
+  opacity: 0.78;
+}
+.rngmas-ornament-track-gift {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rngmas-ribbon) 22%, var(--surface));
+  color: var(--rngmas-ribbon);
+}
+.rngmas-ornament-track-stops
+  li[data-claimed="true"]
+  .rngmas-ornament-track-gift {
+  background: color-mix(in srgb, var(--rngmas-pine) 24%, var(--surface));
+  color: var(--rngmas-pine);
+}
+.rngmas-ornament-track-stops strong {
+  display: block;
+  font-size: 13.5px;
+}
+.rngmas-ornament-track-stops small {
+  display: block;
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.rngmas-ornament-track-stops button {
+  min-width: 96px;
+}
+.rngmas-ornament-track-stops li[data-ready="true"] .rngmas-ornament-track-gift {
+  animation: ornament-ready-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ornament-ready-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--rngmas-ribbon) 18%, transparent);
+    transform: scale(1.06);
+  }
+}
+.rngmas-ornament-track-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rngmas-ribbon) 16%, transparent);
+  color: var(--rngmas-ribbon);
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .rngmas-ornament-track-stops li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "gift copy"
+      "button button";
+  }
+  .rngmas-ornament-track-gift {
+    grid-area: gift;
+  }
+  .rngmas-ornament-track-stops li > div {
+    grid-area: copy;
+  }
+  .rngmas-ornament-track-stops button {
+    grid-area: button;
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rngmas-ornament-track * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.rngmas-ornament-track-forever {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rngmas-pine) 10%, transparent);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.rngmas-ornament-track-forever svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rngmas-pine);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rngmas-ornament-track-stops
+    li[data-ready="true"]
+    .rngmas-ornament-track-gift {
+    animation: none;
+  }
 }

@@ -111,6 +111,27 @@ function updateSecurity(onSecurity, security) {
   if (validSecurity(security)) onSecurity?.(security);
 }
 
+const HTTP_DATE =
+  /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+// Retry-After is either a number of seconds or an HTTP date. Anything that is
+// not a usable future-ish value is ignored rather than guessed.
+export function retryAfterHeaderMs(response, now = Date.now()) {
+  const raw = response?.headers?.get?.("Retry-After");
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const value = raw.trim();
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isFinite(seconds) ? seconds * 1000 : null;
+  }
+  // Only the HTTP-date form is accepted. Date.parse alone is far too eager:
+  // it turns "-5" or "1.5" into dates instead of rejecting them.
+  if (!HTTP_DATE.test(value)) return null;
+  const at = Date.parse(value);
+  if (!Number.isFinite(at)) return null;
+  return Math.max(0, at - now);
+}
+
 async function readJsonResponse(response) {
   try {
     return await response.json();
@@ -122,17 +143,23 @@ async function readJsonResponse(response) {
 function authorityError(
   code,
   message,
-  { reason = "", status = 0, hint = "" } = {},
+  { reason = "", status = 0, hint = "", setupIssue = "" } = {},
 ) {
   const error = new Error(message);
   error.code = code;
-  error.reference = gameAuthorityErrorReference(code, message, hint);
+  error.reference = gameAuthorityErrorReference(
+    code,
+    message,
+    hint,
+    setupIssue,
+  );
   // A support reference alone cannot tell a provider outage from a blocked
   // request. The HTTP status travels with the error so the notice and the
   // console warning say which one happened.
   error.status = Number.isSafeInteger(status) ? status : 0;
   if (reason) error.reason = reason;
   if (hint) error.hint = hint;
+  if (setupIssue) error.setupIssue = setupIssue;
   return error;
 }
 
@@ -248,15 +275,21 @@ export async function requestServerRoll(userId, profileId, onSecurity) {
     const error = authorityError(code, message, {
       status: response.status,
       hint: typeof body?.hint === "string" ? body.hint : "",
+      setupIssue: typeof body?.setupIssue === "string" ? body.setupIssue : "",
       reason: cloudUnavailableReason({
         online: !offline(),
         status: response.status,
         code,
         message,
+        hint: typeof body?.hint === "string" ? body.hint : "",
       }),
     });
+    const retryHeader = retryAfterHeaderMs(response);
     if (Number.isSafeInteger(body?.retryAfterMs) && body.retryAfterMs >= 0)
       error.retryAfterMs = body.retryAfterMs;
+    // A retry hint in headers alone still has to hold the Roll button, or the
+    // player pokes a throttled endpoint until it answers with something worse.
+    else if (retryHeader !== null) error.retryAfterMs = retryHeader;
     throw error;
   }
 
@@ -317,6 +350,7 @@ export function describeCloudVerificationFailure(error) {
     status,
     reason: error.reason ?? "",
     hint: error.hint ?? "",
+    setupIssue: error.setupIssue ?? "",
     where,
   };
 }

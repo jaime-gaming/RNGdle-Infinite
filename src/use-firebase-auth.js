@@ -50,6 +50,45 @@ export function emailLinkActionCodeSettings() {
   };
 }
 
+// A Google link started with linkWithRedirect comes back through
+// getRedirectResult, exactly like a plain sign-in. The credential carries the
+// operation type, so a link can be told apart and reported as one.
+export function linkOutcomeFromRedirect(credential) {
+  const operationType = credential?.operationType;
+  if (operationType !== "link") return null;
+  return {
+    ok: true,
+    linked: true,
+    providerId:
+      credential?.providerId ??
+      credential?.user?.providerData?.[0]?.providerId ??
+      "google.com",
+  };
+}
+
+function linkNoticeKey(profile) {
+  return `rng-link-notice:${profile?.id ?? "device"}`;
+}
+
+export function readLinkNotice(profile) {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(linkNoticeKey(profile));
+    if (!raw) return null;
+    globalThis.sessionStorage.removeItem(linkNoticeKey(profile));
+    return typeof raw === "string" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLinkNotice(profile, text) {
+  try {
+    globalThis.sessionStorage?.setItem(linkNoticeKey(profile), text);
+  } catch {
+    // Storage can be closed; the notice is a convenience, not a requirement.
+  }
+}
+
 export function authMessage(error, fallback) {
   const messages = {
     "auth/account-exists-with-different-credential":
@@ -211,7 +250,14 @@ export function useFirebaseAuth() {
       (credential) => {
         if (!active || !credential?.user) return;
         finishInitialization();
-        setState({ ready: true, user: publicUser(credential.user), error: "" });
+        const link = linkOutcomeFromRedirect(credential);
+        if (link) writeLinkNotice(publicUser(credential.user), "google");
+        setState((current) => ({
+          ...current,
+          ready: true,
+          user: publicUser(credential.user),
+          error: "",
+        }));
       },
       (error) => {
         if (!active || error?.code === "auth/no-auth-event") return;
@@ -461,6 +507,9 @@ export function useFirebaseAuth() {
       if (shouldUseRedirect(error)) {
         try {
           await linkWithRedirect(user, googleProvider());
+          // The result only arrives after the page reloads, so record what is
+          // pending and let the redirect handler confirm it.
+          writeLinkNotice({ id: user.uid }, "google");
           return { ok: true, redirecting: true };
         } catch (redirectError) {
           return {

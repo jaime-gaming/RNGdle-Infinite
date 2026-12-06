@@ -67,7 +67,8 @@ test("About is concise, current, and uses figures from the game", () => {
   ])
     expect(about).toContain(cls);
 
-  expect(about.match(/^\s+title: "/gm)?.length ?? 0).toBe(6);
+  // Three "how to play" steps plus one topic per section, community included.
+  expect(about.match(/^\s+title: "/gm)?.length ?? 0).toBe(7);
   for (const symbol of ["POPULATION", "PETS.length", "gameUrlForLocation"])
     expect(about).toContain(symbol);
   expect(about).not.toContain(String(POPULATION));

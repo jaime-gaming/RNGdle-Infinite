@@ -234,9 +234,9 @@ export const WINTER_ROLL_CHALLENGES = {
     description: "Deliver 25 even-numbered rolls to the market lanterns.",
   },
   frost: {
-    goal: 8,
+    goal: 6,
     title: "Frost signatures",
-    description: "Find 8 rolls ending in 5 to stamp the exchange ledger.",
+    description: "Find 6 rolls ending in 5 to stamp the exchange ledger.",
   },
   golem: {
     goal: 15,

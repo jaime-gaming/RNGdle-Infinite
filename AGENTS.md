@@ -10,10 +10,14 @@ A React + Vite browser game. Players roll a uniformly random whole number from
 on companions, skills, tasks, rebirths and cosmetics. A Cloudflare Worker with
 static assets serves the Vite build from `dist/` at the custom-domain root.
 
-Gameplay remains available without an online account. Local profiles live in
-browser storage. When a build is configured, Firebase Authentication provides
-Google and email/password sign-in, and Cloud Firestore stores one compressed
-progress snapshot at `player_saves/{uid}`. The configured Firebase project is
+Playing requires an account. When a build is configured, Firebase
+Authentication provides Google and email/password sign-in, and Cloud Firestore
+stores one compressed progress snapshot at `player_saves/{uid}`. Builds that
+cannot reach Cloud keep an explicit local-profile path behind the same gate:
+`src/auth-gate.js` decides whether play is allowed and `playGateCopy` supplies
+the exact reason shown on the blocked page, so no screen opens without saying
+why. A profile is always named before a save exists; there is no anonymous
+play flow to fall back to. The configured Firebase project is
 `rngdle-infinite-jg`; its public Web config is in `.env.production` for
 production builds and `.env.example` for local setup. Firestore rules—not API-key
 secrecy—protect each user's save. The old Supabase project and
@@ -36,8 +40,12 @@ RNGmas 2026 and the Battle Pass are the live event exceptions. RNGmas runs from
 Frostfall theme in the Appearance menu (December 1–January 2, after First Light), a 24-door advent calendar on
 `/shop/rngmas`, and five weekly activities. The shop shelf presents the advent tree, reward collection, gift market and exchange; weekly chapters and missions live in Tasks. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
 Christmas Day-only star pays the RNGmas Star aura. Golem Smash uses the next normal online roll as damage after preparing a paid strike.
-`progress.rngmas` (`{ id, claimed, finale, golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) is part of the save
-contract and survives every reset, like permanent cosmetics.
+`progress.rngmas` (`{ id, claimed, ornaments, frostfallKeepsake, finale,
+golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) is
+part of the save contract and survives every reset, like permanent cosmetics.
+`ornaments.claimed` holds the four ornament-track receipts; `frostfallKeepsake`
+is derived from the full-tree receipt and keeps the Frostfall theme in the
+Appearance menu after the event closes.
 
 RNGmas combines RNGween mission/aura art with Black Friday-style offer cards and a stall-visit passport; neither retired event is reactivated. The page
 decoration is `src/components/RngmasDecor.jsx`: a fixed, `aria-hidden`,
@@ -55,7 +63,35 @@ CSS keyframes, and a reduced-motion path for each.
 Dev builds honour
 `VITE_GAME_PREVIEW_AT` (a UTC epoch in milliseconds) to shift the shared game
 clock for previews; production ignores that variable, and Playwright forces it
-off so date-sensitive tests remain deterministic. Special & Limiteds banners
+off so date-sensitive tests remain deterministic. A preview must never be pinned to a stale season: `.env.test`
+and `.env.development` both leave the clock at 0 (the real calendar day), and
+only `npm run sandbox:winter` freezes a date, by passing it in the environment.
+
+Browsing never needs an account. `cloudGameAccess` may refuse play, but the
+refusal only replaces the roll surface: Shop, Pass, Tasks, Badges and History
+render for a visitor with no save. Gate copy must say what is still open, and
+`tools/render-sim/app-shell.mjs` asserts the shell is never reduced to the gate.
+
+A repeated notice is one card with a counter, capped at `REPEAT_LIMIT`. A
+retrying action that keeps failing would otherwise climb without limit; the
+pending-season warning reached five figures. Anything that reschedules itself
+must keep its timer in a ref, clear it on cleanup, and stop after a fixed number
+of attempts (`PASS_SWITCH_RETRIES`).
+
+Frostfall and the RNGmas pass are one season, so they share one colour system:
+`RNGMAS_TEMPORARY_THEMES` entries carry an `accent`, `main.jsx` writes it to
+`--season-accent`, and `rngmas.css` mixes every surface from it exactly like
+`battle-pass.css` does. Adding a skin means adding an accent, not a palette.
+
+New Year's Eve (`src/new-year.js`) runs an hourly world event across all of
+31 December UTC. Each hour has its own name, accent and EP multiplier
+(`NEW_YEAR_HOURS`), rising to ×5 in the last hour, and it costs the player
+nothing: `newYearMultiplier` is a free factor that stacks on top of their own
+boosts. A roll keeps the rate of the hour it was rolled in, so a late save never
+loses an event it earned. `src/components/NewYearBanner.jsx` + `new-year.css`
+render the countdown above the header, one day before and during the event, and
+must stay a single small ticking leaf so the boards do not re-render each
+second. Special & Limiteds banners
 and wardrobe filters appear only when the save owns an event aura. Aura cards
 have a rarity preview. Moving reveal digits are lighter than landed digits
 using opacity only, without adding backgrounds, borders, underlines or other
@@ -64,9 +100,10 @@ decorations.
 The Battle Pass (`src/battle-pass.js`) uses individually configured season
 end dates or durations. Only launched seasons are listed; a successor requires
 an explicit code update, and the interface must not reveal its name or date in
-advance. First Light
-starts on 2026-11-18. Its accent is shared by `/pass`, the temporary theme and
-the active Pass navigation animation. Every pass mission — daily, weekly and
+advance. Only the RNGmas pass runs (December 1 – January 2 UTC); First Light is
+retired and no pass covers the dates before it. The live season's accent is
+shared by `/pass`, its temporary theme and the active Pass navigation
+animation. Every pass mission — daily, weekly and
 season milestones — is listed on the Tasks page in its own section; `/pass`
 keeps the reward track. BPEP advances the pass but is not a shop wallet. Once
 the 15,000-BPEP track is complete, every additional BPEP earned from an online
@@ -75,10 +112,16 @@ reward that completes the track converts too. The optional premium track is
 bought with EP, never real money. Levels 5, 15 and
 25 add a consumable boost charge (the premium track pays two) without touching
 their EP, the season milestone `pass-season-boost` pays one more, and one charge
-a day can be bought for `PASS_BOOST_PRICE` EP; one boost runs at a time and
-multiplies banked roll EP for a few minutes through
-`walletMultiplier(progress, skills, at)`. Charges survive a
-season change, Rebirth, Prestige, Rollback and Fresh Start. Reward tracks are visible,
+a day can be bought for `PASS_BOOST_PRICE` EP. Windows run one at a time and
+queue behind each other (`boostWindows`, `activateBoost`, `BOOST_QUEUE_LIMIT`):
+a charge of the running boost extends its own window, a different boost waits
+its turn, and only the running window multiplies banked roll EP through
+`boostMultiplier(progress, skills, at)`. Past level 30, `progress.battlePass.overflow`
+counts the BPEP banked after the track for display only: the flat 100 EP per
+BPEP is the whole rule, with no milestone table, bonus tier or extra cosmetic.
+Keep it that way — a second reward rule past the end is what made the panel
+confusing. Charges and the overflow
+counter survive a season change, Rebirth, Prestige, Rollback and Fresh Start. Reward tracks are visible,
 each reward claims once, and earned rewards are delivered automatically when a
 season closes. `progress.battlePass` survives Rebirth, Prestige, Rollback and
 Fresh Start. The pass and other dated gameplay use the shared
@@ -106,7 +149,16 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   reveal resumes the same result; it must never reroll or credit twice.
 - **Scoring is data, not UI code.** Badge values and ranks come from prepared
   tables in `public/data/` (generated by `tools/prepare-game-data.mjs`). Do not
-  hand-edit those tables.
+  hand-edit those tables. Each table is served as raw bytes at a
+  content-hashed `.bin` path listed in `src/data/game-index.json`, hashed with
+  SHA-256 on arrival; `src/load-index.js` still accepts the older
+  `gzip-base64` JSON envelope while a deploy is rolling out. Never reintroduce
+  base64 or `Content-Encoding: gzip` on those files: both undo the one-pass
+  decode, and the cache headers assume an immutable hash name.
+- **First load is EP-only.** The worker answers `init` as soon as the scoring
+  table is in memory; the larger badge grid downloads alongside and is joined
+  before the first roll. Do not make the loading screen wait on anything else
+  (account, Cloud, badge bytes); `tests/loading-screen.spec.js` enforces it.
 - **Repair saves instead of losing them.** `parseAndRepairProgress` keeps valid
   data, records repairs and backs up original bytes. New fields need a default
   in `emptyProgress()`, defensive parsing, and a malformed-save test.
@@ -215,11 +267,21 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   empty one.
 - `sale-reward` activity rows stay parseable and visible in history; they carry
   no EP and never count as spending.
-- `rngmas` records (`{ id, claimed, finale, golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) keep the advent doors
-  opened, the Christmas Day star and each golem's damage, strikes and defeat.
+- `rngmas` records (`{ id, claimed, ornaments, frostfallKeepsake, finale,
+golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`)
+  keep the advent doors opened, the ornament-track receipts, the Christmas Day
+  star and each golem's damage, strikes and defeat.
   Rewards are always re-derived from the record (`rngmasRewardIds`), so a
-  hand-edited save cannot invent a calendar aura. Junk or foreign records are
-  repaired to an empty one.
+  hand-edited save cannot invent a calendar aura or a keepsake ticket. The
+  Golden Ticket is a keepsake id, not a shop product: `owned` accepts it only
+  so the wardrobe can show it, and `parseRngmas` re-derives `frostfallKeepsake`
+  from the `ornaments-24` receipt. Junk or foreign records are repaired to an
+  empty one.
+- `rngmas.festival.daily` (`src/winter-daily.js`) stores one UTC day key, the
+  per-task counts, the collected final digits and the claimed task ids. A
+  record from another day resets on parse; counts are bounded by each task's
+  goal. Three tasks rotate per day from `WINTER_DAILY_POOL`, and the reducer
+  claims them through `claim-winter-daily` exactly once.
 - `advent-claim`, `golem-smash` and `golem-reward` activity rows stay parseable
   and visible in history.
 - `battlePass` keeps the current season, BPEP, premium flag, claimed rewards,
@@ -310,6 +372,7 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
 | `src/tasks.js`, `src/history-tally.js`           | Daily/weekly tasks and historical profile totals.                           |
 | `src/shop-data.js`                               | Products, shelves, aura families and timing upgrades.                       |
 | `src/rngmas.js`, `src/use-rngmas.js`             | RNGmas schedule, advent calendar, golems and rewards.                       |
+| `src/winter-daily.js`                            | UTC daily task rotation, progress and claim helpers.                        |
 | `src/rngmas.css`, `src/rngmas-auras.css`         | RNGmas shelf, snow decoration and winter aura art.                          |
 | `src/changelog.js`, `src/app-update.js`          | Release notes, unseen-version marker and update identity.                   |
 | `src/components/`                                | Game, account and profile UI.                                               |
@@ -359,6 +422,51 @@ that fails to render (an undefined identifier in a hook, for example) fails
 without a downloaded browser. Playwright stays the end-to-end check, but it
 cannot catch an error that only appears at runtime, so run `test:render` after
 touching `src/main.jsx`, `src/use-progress.js` or the overlay.
+
+The pass season switch must stay independent of Cloud readiness. It is local
+arithmetic over the save and the clock: `src/main.jsx` no longer waits for
+`cloud.ready`, and `src/use-progress.js` exempts `initialize-pass-season` from
+the cloud-gate guard. A stalled sign-in or an unverified device must never pin
+the Pass page to a closed season.
+
+That exemption is narrow on purpose. The switch still refuses when the device
+copy cannot be read, because it grants EP and cosmetics; writing those onto a
+stale copy would overwrite the disk. It also still fails when the new state
+cannot be saved. Refusing and retrying is the safe outcome, granting is not.
+`tools/render-sim/pass-season-switch.mjs` mounts the real `useProgress` with a
+stale season-1 save and asserts the switch, the archive entry, that the new
+rewards are not pre-claimed, and that an unreadable copy is refused with the
+save left exactly as it was.
+
+Carrying `battlePass.claimed` across a season change is a bug, not a fix: claim
+keys are `track-level` and identical in every season, so a carried list marks the
+whole new track as already claimed. Repeats stay safe because
+`grantPassReward` pays `repeatEP` for a cosmetic the player already owns.
+
+Nothing in the pass may be pinned to one season's index. The temporary theme is
+built from the live season (`passTemporaryThemes`), the accents come from
+`--season-accent`, and `data-pass-theme` styles whichever theme is active. A
+hardcoded `index === 1` check is how the winter pass ended up with no theme of
+its own.
+
+The Settings wardrobe is a preview of owned looks only. It lists what
+`progress.owned` already holds, renders each look on a sample number box, and
+lets the player equip one. It must never name, price or preview an unowned
+aura: no catalogue, no locked placeholders, no "not owned" copy. Use the game's
+own surface/border/`--green` tokens so it reads as part of the shop, not a
+separate tool.
+
+A Google sign-in connected by redirect reloads the page, so its result cannot
+return to the caller. `linkWithRedirect` records a one-shot notice through
+`writeLinkNotice`, `getRedirectResult` confirms the `link` operation type and
+`CloudAccount` reports it with `readLinkNotice`. Keep that path working: without
+it the panel silently looks unchanged after a successful link.
+
+Throttling follows the standard header. `jsonResponse` in `src/edge-worker.js`
+and `src/game-session.js` adds `Retry-After` to a 429 with `retryAfterMs`, and
+`retryAfterHeaderMs` in `src/game-authority-client.js` reads it back, so the Roll
+button holds even when the body carries no usable hint. Only an integer number
+of seconds or a real HTTP date is accepted; `Date.parse` alone is too eager.
 
 Re-run `verify:cloud` after changing `src/cloud-save.js`,
 `src/use-progress.js` or `firestore.rules`; it is the only automated check of the
@@ -451,7 +559,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix4`; do not change it
+  flow. The current label is exactly `v0.6.1fix5`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -494,11 +602,19 @@ extra skill rolls do not add progress. Weekly claims grant their permanent aura,
 modest EP (the last two weeks), Snowcoins and chapter-specific boost bundles. RNGmas 2026 is pass
 season 2, December 1–January 2 UTC. The local dev preview is December 17 UTC.
 
-Pass reward definitions are resolved by saved `seasonId` through `passRewardsFor`.
-Never use the First Light `BATTLE_PASS_REWARDS` constant directly for live claims,
-receipt repair, rollover delivery or the Pass page. RNGmas uses Snowglobe (free
-10), Midnight Carillon (premium 20) and Polar Crown (premium 30), with a smaller
-EP budget retained from its original schedule. Existing First Light ownership stays intact.
+Pass reward definitions are resolved through `passRewardsFor`, which returns the
+live season only. Every claim, receipt repair, rollover delivery and the Pass page
+must go through it. RNGmas uses Snowglobe (free 10), Midnight Carillon (premium 20) and Polar Crown (premium 30), with a smaller EP budget than the retired
+schedule.
+
+First Light (season 1) is removed: no season record, name, theme, track or reward
+table for it exists, and its two auras plus the "first-light-pass" theme are
+deleted. Only history stays readable — earned cosmetics in `owned`, `pass-reward`
+rows in `history`, and archive entries. `RETIRED_SEASON_ENDS` keeps
+`seasonEndFor(1)` returning 1 December so the Frostfall handover date and old
+archive labels still resolve; do not delete it. `seasonLabel("season-1")`
+degrades to "Season 1" with no invented name, and `passRewardsFor` never pays a
+retired table even if an old save still says `seasonId: "season-1"`.
 The Cloud verification outage fixes from upstream `d513747` are integrated;
 the event branch retains version `v0.6.1` rather than the main patch label.
 
@@ -588,8 +704,8 @@ under TEMPORAL, without an explanatory paragraph. Keep its existing accessible
 checkbox state, persistence and responsive decoration behavior.
 
 `src/winter-festival.js` defines three season-long tasks, four explicitly timed
-live activities. RNGmas offers eight event auras and five companion skins,
-plus three separate pass auras. Historical aura identities stay parseable but
+live activities. RNGmas offers eight event auras, five companion skins and one
+full-tree keepsake aura, plus three separate pass auras. Historical aura identities stay parseable but
 are not offered by new missions or the market. The saved `rngmas.festival` record has bounded roll/
 7-containing counters, distinct final digits, task claims and per-live-window
 count/digit/claim receipts. Default, parse and compare all dimensions. Main online
@@ -597,6 +713,33 @@ settlement updates it once; extra skill/offline rolls never count. The gift driv
 is four paid 5-Snowcoin in-game parcels, not a real-world donation. All tasks and
 live claims validate their UTC window in the reducer. Market companion-skin offers grant
 permanent ownership without boost charges. Preserve all old receipts and resets.
+
+### Event ornament track and daily warm-up
+
+The Advent tree carries two extra reward layers beside the single doors:
+
+- **Ornament track** (`ORNAMENT_MILESTONES` in `src/rngmas.js`). Four paid
+  stops at 6 / 12 / 18 / 24 lit doors, claimed through
+  `claim-ornament-milestone`. Rewards are EP, Snowcoins and banked boost
+  charges; the 24-door stop also grants the Golden Ticket keepsake and
+  `frostfallKeepsake`. Stops are `data-ready` / `data-claimed`, so the bar and
+  the buttons stay legible without colour alone. The milestone is only
+  reachable when `claimed.length` already covers `milestone.at`, and every
+  claim is re-validated in the reducer.
+- **Daily warm-up** (`src/winter-daily.js` plus `DailyTasks` in
+  `src/components/WinterTasks.jsx`). Three tasks per UTC day from a validated
+  pool, each paying EP and Snowcoins once. The panel lives above the Tasks
+  tabs, explains the UTC reset and shows a countdown. The reducer action is
+  `claim-winter-daily`; counts, digits and claims all live under
+  `rngmas.festival.daily`.
+
+`winterRewardSource(id)` returns `{ label, where, route, opensAt, closesAt,
+section }` for every winter cosmetic, and `winterRewardUnlockable(source, at)`
+is true only while that source is open. The collection card in
+`WinterFestival` uses it for the **Unlockable** badge: the badge is a real link
+to `/tasks?event=rngmas&week=<id>` or `/shop/rngmas`, and it disappears (back
+to a plain "Locked" card with the place named) once the source window closes.
+Keep `where` in plain English, one arrow path per line.
 
 ### Event Tasks and seasonal settings
 
@@ -686,8 +829,16 @@ relax Firestore security to resolve an outage. An unauthenticated 401 proves
 only the route and presence checks; it does not prove the secret works, IAM is
 correct, or an authenticated roll succeeds. CL316 covers deployment setup,
 CL317 the save read and CL318 a Worker dependency. When the updated Worker is
-deployed, `/api/game/status` returns a safe `setupIssue` for the three missing
-configuration checks; it cannot validate the secret's contents or IAM.
+deployed, `/api/game/status` runs a dependency self-check before answering:
+a healthy store returns `401 sign-in-required` with `storeChecked: true`, and a
+failure returns `503 game-security-unavailable`, `hint: "deployment"` and one
+safe `setupIssue`: `service-account-missing`, `token-unavailable`,
+`firestore-unreachable` or `game-session-binding-missing`. With
+`?checkSave=1` an anonymous call reports `saveChecked: false` because no player
+token was supplied. The check validates the secret's JSON shape (accepting a
+JSON-string-wrapped paste), then signing, then a Firestore project read; it
+still cannot prove IAM for a real player or that an authenticated roll
+succeeds. `storeChecked: true` on a 401 is not proof that sync works.
 Sampling can omit errors. If restrictions are reviewed and cleared through
 trusted administrative tooling, preserve the account cooldown and save.
 

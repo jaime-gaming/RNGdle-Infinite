@@ -38,6 +38,7 @@ import {
   passPeriodKey,
   passOverflowEP,
   passRewardState,
+  passRewardsFor,
   rewardKey,
 } from "../src/battle-pass.js";
 import { compareSaveRichness, saveHasProgress } from "../src/cloud-save.js";
@@ -45,7 +46,8 @@ import { allBadgeMetadata } from "../src/infinite-badges.js";
 import { PETS, petDrop, PET_DROP_CHANCE } from "../src/pets.js";
 import { auraProducts, shopProducts } from "../src/shop-data.js";
 
-const at = Date.UTC(2026, 10, 18, 12);
+// Only the RNGmas pass is live now; First Light is retired.
+const at = Date.UTC(2026, 11, 18, 12);
 const ids = allBadgeMetadata.map((badge) => badge.id);
 const saved = (page) => readSavedProgress(page);
 
@@ -113,18 +115,16 @@ test("pass progression targets a season-long pace and avoids extreme mission goa
   expect(seasonBoost.goal).toBe(60);
 });
 
-test("the current season is manually scheduled and never advertises a successor", () => {
-  expect(battlePassSeason(BATTLE_PASS_FIRST_START).id).toBe("season-1");
-  expect(battlePassSeason(Date.UTC(2026, 11, 1) - 1).id).toBe("season-1");
-  const closed = battlePassSeason(
-    BATTLE_PASS_FIRST_START + BATTLE_PASS_SEASON_MS,
-  );
-  expect(closed.id).toBe("season-2");
-  expect(closed.active).toBe(true);
-  expect(closed.name).toBe("RNGmas 2026");
-  expect(battlePassSeason(Date.UTC(2027, 0, 2)).active).toBe(false);
-  expect(closed).not.toHaveProperty("nextName");
+test("the live season is manually scheduled and never advertises a successor", () => {
+  // First Light is retired: before RNGmas opens, the winter pass is upcoming
+  // rather than a First Light track running.
   expect(battlePassSeason(BATTLE_PASS_FIRST_START - 1).upcoming).toBe(true);
+  expect(battlePassSeason(BATTLE_PASS_FIRST_START).id).toBe("season-2");
+  expect(battlePassSeason(BATTLE_PASS_FIRST_START).active).toBe(true);
+  const live = battlePassSeason(BATTLE_PASS_FIRST_START);
+  expect(live.name).toBe("RNGmas 2026");
+  expect(battlePassSeason(Date.UTC(2027, 0, 2)).active).toBe(false);
+  expect(live).not.toHaveProperty("nextName");
 
   const noRoll = emptyBattlePass();
   expect(
@@ -135,7 +135,7 @@ test("the current season is manually scheduled and never advertises a successor"
       type: "initialize-pass-season",
       at: BATTLE_PASS_FIRST_START,
     }).battlePass.seasonId,
-  ).toBe("season-1");
+  ).toBe("season-2");
 
   const pass = readyPass();
   pass.xp = 750;
@@ -161,7 +161,7 @@ test("online rolls advance Tasks and the pass together; offline rolls do neither
     roll("online", at),
   );
   expect(online.tasks.daily.counts.rolls).toBe(1);
-  expect(online.battlePass.seasonId).toBe("season-1");
+  expect(online.battlePass.seasonId).toBe("season-2");
   expect(online.battlePass.missions.daily.counts.rolls).toBe(1);
   expect(online.battlePass.missions.season.counts.rolls).toBe(1);
 
@@ -273,8 +273,10 @@ test("only BPEP beyond the finished track converts into EP", () => {
     { type: "claim-pass-mission", id: mission.id, at },
   );
   const overflowBpep = mission.reward - 100;
+  // Flat conversion only: past level 30 there is no second reward rule.
   const bonusEP = overflowBpep * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
   expect(claimed.battlePass.xp).toBe(BATTLE_PASS_MAX_XP);
+  expect(claimed.battlePass.overflow).toBe(overflowBpep);
   expect(claimed.balance).toBe(bonusEP);
   expect(claimed.totalEarned).toBe(bonusEP);
   expect(claimed.cycleEarnedEP).toBe(0);
@@ -350,7 +352,7 @@ test("the pass does not roll into an unannounced season automatically", () => {
   const state = { ...emptyProgress(), profile: testProfile, battlePass: pass };
   const afterWindow = Date.UTC(2027, 0, 2) + 1000;
   const settled = applyProgress(state, roll("after-season", afterWindow));
-  expect(settled.battlePass.seasonId).toBe("season-1");
+  expect(settled.battlePass.seasonId).toBe("season-2");
   expect(settled.battlePass.xp).toBe(pass.xp);
   expect(settled.battlePass.archive).toEqual([]);
   expect(settled.owned).not.toContain("pass-signal");
@@ -407,7 +409,7 @@ test("rebirth and fresh start keep the pass, and cloud comparison sees pass prog
   const premiumLocal = {
     ...emptyProgress(),
     profile: testProfile,
-    battlePass: { ...emptyBattlePass(), seasonId: "season-1", premium: true },
+    battlePass: { ...emptyBattlePass(), seasonId: "season-2", premium: true },
   };
   const premiumCloud = { ...emptyProgress(), profile: testProfile };
   expect(compareSaveRichness(premiumLocal, premiumCloud)).toBe("local");
@@ -421,7 +423,7 @@ test("malformed pass saves repair without losing the rest of the profile", () =>
     balance: 123,
     totalEarned: 123,
     battlePass: {
-      seasonId: "season-1",
+      seasonId: "season-2",
       xp: "lots",
       premium: "yes",
       claimed: "free-1",
@@ -432,7 +434,8 @@ test("malformed pass saves repair without losing the rest of the profile", () =>
   expect(repaired.progress.balance).toBe(123);
   expect(repaired.progress.battlePass).toEqual({
     ...emptyBattlePass(),
-    seasonId: "season-1",
+    seasonId: "season-2",
+    overflow: 0,
   });
   expect(repaired.repairs.join(" ")).toMatch(/battle pass/i);
 });
@@ -551,6 +554,8 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
 });
 
 test("the premium variant is permanent, cosmetic, and never a shop or drop companion", () => {
+  // The Axolotl variant is an older seasonal reward, so it arrives on a save
+  // that already owns it. The point here is that it stays cosmetic and permanent.
   const pass = readyPass();
   pass.xp = BPEP_PER_LEVEL * 20;
   pass.premium = true;
@@ -558,20 +563,22 @@ test("the premium variant is permanent, cosmetic, and never a shop or drop compa
     ...emptyProgress(),
     profile: testProfile,
     battlePass: pass,
+    owned: [BATTLE_PASS_VARIANT.id],
     balance: 0,
     totalEarned: 0,
   };
+  const level20 = passRewardsFor(pass.seasonId).find((row) => row.level === 20);
   state = applyProgress(state, {
     type: "claim-pass-reward",
     level: 20,
     track: "premium",
     at,
   });
-  expect(state.owned).toContain(BATTLE_PASS_VARIANT.id);
+  expect(state.owned).toContain(level20.premium.id);
   expect(state.balance).toBe(0);
   expect(state.history.at(-1)).toMatchObject({
     type: "pass-reward",
-    productId: BATTLE_PASS_VARIANT.id,
+    productId: level20.premium.id,
     ep: 0,
   });
   expect(() =>
@@ -624,12 +631,14 @@ test("the premium variant is permanent, cosmetic, and never a shop or drop compa
     { type: "fresh-start", at },
   );
   expect(fresh.owned).toContain(BATTLE_PASS_VARIANT.id);
+  // Receipt repair resolves the live season, and an older live cosmetic still
+  // comes back from its saved receipt after the owned list is wiped.
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
-  expect(repaired.owned).toContain(BATTLE_PASS_VARIANT.id);
+  expect(repaired.owned).toContain(level20.premium.id);
 });
 
 test("a daily pass mission swaps once and the replacement starts from its own baseline", () => {
-  const pass = { ...emptyBattlePass(), seasonId: "season-1" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
   const before = activePassMissionIds(pass, "daily", at);
   const state = { ...emptyProgress(), profile: testProfile, battlePass: pass };
   const swapped = applyProgress(state, {
@@ -697,7 +706,7 @@ test("a daily pass mission can be swapped once on the Tasks page", async ({
   page,
 }) => {
   // A fresh pass has no counts, so every daily mission is still open.
-  const pass = { ...emptyBattlePass(), seasonId: "season-1" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
   await seedProgress(page, { battlePass: pass });
   await pauseClockAt(page, new Date(at));
   await page.goto("/tasks");
@@ -732,7 +741,7 @@ test("boost saves repair multiple live windows without stacking multipliers", ()
   );
   expect(parsed.repaired).toBe(true);
   expect(parsed.boosts.active).toEqual([
-    { id: "boost-spark", until: at + 60_000 },
+    { id: "boost-spark", startsAt: 0, until: at + 60_000 },
   ]);
   expect(boostMultiplier(parsed.boosts, at)).toBe(1.5);
 });
@@ -754,8 +763,10 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
     at,
   });
   expect(claimed.battlePass.boosts.charges).toEqual({ "boost-spark": 1 });
-  // The boost is an extra reward: level 5 still pays the EP it always paid.
-  expect(claimed.balance).toBe(25000);
+  // The boost is an extra reward: level 5 still pays its live-season EP.
+  const level5 = passRewardsFor(pass.seasonId).find((row) => row.level === 5)
+    .free.ep;
+  expect(claimed.balance).toBe(level5);
   expect(boostMultiplier(claimed.battlePass.boosts, at)).toBe(1);
 
   expect(() =>
@@ -795,7 +806,7 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
   });
   expect(extended.battlePass.boosts.charges).toEqual({});
   expect(extended.battlePass.boosts.active).toEqual([
-    { id: "boost-spark", until: at + 30 * 60_000 },
+    { id: "boost-spark", startsAt: at, until: at + 30 * 60_000 },
   ]);
   expect(extended.history.at(-1).until).toBe(at + 30 * 60_000);
   expect(boostMultiplier(extended.battlePass.boosts, at + 60_000)).toBe(1.5);
@@ -810,13 +821,19 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
       },
     },
   };
-  expect(() =>
-    applyProgress(differentCharge, {
-      type: "activate-boost",
-      id: "boost-surge",
-      at,
-    }),
-  ).toThrow("different boost is already running");
+  // A second boost waits its turn behind the running window instead of
+  // blocking the purchase, and it never multiplies on top of it.
+  const queued = applyProgress(differentCharge, {
+    type: "activate-boost",
+    id: "boost-surge",
+    at,
+  });
+  expect(queued.battlePass.boosts.active.map((entry) => entry.id)).toEqual([
+    "boost-spark",
+    "boost-surge",
+  ]);
+  expect(boostMultiplier(queued.battlePass.boosts, at + 60_000)).toBe(1.5);
+  expect(boostMultiplier(queued.battlePass.boosts, at + 16 * 60_000)).toBe(2);
 
   // The multiplier is real EP: the same roll banks more inside the window than
   // outside it, while cycle gates still count only the number itself.
@@ -853,7 +870,7 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
 });
 
 test("a boost charge can also be bought with EP, once a day", () => {
-  const pass = { ...emptyBattlePass(), seasonId: "season-1" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
   const rich = {
     ...emptyProgress(),
     profile: testProfile,
@@ -983,14 +1000,11 @@ test("every boost level keeps its EP and the premium track doubles the charge", 
     "boost-overdrive",
     "boost-overdrive",
   ]);
-  expect(BATTLE_PASS_REWARDS[29].premium.id).toBe("pass-firstlight");
+  // First Light is retired, so its Crown is not part of any live table.
+  expect(BATTLE_PASS_REWARDS[29].premium.kind).toBe("ep");
   expect(
-    BATTLE_PASS_COSMETICS.find((item) => item.id === "pass-firstlight"),
-  ).toMatchObject({
-    family: "battle-pass",
-    eventOnly: true,
-    passReward: true,
-  });
+    BATTLE_PASS_COSMETICS.some((item) => item.id === "pass-firstlight"),
+  ).toBe(false);
 });
 
 test("a running boost can be extended with a matching charge without stacking it", async ({
@@ -1043,4 +1057,52 @@ test("before the first season the pass shows its opening date and locks Shop pur
   await expect(
     page.getByRole("button", { name: /Unlock in Shop/ }),
   ).toBeDisabled();
+});
+
+test("past level 30 the only reward is flat EP, paid once per BPEP", () => {
+  const pass = readyPass();
+  pass.xp = BATTLE_PASS_MAX_XP;
+  pass.overflow = 149;
+  const state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    battlePass: pass,
+  };
+  const first = applyProgress(state, roll("posttrack-1", at));
+  expect(first.battlePass.overflow).toBe(150);
+  const rollEvent = first.history.find((event) => event.id === "posttrack-1");
+  // One BPEP past the track, one flat payout. No milestone bonus anywhere.
+  expect(rollEvent.passEP).toBe(BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
+  expect(rollEvent.passBonus).toBeUndefined();
+  expect(first.balance).toBe(
+    evaluate(1337).totalEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
+  );
+
+  // Replaying the same receipt must not pay again.
+  const repeat = applyProgress(first, roll("posttrack-1", at));
+  expect(repeat.balance).toBe(first.balance);
+  expect(repeat.battlePass.overflow).toBe(150);
+
+  // A later roll only pays its own BPEP, never a bonus for the banked total.
+  const second = applyProgress(first, roll("posttrack-2", at + 1_000));
+  expect(
+    second.history.find((event) => event.id === "posttrack-2").passEP,
+  ).toBe(BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
+  expect(second.battlePass.overflow).toBe(151);
+  expect(second.balance).toBe(
+    first.balance + evaluate(1337).totalEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
+  );
+});
+
+test("a malformed overflow counter repairs to zero without touching the rest", () => {
+  const pass = { ...readyPass(), overflow: "many" };
+  const repaired = parseAndRepairProgress(
+    JSON.stringify({
+      ...emptyProgress(),
+      profile: testProfile,
+      battlePass: pass,
+    }),
+  );
+  expect(repaired.progress.battlePass.overflow).toBe(0);
+  expect(repaired.progress.profile.username).toBe(testProfile.username);
 });

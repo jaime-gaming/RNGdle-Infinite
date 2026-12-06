@@ -3,6 +3,7 @@ import {
   WINTER_ROTATIONS,
   winterRollMatches,
 } from "./winter-rotation.js";
+import { emptyWinterDaily, recordWinterDaily } from "./winter-daily.js";
 export const WINTER_EXCLUSIVES = [
   ["lantern", "Lantern Keeper", "#451a03", "#fbbf24", "bell"],
   ["ribbon", "Ribbon Runner", "#4c0519", "#fda4af", "gift"],
@@ -26,6 +27,25 @@ export const WINTER_EXCLUSIVES = [
   winterArt: art,
   description: `An exclusive RNGmas 2026 aura. ${name} stays in your collection after winter ends.`,
 }));
+
+// The full-tree keepsake. It is granted by the ornament track, never sold, and
+// stays in the wardrobe like every other permanent aura.
+export const WINTER_KEEPSAKES = [
+  {
+    id: "rngmas-golden-ticket",
+    name: "Golden Ticket",
+    kind: "aura",
+    family: "rngmas",
+    eventOnly: true,
+    limited: true,
+    ornamentReward: true,
+    swatch: ["#3f2d05", "#fde68a"],
+    icon: "ticket",
+    winterArt: "ticket",
+    description:
+      "Every door lit on the RNGmas tree. A warm gold keepsake that stays in your collection forever.",
+  },
+];
 
 export const WINTER_SPECIAL_TASKS = [
   {
@@ -142,6 +162,7 @@ export function emptyWinterFestival() {
     digits: [],
     claimed: [],
     rewardClaims: [],
+    daily: emptyWinterDaily(),
     live: Object.fromEntries(
       WINTER_LIVE_EVENTS.map((event) => [
         event.id,
@@ -207,6 +228,7 @@ export function recordWinterFestival(record, result, at) {
     digits: [...new Set([...stats.digits, last])],
     live: { ...stats.live },
   };
+  next.daily = recordWinterDaily(stats.daily, at, result.number);
   for (const event of WINTER_LIVE_EVENTS) {
     if (at < event.start || at >= event.end || event.metric === "donations")
       continue;

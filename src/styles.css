@@ -60,39 +60,59 @@
   background: var(--bg);
   color: var(--text);
 }
-:root[data-pass-theme="first-light-pass"] {
-  --pass-accent: var(--season-accent, #fbbf24);
+/* The active pass tints the whole page from its own season accent. Neutral
+   surfaces stay near-grey so scores, rarities and auras keep their contrast;
+   the seasonal hue arrives through --pass-accent mixes rather than a hand-picked
+   palette per season. */
+:root[data-pass-theme] {
+  --pass-accent: var(--season-accent, #7dd3fc);
   --primary: var(--pass-accent);
   --accent: var(--pass-accent);
-  --bg: #11191b;
-  --surface: #1a2727;
-  --text: #fff5df;
-  --muted: #b7ad96;
-  --secondary: #d4c9ad;
-  --border: #3c4a40;
-  --hover: #293a36;
-  --green: #efc05a;
-  --green-bg: color-mix(in srgb, var(--pass-accent) 15%, #1a2727);
-  --danger: #ffaaa0;
-  --danger-border: #ffaaa066;
-  --warning: #ffd27b;
-  --rank-exceptional: #ffdf91;
-  --rank-excellent: #a4e0d4;
-  --rank-above: #76c9c7;
-  --rank-below: #e7a783;
-  --rank-low: #ed918b;
-  --scrim: #000b;
-  --scrim-strong: #0008;
-  --button: #fff5df;
-  --shadow: 0 10px 34px #07110f55;
-  background: var(--bg);
+  color-scheme: dark;
+  --bg: color-mix(in srgb, var(--pass-accent) 7%, #101317);
+  --surface: color-mix(in srgb, var(--pass-accent) 4%, #171b20);
+  --hover: color-mix(in srgb, var(--pass-accent) 9%, #1c2127);
+  --border: color-mix(in srgb, var(--pass-accent) 14%, #2c333b);
+  --text: #eef2f6;
+  --secondary: #b9c2cc;
+  --muted: #8b95a1;
+  --green: color-mix(in srgb, var(--pass-accent) 55%, #9ae6c9);
+  --green-bg: color-mix(in srgb, var(--pass-accent) 15%, #171b20);
+  --danger: #f2a6a6;
+  --danger-border: #f2a6a666;
+  --warning: #f0c674;
+  --rank-exceptional: #f3d27d;
+  --rank-excellent: #8fdcb7;
+  --rank-above: #7fd0cf;
+  --rank-below: #eeb08c;
+  --rank-low: #ef9797;
+  --scrim: #0009;
+  --scrim-strong: #0007;
+  --button: #eef2f6;
+  --shadow: 0 10px 34px #00000055;
+  background-color: var(--bg);
   color: var(--text);
 }
-:root[data-pass-theme="first-light-pass"] {
-  background:
-    radial-gradient(ellipse at 12% 0%, #fbbf2418, transparent 34rem),
-    radial-gradient(ellipse at 92% 48%, #f49f3510, transparent 42rem),
-    linear-gradient(160deg, #11191b, #131f20 62%, #171f1d);
+:root[data-pass-theme],
+:root[data-pass-theme] body {
+  background-image:
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in srgb, var(--pass-accent) 12%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      ellipse at 92% 48%,
+      color-mix(in srgb, var(--pass-accent) 7%, transparent),
+      transparent 42rem
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--pass-accent) 5%, #101317),
+      color-mix(in srgb, var(--pass-accent) 2%, #12161a) 62%,
+      #101317
+    );
+  background-attachment: fixed;
 }
 body {
   margin: 0;
@@ -193,7 +213,7 @@ svg .cut-line {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   white-space: nowrap;
   border-radius: 6px;
@@ -829,31 +849,46 @@ footer button:hover,
 .footer-discord:hover {
   color: var(--text);
 }
+/* Sits beside the wordmark, raised to the title line instead of centred on the
+   two-line block, so it reads as part of the logo rather than a stray icon. */
+/* The wordmark and its Discord mark are one unit, so the gap between the title
+   and the logo is owned by .brand-lockup instead of by negative margins that
+   drift at each breakpoint. */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .header-discord {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  color: #5865f2;
-  text-decoration: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
   padding: 0;
+  color: var(--accent);
+  text-decoration: none;
   background: none;
   border: none;
   border-radius: 6px;
-  cursor: pointer;
   transition:
-    background-color 0.2s ease,
+    color 0.2s ease,
     transform 0.2s ease;
 }
 .header-discord svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   display: block;
+  fill: currentColor;
 }
 .header-discord:hover {
-  background: color-mix(in srgb, #5865f2 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 70%, white);
   transform: translateY(-1px);
+}
+.header-discord:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .footer-discord {
   display: inline-flex;
@@ -1773,10 +1808,26 @@ footer button:hover,
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
+  /* On phones the title stays optically centred in the header. The lockup is
+     centred as a group, then the Discord mark is pulled back out of that
+     centring with a transform (not absolute positioning), so the wordmark
+     itself lands on the centre line and the mark sits just left of it. */
   .header-left {
     grid-column: 2;
     justify-content: center;
     gap: 12px;
+  }
+  .brand-lockup {
+    position: relative;
+  }
+  .header .brand-lockup .header-discord {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .header .brand-lockup .header-discord:hover {
+    transform: translateY(calc(-50% - 1px));
   }
   .header-right {
     grid-column: 3;
@@ -2255,26 +2306,73 @@ footer button:hover,
   justify-content: center;
 }
 
-.header-discord {
-  margin-inline: -15px;
-}
-@media (max-width: 1000px) {
-  .header-discord {
-    margin-inline: -8px;
-  }
-}
 @media (max-width: 760px) {
-  .header-discord {
-    margin-inline: -4px;
+  .brand-lockup {
+    gap: 6px;
+  }
+  .header .header-discord svg {
+    width: 15px;
+    height: 15px;
   }
 }
-@media (max-width: 760px) {
-  .header .header-left {
-    position: relative;
-  }
-  .header .header-discord {
-    position: absolute;
-    right: calc(100% + 6px);
-    margin: 0;
-  }
+
+/* Blocked-play page. It replaces the game content, so it carries the same
+   centred column and weight as the loading and error screens around it. */
+.play-gate {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 42px 24px 56px;
+  text-align: center;
+}
+.play-gate-mark {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--green);
+}
+.play-gate h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.play-gate-detail {
+  max-width: 42ch;
+  margin: 2px 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.play-gate-message {
+  max-width: 46ch;
+  margin: 2px 0 6px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.play-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 4px;
+}
+.play-gate-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.play-gate-note {
+  max-width: 44ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }

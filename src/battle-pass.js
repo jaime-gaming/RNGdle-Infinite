@@ -1,23 +1,18 @@
 import { gameNow } from "./game-clock.js";
+import { RNGMAS_END, RNGMAS_START } from "./rngmas.js";
 
-// Keep only launched seasons here. To launch another, add its record and make
-// it current in code; no future pass is inferred from a calendar cadence.
+// Only the live pass is listed. First Light is retired: its name, track, theme
+// and rewards are gone, while everything it granted (owned cosmetics, pass
+// history and archive rows) stays in the save and stays readable.
 export const BATTLE_PASS_SEASONS = [
-  {
-    index: 1,
-    id: "season-1",
-    start: Date.UTC(2026, 10, 18, 0, 0, 0),
-    end: Date.UTC(2026, 11, 1, 0, 0, 0),
-    name: "First Light",
-    theme:
-      "Gold at the horizon, warm light on a quiet field. Begin where the day breaks.",
-    accent: "#fbbf24",
-  },
+  // The winter pass opens and closes with the RNGmas event itself. Both bounds
+  // come from the event, so a schedule change can never leave the track running
+  // after the festival it rewards, or close it while claims are still opening.
   {
     index: 2,
     id: "season-2",
-    start: Date.UTC(2026, 11, 1),
-    end: Date.UTC(2027, 0, 2),
+    start: RNGMAS_START,
+    end: RNGMAS_END,
     name: "RNGmas 2026",
     theme: "Frostfall settles over the winter reward track.",
     accent: "#7dd3fc",
@@ -25,6 +20,9 @@ export const BATTLE_PASS_SEASONS = [
 ];
 export const BATTLE_PASS_CURRENT_SEASON = BATTLE_PASS_SEASONS.at(-1);
 export const BATTLE_PASS_FIRST_START = BATTLE_PASS_SEASONS[0].start;
+// Retired season 1 still anchors the Festival handover and old save rows, so its
+// start/end stay as data even though no pass runs there any more.
+const RETIRED_SEASON_ENDS = { 1: Date.UTC(2026, 11, 1, 0, 0, 0) };
 // Compatibility fallback for legacy records without an explicit season end.
 // Live seasons should declare their own `end` or `durationMs` in the table.
 export const BATTLE_PASS_SEASON_MS = 28 * 24 * 60 * 60 * 1000;
@@ -36,6 +34,24 @@ export const BATTLE_PASS_MAX_XP = BATTLE_PASS_LEVELS * BPEP_PER_LEVEL;
 export const BATTLE_PASS_OVERFLOW_EP_PER_BPEP = 100;
 export const BATTLE_PASS_PREMIUM_PRICE = 2_000_000;
 
+// How much BPEP has been banked after the track ended. It is a running total
+// for display only: the EP was already paid as the BPEP arrived.
+export function overflowAboveTotal(overflow) {
+  return Number.isSafeInteger(overflow) && overflow > 0 ? overflow : 0;
+}
+
+// Past level 30 there is one rule and no second one: each extra BPEP is worth
+// flat EP and nothing else. No milestone table, no extra cosmetics.
+// How much BPEP an incoming amount banks past the last level, counted from the
+// lifetime total already stored on the pass.
+export function passOverflowAfter(pass, bpep) {
+  const xp = Number.isSafeInteger(pass?.xp) ? pass.xp : 0;
+  const incoming = Number.isSafeInteger(bpep) && bpep > 0 ? bpep : 0;
+  const stored = overflowAboveTotal(pass?.overflow);
+  const past = Math.max(0, bpep - Math.max(0, BATTLE_PASS_MAX_XP - xp));
+  return Math.min(10_000_000, stored + Math.max(0, past));
+}
+
 export function passOverflowEP(xp, bpep) {
   const current = Number.isSafeInteger(xp) && xp > 0 ? xp : 0;
   const incoming = Number.isSafeInteger(bpep) && bpep > 0 ? bpep : 0;
@@ -43,13 +59,22 @@ export function passOverflowEP(xp, bpep) {
   return Math.max(0, incoming - remaining) * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
 }
 export const BATTLE_PASS_ARCHIVE_LIMIT = 24;
-export const BATTLE_PASS_TEMPORARY_THEMES = [
-  { id: "first-light-pass", label: "First Light" },
-];
+// Temporary themes come from the live season, so the pass offers its own look
+// for as long as it runs instead of a hardcoded First Light entry.
+export function passTemporaryThemes(index) {
+  const identity = passSeasonIdentity(index);
+  if (!identity?.id) return [];
+  return [{ id: `${identity.id}-pass`, label: identity.name }];
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// No index means "the season running now", not season 1. An explicit but
+// unusable index (a malformed save) still clamps to the first live season so
+// old data resolves to something neutral rather than a retired name.
 const clampIndex = (index) => {
+  if (index === undefined || index === null)
+    return BATTLE_PASS_CURRENT_SEASON.index;
   const value = Number.isFinite(index) ? Math.floor(index) : 1;
   return Math.max(1, value);
 };
@@ -77,8 +102,11 @@ export function passSeasonEnd(entry, nextEntry = null) {
 }
 
 export function seasonEndFor(index) {
+  const number = clampIndex(index);
+  const retired = RETIRED_SEASON_ENDS[number];
+  if (Number.isFinite(retired)) return retired;
   const position = BATTLE_PASS_SEASONS.findIndex(
-    (entry) => entry.index === clampIndex(index),
+    (entry) => entry.index === number,
   );
   if (position < 0) return null;
   return passSeasonEnd(
@@ -113,6 +141,10 @@ export function passSeasonIdentity(index) {
 export function passSeasonName(index) {
   return passSeasonIdentity(index).name;
 }
+
+export const BATTLE_PASS_TEMPORARY_THEMES = passTemporaryThemes(
+  BATTLE_PASS_CURRENT_SEASON.index,
+);
 
 export const BATTLE_PASS_FAMILY = {
   id: "battle-pass",
@@ -178,18 +210,6 @@ export const BATTLE_PASS_COSMETICS = [
       "RNGmas 2026 premium finale: a winter star above an emerald frost crown. Permanent and cosmetic only.",
   },
   {
-    id: "pass-signal",
-    kind: "aura",
-    name: "Signal Flare",
-    family: "battle-pass",
-    eventOnly: true,
-    passReward: true,
-    swatch: ["#fde68a", "#d97706"],
-    icon: "circuit",
-    description:
-      "A free-track First Light aura: a warm gold signal with a bright carrier line. Cosmetic only.",
-  },
-  {
     id: "pass-prism",
     kind: "aura",
     name: "Prism Circuit",
@@ -200,18 +220,6 @@ export const BATTLE_PASS_COSMETICS = [
     icon: "prism",
     description:
       "A permanent premium-track look from an earlier season: split colour through a precise circuit. Cosmetic only.",
-  },
-  {
-    id: "pass-firstlight",
-    kind: "aura",
-    name: "First Light Crown",
-    family: "battle-pass",
-    eventOnly: true,
-    passReward: true,
-    swatch: ["#fff0ad", "#c66c12"],
-    icon: "solstice",
-    description:
-      "A soft amber halo draws a gold arc above the horizon, with tiny dawn sparks orbiting the frame. Exclusive to the First Light Battle Pass; cosmetic only.",
   },
 ];
 
@@ -245,6 +253,9 @@ const BOOST_BY_ID = new Map(PASS_BOOSTS.map((boost) => [boost.id, boost]));
 // A charge can also be bought with EP, one per day, so a boost is never a
 // lottery only three levels can win.
 export const PASS_BOOST_PRICE = 250_000;
+// One window runs while the rest wait their turn; five is enough to plan a
+// session without turning the save into an unbounded list.
+export const BOOST_QUEUE_LIMIT = 5;
 export const PASS_BOOST_BUY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export function boostBuyStatus(boosts, at = gameNow()) {
@@ -313,35 +324,24 @@ const PREMIUM_EP = [
   360000, 380000, 0, 420000, 440000, 460000, 480000, 500000, 520000, 540000, 0,
 ];
 
+// The live track. First Light's table is gone; this is what every live claim,
+// receipt repair and rollover delivery resolves to.
 export const BATTLE_PASS_REWARDS = Array.from(
   { length: BATTLE_PASS_LEVELS },
   (_, index) => {
     const level = index + 1;
-    const free =
-      level === 10
-        ? {
-            kind: "aura",
-            id: "pass-signal",
-            name: "Signal Flare",
-            repeatEP: 100000,
-          }
-        : { kind: "ep", ep: FREE_EP[index] };
+    // Level 10 free and level 30 premium are set per live season by the winter
+    // mapping below. The shared base only carries EP and the Axolotl variant.
+    const free = { kind: "ep", ep: FREE_EP[index] };
     const premium =
-      level === 30
+      level === 20
         ? {
-            kind: "aura",
-            id: "pass-firstlight",
-            name: "First Light Crown",
-            repeatEP: 250000,
+            kind: "pet-variant",
+            id: "pass-axolotl",
+            name: "Prism Axolotl",
+            repeatEP: 150000,
           }
-        : level === 20
-          ? {
-              kind: "pet-variant",
-              id: "pass-axolotl",
-              name: "Prism Axolotl",
-              repeatEP: 150000,
-            }
-          : { kind: "ep", ep: PREMIUM_EP[index] };
+        : { kind: "ep", ep: PREMIUM_EP[index] };
     // Boosts ride along with the EP, so a level never pays less than before.
     for (const [track, reward] of [
       ["free", free],
@@ -390,8 +390,11 @@ export const RNGMAS_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
   },
 );
 
-export function passRewardsFor(seasonId) {
-  return seasonId === "season-2" ? RNGMAS_PASS_REWARDS : BATTLE_PASS_REWARDS;
+// First Light (season 1) has no live track any more, so every lookup resolves
+// to the season that is actually running. A stale save can never be paid from a
+// retired table.
+export function passRewardsFor() {
+  return RNGMAS_PASS_REWARDS;
 }
 
 export const PASS_METRICS = [
@@ -646,17 +649,40 @@ export function boostCharges(boosts, id) {
 
 // A window stays listed until the client clock passes it; saves keep their own
 // copy so a slow or fast device never silently deletes a charge in progress.
-export function activeBoosts(boosts, at = gameNow()) {
-  const list = Array.isArray(boosts?.active) ? boosts.active : [];
-  return list
+// Windows are kept back to back: one runs now, the rest open as each previous
+// window closes, so two boosts never multiply at the same moment.
+function cleanWindows(active, at) {
+  return (Array.isArray(active) ? active : [])
     .filter(
       (entry) =>
         entry &&
         passBoostById(entry.id) &&
+        Number.isSafeInteger(entry.startsAt) &&
         Number.isSafeInteger(entry.until) &&
         entry.until > at,
     )
-    .map((entry) => ({ ...passBoostById(entry.id), until: entry.until }));
+    .map((entry) => ({
+      id: entry.id,
+      startsAt: entry.startsAt,
+      until: entry.until,
+    }))
+    .sort((a, b) => a.startsAt - b.startsAt || a.until - b.until);
+}
+
+export function boostWindows(boosts, at = gameNow()) {
+  return cleanWindows(boosts?.active, at).map((entry) => ({
+    ...passBoostById(entry.id),
+    startsAt: entry.startsAt,
+    until: entry.until,
+    running: entry.startsAt <= at,
+  }));
+}
+
+// Only the window that is actually running multiplies rolled EP.
+export function activeBoosts(boosts, at = gameNow()) {
+  return boostWindows(boosts, at)
+    .filter((entry) => entry.running)
+    .slice(0, 1);
 }
 
 export function boostMultiplier(boosts, at = gameNow()) {
@@ -664,6 +690,10 @@ export function boostMultiplier(boosts, at = gameNow()) {
     (total, boost) => total * boost.mult,
     1,
   );
+}
+
+export function queuedBoosts(boosts, at = gameNow()) {
+  return boostWindows(boosts, at).filter((entry) => !entry.running);
 }
 
 // Reading a save must never throw away a window just because it is measured
@@ -676,7 +706,11 @@ function pruneBoosts(boosts, at, keepExpired = false) {
       Number.isSafeInteger(entry.until) &&
       (keepExpired || entry.until > at),
   );
-  return { charges: { ...(boosts?.charges ?? {}) }, active };
+  return {
+    charges: { ...(boosts?.charges ?? {}) },
+    active,
+    boughtAt: Number.isSafeInteger(boosts?.boughtAt) ? boosts.boughtAt : 0,
+  };
 }
 
 export function grantBoost(boosts, id, charges, at = gameNow()) {
@@ -698,20 +732,33 @@ export function activateBoost(boosts, id, at) {
   const clean = pruneBoosts(boosts, at);
   if (boostCharges(clean, id) < 1)
     throw new Error("You have no charge of that boost.");
-  const running = clean.active[0] ?? null;
-  if (running && running.id !== id)
-    throw new Error("A different boost is already running.");
   const charges = { ...clean.charges };
   if (boostCharges(clean, id) <= 1) delete charges[id];
   else charges[id] = boostCharges(clean, id) - 1;
+  const windows = cleanWindows(clean.active, at);
+  const live = windows.find((entry) => entry.startsAt <= at);
+  const length = boost.minutes * 60 * 1000;
+  if (live && live.id === id) {
+    // Spending another charge of the running boost grows its window; every
+    // window behind it keeps the same length and moves back by that amount.
+    const grown = windows.map((entry) =>
+      entry === live ? { ...entry, until: entry.until + length } : entry,
+    );
+    const cursor = grown[0].until;
+    let end = cursor;
+    const active = grown.map((entry, index) => {
+      if (index === 0) return entry;
+      const startsAt = end;
+      end = startsAt + (entry.until - entry.startsAt);
+      return { ...entry, startsAt, until: end };
+    });
+    return { ...clean, charges, active };
+  }
+  const tail = windows.reduce((end, entry) => Math.max(end, entry.until), at);
   return {
+    ...clean,
     charges,
-    active: [
-      {
-        id,
-        until: (running?.until ?? at) + boost.minutes * 60 * 1000,
-      },
-    ],
+    active: [...windows, { id, startsAt: tail, until: tail + length }],
   };
 }
 
@@ -756,15 +803,25 @@ export function parseBoosts(value, at = gameNow()) {
         continue;
       }
       // An expired window is normal bookkeeping, not damage.
-      if (active.length >= 1) {
+      if (active.length >= BOOST_QUEUE_LIMIT) {
         repaired = true;
         continue;
       }
-      if (active.some((kept) => kept.id === entry.id)) {
+      const startsAt = Number.isSafeInteger(entry.startsAt)
+        ? Math.min(entry.startsAt, entry.until)
+        : 0;
+      if (startsAt !== (entry.startsAt ?? 0) && entry.startsAt !== undefined)
+        repaired = true;
+      const clash = active.some(
+        (kept) =>
+          kept.id === entry.id ||
+          (startsAt < kept.until && kept.startsAt < entry.until),
+      );
+      if (clash) {
         repaired = true;
         continue;
       }
-      active.push({ id: entry.id, until: entry.until });
+      active.push({ id: entry.id, startsAt, until: entry.until });
     }
   const boughtAt =
     Number.isSafeInteger(value.boughtAt) &&
@@ -887,6 +944,7 @@ export function emptyBattlePass() {
     claimed: [],
     missions: emptyPassMissions(),
     boosts: emptyBoosts(),
+    overflow: 0,
     archive: [],
   };
 }
@@ -1199,6 +1257,11 @@ export function parseBattlePass(value, at = gameNow()) {
   }
   const boostRead = parseBoosts(value.boosts, at);
   if (boostRead.repaired) repaired = true;
+  // Lifetime BPEP banked after the last level. Older saves simply start at 0.
+  const overflow = validAmount(value.overflow)
+    ? Math.min(value.overflow, 10_000_000)
+    : 0;
+  if (overflow !== (value.overflow ?? 0)) repaired = true;
   const archive = [];
   if (Array.isArray(value.archive)) {
     for (const entry of value.archive.slice(-BATTLE_PASS_ARCHIVE_LIMIT)) {
@@ -1227,6 +1290,7 @@ export function parseBattlePass(value, at = gameNow()) {
       claimed,
       missions,
       boosts: boostRead.boosts,
+      overflow,
       archive,
     },
     repaired,

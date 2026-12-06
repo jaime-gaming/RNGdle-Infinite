@@ -3,6 +3,8 @@ import { errorReference, isErrorReference } from "./error-codes.js";
 const TOAST_KINDS = ["info", "done", "reward", "milestone", "warning", "error"];
 
 export const TOAST_LIMIT = 3;
+// The most a repeated notice is allowed to show as "×N".
+export const REPEAT_LIMIT = 9;
 
 const BASE_MS = {
   info: 3500,
@@ -61,12 +63,16 @@ export function pushToast(list, input, id) {
       item.text === notice.text,
   );
   if (same !== -1)
+    // A repeat refreshes the same card instead of stacking a new one. The count
+    // is capped: a retrying action that keeps failing would otherwise climb
+    // without limit (the pending-season notice reached five figures), and past
+    // a handful of repeats the number stops telling the player anything.
     return list.map((item, index) =>
       index === same
         ? {
             ...item,
             ...notice,
-            count: item.count + 1,
+            count: Math.min(REPEAT_LIMIT, item.count + 1),
             stamp: id,
             life: toastLife(notice),
           }

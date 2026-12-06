@@ -290,16 +290,30 @@ test("a Worker missing one binding names that binding instead of a generic confi
 });
 
 test("a missing sign-in token is a sign-in answer, not a service outage", async () => {
-  const endpoint = createGameEndpoint({
-    verifyToken: async () => ({ sub: UID }),
-    getAdminAccessToken: async () => "admin-access-token",
-    fetcher: async () => new Response("", { status: 404 }),
-  });
   const session = new GameSessionDurableObject({
     storage: makeDurableStorage(),
   });
+  const endpoint = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+    getAdminAccessToken: async () => "admin-access-token",
+    fetcher: async () => new Response(JSON.stringify({ name: "projects/x" })),
+  });
+  const response = await endpoint(
+    new Request("https://game.example/api/game/status?checkSave=1"),
+    {
+      FIREBASE_PROJECT_ID: PROJECT_ID,
+      FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+      GAME_SESSIONS: namespaceFor(session),
+    },
+  );
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({
+    code: "sign-in-required",
+    storeChecked: true,
+    saveChecked: false,
+  });
   const log = await captureWorkerLog(async () => {
-    const response = await endpoint(
+    const probe = await endpoint(
       new Request("https://game.example/api/game/status"),
       {
         FIREBASE_PROJECT_ID: PROJECT_ID,
@@ -307,8 +321,11 @@ test("a missing sign-in token is a sign-in answer, not a service outage", async 
         GAME_SESSIONS: namespaceFor(session),
       },
     );
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({ code: "sign-in-required" });
+    expect(probe.status).toBe(401);
+    const body = await probe.json();
+    expect(body).toMatchObject({ code: "sign-in-required" });
+    expect(body.message).not.toMatch(/cannot be verified/);
+    expect(body.saveChecked).toBeUndefined();
   });
   expect(log).toBe("");
 });
@@ -419,4 +436,154 @@ test("Firestore enforcement failures are diagnosed separately from Durable Objec
   expect(result.status).toBe(503);
   expect(log).toContain(GAME_FAULTS.restriction);
   expect(log).not.toContain(GAME_FAULTS.session);
+});
+
+test("a quoted, pasted-twice or truncated service account is named before it reaches Google", async () => {
+  const { diagnoseServiceAccount, serviceAccountProblem } =
+    await import("../src/game-api.js");
+  const account = {
+    type: "service_account",
+    project_id: PROJECT_ID,
+    client_email: "game-worker@rngdle-test-project.iam.gserviceaccount.com",
+    private_key:
+      "-----BEGIN PRIVATE KEY-----\nFAKE\n-----END PRIVATE KEY-----\n",
+  };
+  const raw = JSON.stringify(account);
+  expect(serviceAccountProblem(raw)).toBe("");
+  expect(serviceAccountProblem(JSON.stringify(raw))).toBe("");
+  expect(serviceAccountProblem(JSON.stringify(JSON.stringify(raw)))).toBe("");
+  expect(serviceAccountProblem("")).toBe("empty");
+  expect(serviceAccountProblem("not json")).toBe("not-json");
+  expect(serviceAccountProblem(JSON.stringify({ hello: "world" }))).toBe(
+    "not-a-service-account",
+  );
+  expect(diagnoseServiceAccount(raw).account.client_email).toBe(
+    account.client_email,
+  );
+  expect(
+    serviceAccountProblem(JSON.stringify({ ...account, project_id: "" })),
+  ).toBe("");
+  expect(
+    serviceAccountProblem(JSON.stringify({ ...account, project_id: "" }), {
+      strict: true,
+    }),
+  ).toBe("not-a-service-account");
+});
+
+test("the anonymous status route proves the deployment credentials instead of only its bindings", async () => {
+  const session = new GameSessionDurableObject({
+    storage: makeDurableStorage(),
+  });
+  const env = {
+    FIREBASE_PROJECT_ID: PROJECT_ID,
+    FIREBASE_SERVICE_ACCOUNT_JSON: SERVICE_ACCOUNT,
+    GAME_SESSIONS: namespaceFor(session),
+  };
+  const requests = [];
+  const healthy = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+    getAdminAccessToken: async () => "admin-access-token",
+    fetcher: async (input) => {
+      requests.push(String(input));
+      return new Response(JSON.stringify({ name: `projects/${PROJECT_ID}` }), {
+        status: 200,
+      });
+    },
+  });
+  const status = await healthy(
+    new Request("https://game.example/api/game/status"),
+    env,
+  );
+  expect(status.status).toBe(401);
+  expect(await status.json()).toMatchObject({
+    ok: false,
+    code: "sign-in-required",
+    storeChecked: true,
+  });
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain(PROJECT_ID);
+  expect(requests[0]).not.toContain(UID);
+
+  // A signing failure is named as deployment setup, never as a player or
+  // dependency problem, and the token endpoint is not charged for it.
+  const broken = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+    getAdminAccessToken: async () => {
+      throw new FirestoreServiceUnavailable(
+        "the service-account private key could not sign a token",
+      );
+    },
+    fetcher: async () => {
+      throw new Error("Google is never reached when signing fails");
+    },
+  });
+  const brokenResponse = await broken(
+    new Request("https://game.example/api/game/status"),
+    env,
+  );
+  expect(brokenResponse.status).toBe(503);
+  const body = await brokenResponse.json();
+  expect(body).toMatchObject({
+    code: "game-security-unavailable",
+    hint: "deployment",
+    setupIssue: "service-account-missing",
+  });
+  expect(
+    gameAuthorityErrorReference(
+      body.code,
+      body.message,
+      body.hint,
+      body.setupIssue,
+    ),
+  ).toBe("CL316");
+  expect(JSON.stringify(body)).not.toContain("private_key");
+});
+
+test("a missing or rejected player token reads the player's own save instead of failing the roll path", async () => {
+  const { readPlayerSave } = await import("../src/firestore-admin.js");
+  const calls = [];
+  const save = {
+    fields: {
+      save_data: {
+        stringValue: (await import("../src/save-codec.js")).packVaultSave(
+          JSON.stringify(progress()),
+        ),
+      },
+    },
+  };
+  const read = await readPlayerSave({
+    projectId: PROJECT_ID,
+    userId: UID,
+    idToken: "player-token",
+    serviceAccountJson: SERVICE_ACCOUNT,
+    getAdminAccessToken: async () => "admin-token",
+    fetcher: async (input, init) => {
+      calls.push({
+        url: String(input),
+        authorization: init.headers.Authorization,
+      });
+      if (init.headers.Authorization === "Bearer player-token")
+        return new Response(JSON.stringify({ error: "denied" }), {
+          status: 403,
+        });
+      return new Response(JSON.stringify(save), { status: 200 });
+    },
+  });
+  expect(read.profile.id).toBe("game-profile-outage");
+  expect(calls.map((call) => call.authorization)).toEqual([
+    "Bearer player-token",
+    "Bearer admin-token",
+  ]);
+  for (const call of calls) expect(call.url).toContain(UID);
+
+  // When the save is genuinely missing, both routes agree it does not exist.
+  const missing = await readPlayerSave({
+    projectId: PROJECT_ID,
+    userId: UID,
+    idToken: "player-token",
+    serviceAccountJson: SERVICE_ACCOUNT,
+    getAdminAccessToken: async () => "admin-token",
+    fetcher: async () => new Response("", { status: 404 }),
+  });
+  expect(missing).toBeNull();
 });

@@ -68,9 +68,15 @@ test("the README covers play, local setup and current screenshots", () => {
     /_Documentation (?:updated|reviewed) [A-Za-z]+ \d{1,2}, \d{4}\._/,
   );
   expect(readme).not.toMatch(/^## (Main files|Tests)$/m);
-  for (const section of ["## Run locally", "## License and project policies"])
-    expect(readme).toContain(section);
-  expect(readme).toContain("npm run dev");
+  // Local run instructions were deliberately removed from the README
+  // (c580b75): setup notes live in CONTRIBUTING.md, so the README stays a
+  // player-facing page and must not regress into a developer manual.
+  expect(readme).not.toContain("## Run locally");
+  expect(readme).not.toContain("npm run dev");
+  expect(readme).toContain("## License and project policies");
+  const contributing = fs.readFileSync("CONTRIBUTING.md", "utf8");
+  expect(contributing).toMatch(/npm (ci|install)/);
+  expect(readme).toContain("CONTRIBUTING.md");
   expect(readme).not.toContain("BEGIN PRIVATE KEY");
 });
 

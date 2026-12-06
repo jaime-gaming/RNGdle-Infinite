@@ -343,6 +343,27 @@ export default function Settings({
           checked={settings.autoRollDefault}
           onChange={(next) => update({ autoRollDefault: next })}
         />
+        <div className="setting-row setting-offline-row">
+          <div className="setting-copy">
+            <label htmlFor="setting-offline-summary">
+              Offline rewards summary
+            </label>
+            <p>
+              Both options credit every offline roll and badge.{" "}
+              <strong>Summary card</strong> opens the full welcome-back screen;{" "}
+              <strong>Small toast</strong> skips it and shows a short notice in
+              the corner while the rolls are added.
+            </p>
+          </div>
+          <select
+            id="setting-offline-summary"
+            value={settings.offlineSummary}
+            onChange={(event) => update({ offlineSummary: event.target.value })}
+          >
+            <option value="full">Summary card</option>
+            <option value="toast">Small toast</option>
+          </select>
+        </div>
       </div>
 
       <div className="settings-group">

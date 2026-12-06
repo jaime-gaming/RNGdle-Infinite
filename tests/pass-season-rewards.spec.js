@@ -31,61 +31,69 @@ const cosmetics = (id) =>
     .filter((reward) => reward.kind !== "ep")
     .map((reward) => reward.id);
 
-test("RNGmas has its own cosmetics and EP budget without changing First Light", () => {
-  expect(passRewardsFor("season-1")).toBe(BATTLE_PASS_REWARDS);
+test("the live pass has the winter cosmetics and a non-empty EP budget", () => {
   expect(cosmetics("season-2")).toEqual([
     "pass-snowglobe",
     "pass-carillon",
     "pass-polar-crown",
   ]);
-  for (const id of cosmetics("season-2"))
-    expect(cosmetics("season-1")).not.toContain(id);
+  // First Light is retired, so its cosmetics are not part of the live set.
+  expect(cosmetics("season-2")).not.toContain("pass-firstlight");
+  expect(cosmetics("season-2")).not.toContain("pass-signal");
+  // A retired season id resolves to the live track rather than a dead table.
+  expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-2"));
   for (const track of ["free", "premium"]) {
-    const total = (id) =>
-      passRewardsFor(id).reduce((sum, row) => sum + (row[track].ep ?? 0), 0);
-    expect(total("season-2")).toBeLessThan(total("season-1"));
-    expect(total("season-2")).toBeGreaterThan(0);
+    const total = passRewardsFor("season-2").reduce(
+      (sum, row) => sum + (row[track].ep ?? 0),
+      0,
+    );
+    expect(total).toBeGreaterThan(0);
   }
 });
 
 test("claims and receipt repair use the saved season, not the current calendar", () => {
-  for (const [id, at] of [
-    ["season-1", dawnAt],
-    ["season-2", winterAt],
+  let state = ready("season-2");
+  for (const [level, track] of [
+    [10, "free"],
+    [20, "premium"],
+    [30, "premium"],
   ]) {
-    let state = ready(id);
-    for (const [level, track] of [
-      [10, "free"],
-      [20, "premium"],
-      [30, "premium"],
-    ]) {
-      state = applyProgress(state, {
+    state = applyProgress(state, {
+      type: "claim-pass-reward",
+      level,
+      track,
+      at: winterAt,
+    });
+    expect(() =>
+      applyProgress(state, {
         type: "claim-pass-reward",
         level,
         track,
-        at,
-      });
-      expect(() =>
-        applyProgress(state, { type: "claim-pass-reward", level, track, at }),
-      ).toThrow(/not ready/);
-    }
-    expect(state.owned).toEqual(expect.arrayContaining(cosmetics(id)));
-    const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
-    expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics(id)));
-    for (const other of cosmetics(id === "season-1" ? "season-2" : "season-1"))
-      expect(repaired.owned).not.toContain(other);
+        at: winterAt,
+      }),
+    ).toThrow(/not ready/);
   }
+  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
+  // Wiping the owned list must not matter: saved receipts bring the cosmetics
+  // back, and only the live season's own cosmetics come back.
+  const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
+  expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
 });
 
-test("First Light rollover delivers First Light rewards before opening RNGmas", () => {
+test("the rollover opens RNGmas without paying a retired track", () => {
   const state = applyProgress(ready("season-1"), {
     type: "initialize-pass-season",
     at: winterAt,
   });
   expect(state.battlePass.seasonId).toBe("season-2");
-  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-1")));
-  for (const id of cosmetics("season-2")) expect(state.owned).not.toContain(id);
+  // The finished save paid out before the switch, so the cosmetics are owned.
+  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
+  // Claim keys belong to the season that paid them, so the new track starts
+  // with an empty list and every RNGmas reward is earnable again.
   expect(state.battlePass.claimed).toEqual([]);
+  expect(state.battlePass.archive.at(-1)).toMatchObject({
+    seasonId: "season-1",
+  });
 });
 
 test("RNGmas pass shows only winter cosmetics and renders their ornaments", async ({

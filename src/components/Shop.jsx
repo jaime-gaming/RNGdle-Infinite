@@ -1585,7 +1585,12 @@ export default function Shop({
         </div>
       )}
       {rngmasShelf && (
-        <RngmasShelf progress={progress} onAction={onAction} notify={notify} />
+        <RngmasShelf
+          progress={progress}
+          onAction={onAction}
+          notify={notify}
+          navigate={navigate}
+        />
       )}
       {shelf && !["auras", "companions"].includes(shelf.id) && (
         <div className="shop-filters" aria-label="Shelf filters">

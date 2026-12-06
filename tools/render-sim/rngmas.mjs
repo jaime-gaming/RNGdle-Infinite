@@ -508,6 +508,98 @@ export async function run() {
     act(() => root.unmount());
   }
 
+  {
+    // Daily warm-up: three tasks, one open door, and a claim that reaches the
+    // reducer through the same action channel as every other winter claim.
+    const actions = [];
+    const { root, host } = mount(
+      <WinterTasks
+        progress={progress()}
+        status={status}
+        onAction={async (action) => {
+          actions.push(action);
+          return { ok: true };
+        }}
+        notify={() => {}}
+      />,
+    );
+    await settle();
+    const panel = host.querySelector('[data-testid="winter-daily-tasks"]');
+    check(Boolean(panel), "Tasks shows today's daily warm-up");
+    check(
+      panel.querySelectorAll("li").length === 3,
+      "the daily warm-up holds three tasks",
+    );
+    check(
+      panel.querySelectorAll("progress").length === 3,
+      "each daily task shows its own progress bar",
+    );
+    const collect = [...panel.querySelectorAll("button")].find(
+      (node) =>
+        node.textContent === "Not yet" || node.textContent === "Collect",
+    );
+    check(
+      Boolean(collect) && collect.disabled,
+      "an unfinished daily task cannot be collected",
+    );
+    check(
+      /midnight UTC/i.test(panel.textContent),
+      "the daily panel explains its UTC reset",
+    );
+    act(() => root.unmount());
+  }
+
+  {
+    // Ornament track: four stops, derived from the lit count only.
+    const state = progress();
+    state.rngmas.claimed = [1, 2, 3, 4, 5, 6, 7];
+    const { root, host } = mount(
+      <AdventTree
+        record={state.rngmas}
+        status={status}
+        onClaim={() => {}}
+        pending={false}
+        onMilestone={() => true}
+      />,
+    );
+    await settle();
+    const track = host.querySelector('[data-testid="ornament-track"]');
+    check(Boolean(track), "the Advent tree shows the ornament track");
+    check(
+      track.querySelectorAll("li").length === 4,
+      "the ornament track has four paid stops",
+    );
+    check(
+      /7\s*\/ 24 lit/.test(track.textContent.replace(/\s+/g, " ")),
+      "the track counts the lit ornaments",
+    );
+    const ready = track.querySelector('li[data-ready="true"]');
+    check(Boolean(ready), "a reached milestone is marked ready");
+    check(
+      [...track.querySelectorAll("button")].every((node) =>
+        /Collected|Collect|left/.test(node.textContent),
+      ),
+      "every stop shows either a claim or its remaining lights",
+    );
+    const pending = mount(
+      <AdventTree
+        record={state.rngmas}
+        status={status}
+        onClaim={() => {}}
+        pending={false}
+        onMilestone={() => true}
+      />,
+    );
+    check(
+      !host.querySelector(
+        '[data-testid="ornament-track"] .rngmas-unlock-toast',
+      ),
+      "the track does not invent an unlock toast before a claim",
+    );
+    act(() => pending.root.unmount());
+    act(() => root.unmount());
+  }
+
   const failed = results.filter((entry) => !entry.ok);
   assert.equal(failed.length, 0, `${failed.length} RNGmas check(s) failed`);
 }

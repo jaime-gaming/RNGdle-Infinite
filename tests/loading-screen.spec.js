@@ -36,7 +36,7 @@ test("the full-screen loader waits only for game data, never account or Cloud", 
 test("while the scoring data loads the chrome stays and the game logo fills the content", async ({
   page,
 }) => {
-  await page.route("**/data/*.json", async (route) => {
+  await page.route("**/data/*-table.*.bin", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 700));
     await route.continue();
   });
@@ -55,7 +55,7 @@ test("while the scoring data loads the chrome stays and the game logo fills the 
 });
 
 test("a slow load eventually shows wait for it...", async ({ page }) => {
-  await page.route("**/data/*.json", async (route) => {
+  await page.route("**/data/*-table.*.bin", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 7000));
     await route.continue();
   });

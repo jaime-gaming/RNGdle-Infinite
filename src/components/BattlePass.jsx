@@ -26,7 +26,9 @@ import {
   BPEP_PER_ROLL,
   PASS_BOOSTS,
   PASS_BOOST_PRICE,
+  BOOST_QUEUE_LIMIT,
   activeBoosts,
+  boostWindows,
   battlePassSeason,
   boostBuyStatus,
   boostCharges,
@@ -127,7 +129,10 @@ export default function BattlePass({
     return () => clearInterval(timer);
   }, [pass.boosts, now]);
   const boostClock = Math.max(now, tick);
+  const windows = boostWindows(pass.boosts, boostClock);
+  const overflow = Number.isSafeInteger(pass.overflow) ? pass.overflow : 0;
   const active = running;
+  const queued = windows.filter((entry) => !entry.running);
   const multiplier = boostMultiplier(pass.boosts, boostClock);
   const buyStatus = boostBuyStatus(pass.boosts, boostClock);
   const canBuy = buyStatus.waitMs === 0 && progress.balance >= PASS_BOOST_PRICE;
@@ -431,22 +436,46 @@ export default function BattlePass({
         <aside
           className={`pass-overflow-reward ${currentSeason && level >= BATTLE_PASS_LEVELS ? "is-active" : ""}`}
           data-testid="pass-overflow-reward"
-          aria-label="Post-track bonus"
+          aria-label="What happens after level 30"
         >
           <span className="pass-overflow-icon" aria-hidden="true">
             <Coins size={18} />
           </span>
           <div className="pass-overflow-copy">
-            <span>After level {BATTLE_PASS_LEVELS}</span>
+            <span>Past level {BATTLE_PASS_LEVELS}</span>
             <strong>
-              +{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP per BPEP
+              No level 31. Every extra BPEP pays{" "}
+              {formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP.
             </strong>
             <p>
-              Once level 30 is full, each extra BPEP from online rolls or pass
-              missions automatically adds{" "}
-              {formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP to your wallet.
+              The track ends at level {BATTLE_PASS_LEVELS}. Online rolls and
+              pass missions still earn BPEP, and each one past the end goes
+              straight into your wallet at{" "}
+              <b>{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP per BPEP</b>.
+              It is EP only: there are no extra looks, milestones or bonus tiers
+              after the track.
             </p>
           </div>
+          <dl className="pass-overflow-facts">
+            <div>
+              <dt>Banked past the track</dt>
+              <dd data-testid="pass-overflow-banked">
+                {formatEP(overflow)} BPEP
+              </dd>
+            </div>
+            <div>
+              <dt>Paid at that rate</dt>
+              <dd>
+                {formatEP(overflow * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              </dd>
+            </div>
+            <div>
+              <dt>Example</dt>
+              <dd>
+                500 BPEP = {formatEP(500 * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              </dd>
+            </div>
+          </dl>
         </aside>
         {inspectedLevel && inspectedDefinition && (
           <dialog
@@ -510,10 +539,12 @@ export default function BattlePass({
               <Zap size={16} aria-hidden="true" /> Consumable boosts
             </h3>
             <p>
-              Boosts drop at levels 5, 8, 15, 18, 25 and 28. One boost runs at a
-              time; matching charges extend its window without multiplying the
-              bonus. It affects banked roll EP only, and unused charges stay
-              saved between pass seasons.
+              Charges drop at levels 5, 8, 15, 18, 25 and 28, or cost{" "}
+              {formatEP(PASS_BOOST_PRICE)} EP once a day. One window runs at a
+              time and the rest wait their turn, up to {BOOST_QUEUE_LIMIT - 1}{" "}
+              waiting. A charge of the running boost adds its minutes; a
+              different one queues behind it. Boosts raise banked roll EP only,
+              and unused charges carry over between seasons.
             </p>
           </div>
           <span
@@ -526,10 +557,26 @@ export default function BattlePass({
               : "Rolls bank ×1"}
           </span>
         </header>
+        {queued.length > 0 && (
+          <ol className="pass-boost-queue" data-testid="pass-boost-queue">
+            {queued.map((entry, index) => (
+              <li key={`${entry.id}-${entry.startsAt}`}>
+                <span className="pass-boost-queue-order">{index + 2}</span>
+                <strong>{entry.name}</strong>
+                <span>
+                  starts in {waitText(entry.startsAt - boostClock)} ·{" "}
+                  {entry.minutes} min · ×{Number(entry.mult.toFixed(2))}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
         <ul>
           {PASS_BOOSTS.map((boost) => {
             const charges = boostCharges(pass.boosts, boost.id);
             const live = active.find((entry) => entry.id === boost.id);
+            const waiting = queued.filter((entry) => entry.id === boost.id);
+            const queueFull = windows.length >= BOOST_QUEUE_LIMIT;
             const busy = !!pending;
             return (
               <li
@@ -573,27 +620,33 @@ export default function BattlePass({
                 ) : (
                   <button
                     className="secondary-button"
-                    disabled={busy || charges < 1 || !!active.length || ended}
+                    disabled={busy || charges < 1 || queueFull || ended}
                     aria-label={`Activate ${boost.name}`}
                     title={
                       ended
                         ? "The season is closed."
                         : charges < 1
-                          ? "Earn a charge at level 5, 15 or 25."
-                          : active.length
-                            ? `${active[0].name} is already running.`
-                            : `Starts now, for ${boost.minutes} minutes.`
+                          ? "Earn a charge at level 5, 15, 25 or 28."
+                          : queueFull
+                            ? "The queue is full. Let a window finish first."
+                            : windows.length
+                              ? `Queued behind ${windows.length} window${windows.length === 1 ? "" : "s"} · starts in ${waitText(windows.at(-1).until - boostClock)}.`
+                              : `Starts now, for ${boost.minutes} minutes.`
                     }
                     onClick={() =>
                       run(
                         { type: "activate-boost", id: boost.id },
-                        `${boost.name} running for ${boost.minutes} minutes.`,
+                        `${boost.name} ${windows.length ? "queued" : "running"} for ${boost.minutes} minutes.`,
                       )
                     }
                   >
                     {pending === `activate-boost-${boost.id}`
                       ? "Activating…"
-                      : "Activate"}
+                      : waiting.length
+                        ? `Queue another · ${waiting.length} waiting`
+                        : windows.length
+                          ? "Queue"
+                          : "Activate"}
                   </button>
                 )}
                 {!live && (

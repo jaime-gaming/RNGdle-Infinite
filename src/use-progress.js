@@ -240,9 +240,17 @@ export function useProgress({
     [cloudWriteRetry, setCloudWriteRetry] = useState(0),
     [gameSecurity, setGameSecurityState] = useState(null);
   const gameSecurityRef = useRef(null);
+  // One fixed line per support reference, so the notice can say what the
+  // deployment check actually found instead of only naming a code.
+  const [gameSecurityIssue, setGameSecurityIssue] = useState("");
   const setGameSecurity = useCallback((security) => {
     gameSecurityRef.current = security;
     setGameSecurityState(security);
+    setGameSecurityIssue(
+      security?.status === "warning" && isErrorReference(security.reference)
+        ? security.reference
+        : "",
+    );
   }, []);
   const [cloud, setCloudState] = useState(() =>
     !cloudEnabled
@@ -1581,9 +1589,15 @@ export function useProgress({
         });
         if (!deletingCloudAccount && !accountAccess.allowed)
           return { ok: false, message: accountAccess.message };
+        // Opening the pass season is local arithmetic over the save and the
+        // clock: it never reads or writes Cloud, and it is idempotent. Gating it
+        // on cloud readiness left a stalled sign-in or an unverified device on
+        // the season that had already closed. Every other action still waits.
+        const localSeasonSwitch = action.type === "initialize-pass-season";
         if (
           !maintenance &&
           !deletingCloudAccount &&
+          !localSeasonSwitch &&
           auth.cloudEnabled &&
           auth.userId &&
           (!cloudGate.current.ready ||
@@ -1755,6 +1769,9 @@ export function useProgress({
           const deleteLocal =
             !deletingCloudAccount ||
             cloudAccountOwnsLocalSave(cloudUser, localOwner);
+          // A pass season still needs a readable save: the switch grants EP and
+          // cosmetics, so applying it to an unreadable copy could overwrite the
+          // disk with stale state. The blocking case was Cloud readiness below.
           if (!readable && !deletingCloudAccount)
             return { ok: false, message: "Your progress could not be opened." };
           if (cloudUser) {
@@ -2160,7 +2177,7 @@ export function useProgress({
               const details = describeCloudVerificationFailure(error);
               if (details)
                 console.warn(
-                  `[RNGdle] Cloud roll verification unavailable: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}.`,
+                  `[RNGdle] Cloud roll verification unavailable: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}${details.setupIssue ? `; ${details.setupIssue}` : ""}.`,
                 );
               if (!allowsLocalFallback(error)) throw error;
               fallbackReference = isErrorReference(error.reference)
@@ -2880,6 +2897,7 @@ export function useProgress({
     progress,
     warning,
     gameSecurity,
+    gameSecurityIssue,
     cloudOutageActive: Boolean(
       userId && outageForAccount(userId, localStorage),
     ),

@@ -15,7 +15,7 @@ const APP_UPDATE_CACHE_TIMEOUT_MS = 1500;
 
 const APP_UPDATE_SAVE_TTL_MS = 60 * 60 * 1000;
 
-export const APP_INTERNAL_VERSION = "v0.6.1fix4";
+export const APP_INTERNAL_VERSION = "v0.6.1fix5";
 
 export function isNewerVersion(candidate, baseline) {
   const parse = (label) => {
@@ -486,7 +486,7 @@ async function checkForCurrentBuild() {
       active: true,
       completed: false,
       message:
-        "The update server has not answered yet. I’ll keep checking and retrying; your progress stays saved.",
+        "The update server has not answered yet. The game keeps checking and retrying; your progress stays saved.",
     });
   } finally {
     checking = false;

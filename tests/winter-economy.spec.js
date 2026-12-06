@@ -34,7 +34,8 @@ const fresh = () => ({
 
 test("all event systems hand over on December 1 UTC", () => {
   expect(RNGMAS_THEME_START).toBe(RNGMAS_START);
-  expect(battlePassSeason(RNGMAS_START - 1).name).toBe("First Light");
+  // First Light is retired, so before the handover the winter pass is upcoming.
+  expect(battlePassSeason(RNGMAS_START - 1).upcoming).toBe(true);
   expect(battlePassSeason(RNGMAS_START).name).toBe("RNGmas 2026");
   expect(battlePassSeason(RNGMAS_END).active).toBe(false);
 });

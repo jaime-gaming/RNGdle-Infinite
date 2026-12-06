@@ -1,7 +1,6 @@
-// ---------------------------------------------------------------------------
-// Season theme configuration
-// ---------------------------------------------------------------------------
-// Reference palette for month-based/legacy theme helpers.
+// Season theme palette.
+//
+// This is a reference table for month-based theme helpers, not the live pass.
 //
 // Live Battle Pass seasons are explicitly recorded in `battle-pass.js`; do not
 // infer or announce a successor from this palette. Edit a launched season's
@@ -15,7 +14,6 @@
 // Leave it out to use the default reward name.
 //
 // Set OVERRIDE below to force one theme onto every season regardless of month.
-// ---------------------------------------------------------------------------
 
 export const SEASON_THEME_OVERRIDE = null;
 
@@ -82,9 +80,9 @@ export const MONTH_THEMES = [
   },
   {
     month: 11,
-    name: "First Light",
+    name: "Short Days",
     theme:
-      "Gold at the horizon, warm light on a quiet field. Begin where the day breaks.",
+      "Light leaves early and the year turns inward. Warm colours before the dark.",
     accent: "#fbbf24",
   },
   {

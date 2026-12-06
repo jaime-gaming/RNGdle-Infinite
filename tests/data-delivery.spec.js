@@ -7,34 +7,28 @@ import { createHash } from "node:crypto";
 import { decodeIndex, readIndex } from "../src/load-index.js";
 import manifest from "../src/data/game-index.json" with { type: "json" };
 
-const getTransport = (name) =>
-  JSON.parse(
-    fs.readFileSync(
-      new URL(
-        `../public${manifest.files[name].transportPath}`,
-        import.meta.url,
-      ),
-    ),
+// The transport is the raw table; the JSON envelope in the last test is the
+// shape older clients still understand during a deploy.
+const getTable = (name) =>
+  fs.readFileSync(
+    new URL(`../public${manifest.files[name].transportPath}`, import.meta.url),
   );
 
-test("valid scoring data is accepted when gzip transport metadata changes", async ({
-  page,
-}) => {
+test("a cache-busted download recovers without a reload", async ({ page }) => {
+  // A stale cached table fails the hash check; the client must retry once with
+  // a cache-busting query instead of leaving the player on the loader.
   let deliveries = 0;
-  await page.route("**/data/*-table.*.json", async (route) => {
+  await page.route("**/data/*-table.*.bin*", async (route) => {
     const kind = new URL(route.request().url()).pathname.includes("/ep-")
       ? "ep"
       : "badge";
-    const payload = getTransport(kind),
-      body = Buffer.from(payload.data, "base64");
-
-    body[9] ^= 1;
-    payload.data = body.toString("base64");
+    const fresh = getTable(kind);
+    const stale = Buffer.from(fresh);
+    stale[9] ^= 1;
     deliveries++;
     await route.fulfill({
       status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(payload),
+      body: route.request().url().includes("retry=") ? fresh : stale,
     });
   });
   await page.goto("/");
@@ -42,7 +36,7 @@ test("valid scoring data is accepted when gzip transport metadata changes", asyn
   await expect(
     page.getByRole("button", { name: "GENERATE", exact: true }),
   ).toBeEnabled();
-  expect(deliveries).toBe(2);
+  expect(deliveries).toBe(4);
   await page.getByRole("button", { name: "GENERATE", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".roll-experience")).toHaveAttribute(
@@ -79,45 +73,38 @@ test("canonical integrity accepts raw or recompressed bytes but rejects changed 
     );
 });
 
-test("versioned JSON transports contain the pinned indexes without HTTP Content-Encoding", async ({
+test("versioned transports serve the pinned indexes without an envelope", async ({
   request,
 }) => {
   for (const kind of ["ep", "badge"]) {
     const file = manifest.files[kind];
     expect(file.transportPath).toContain(file.sha256.slice(0, 16));
-    const response = await request.get(file.transportPath);
-    expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toContain("application/json");
-    expect(response.headers()["content-encoding"]).toBeUndefined();
-    const payload = await response.json();
-    expect(payload.encoding).toBe("gzip-base64");
-    const compressed = Buffer.from(payload.data, "base64");
-    expect(createHash("sha256").update(compressed).digest("hex")).toBe(
-      file.sha256,
-    );
-    expect(
-      createHash("sha256").update(gunzipSync(compressed)).digest("hex"),
-    ).toBe(file.inflatedSha256);
+    // Read the bytes from disk: the static server (and the Worker) may pop the
+    // gzip container on the way out, which changes what arrives but not what was
+    // published. The pinned hash covers the file that is deployed.
+    const body = getTable(kind);
+    expect(createHash("sha256").update(body).digest("hex")).toBe(file.sha256);
+    // Raw bytes for the scoring table; gzip only where the raw table would be
+    // larger than the Workers per-asset limit.
+    if (file.encoding === "gzip") {
+      expect(gunzipSync(body).length).toBe(file.inflatedBytes);
+    } else {
+      expect(body.length).toBe(file.inflatedBytes);
+    }
+    // Nothing is base64 or JSON-wrapped any more.
+    expect(body.length).toBe(file.compressedBytes);
   }
 });
 
-test("HTTP-compressed JSON is decoded once and truly corrupt scoring bytes still fail", async () => {
+test("corrupt scoring bytes fail, and the served table decodes in one pass", async () => {
   let corrupt = true;
 
   const server = http.createServer((request, response) => {
     const kind = request.url.includes("/ep-") ? "ep" : "badge";
-    const payload = getTransport(kind);
-    if (corrupt && kind === "ep") {
-      const raw = gunzipSync(Buffer.from(payload.data, "base64"));
-      raw[0] ^= 1;
-      payload.data = gzipSync(raw).toString("base64");
-    }
-    response.writeHead(200, {
-      "Content-Type": "application/json",
-      "Content-Encoding": "gzip",
-      "Cache-Control": "no-store",
-    });
-    response.end(gzipSync(JSON.stringify(payload)));
+    const table = Buffer.from(getTable(kind));
+    if (corrupt && kind === "ep") table[0] ^= 1;
+    response.writeHead(200, { "Cache-Control": "no-store" });
+    response.end(table);
   });
   await new Promise((resolve) => server.listen(0, "0.0.0.0", resolve));
   try {
@@ -126,6 +113,38 @@ test("HTTP-compressed JSON is decoded once and truly corrupt scoring bytes still
       "game data could not be loaded",
     );
     corrupt = false;
+    for (const file of Object.values(manifest.files)) {
+      const bytes = await readIndex(file, base);
+      expect(bytes.byteLength).toBe(file.inflatedBytes);
+      expect(
+        createHash("sha256").update(new Uint8Array(bytes)).digest("hex"),
+      ).toBe(file.inflatedSha256);
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("the legacy JSON base64 envelope still decodes during a deploy window", async () => {
+  const server = http.createServer((request, response) => {
+    const kind = request.url.includes("/ep-") ? "ep" : "badge";
+    // The envelope carries a single gzip layer, whatever the published file
+    // already is: the raw scoring table is compressed here, the badge grid
+    // already arrives gzipped.
+    const stored = getTable(kind);
+    const packed =
+      stored[0] === 0x1f && stored[1] === 0x8b ? stored : gzipSync(stored);
+    const payload = {
+      encoding: "gzip-base64",
+      data: packed.toString("base64"),
+    };
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(payload));
+  });
+  await new Promise((resolve) => server.listen(0, "0.0.0.0", resolve));
+  try {
+    const base = `http://127.0.0.1:${server.address().port}/`;
     for (const file of Object.values(manifest.files)) {
       const bytes = await readIndex(file, base);
       expect(bytes.byteLength).toBe(file.inflatedBytes);

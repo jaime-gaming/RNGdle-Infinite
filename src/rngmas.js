@@ -8,6 +8,7 @@ import {
 import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
 import {
   WINTER_EXCLUSIVES,
+  WINTER_KEEPSAKES,
   emptyWinterFestival,
   parseWinterFestival,
   recordWinterFestival,
@@ -15,6 +16,11 @@ import {
   WINTER_SPECIAL_TASKS,
   WINTER_LIVE_EVENTS,
 } from "./winter-festival.js";
+import {
+  winterDailyForDay,
+  winterDailyProgress,
+  winterDailyTasks,
+} from "./winter-daily.js";
 import { gameNow } from "./game-clock.js";
 
 export const RNGMAS_ID = "rngmas-2026";
@@ -36,15 +42,24 @@ export function rngmasThemeActive(at = gameNow()) {
   return at >= RNGMAS_THEME_START && at < RNGMAS_END;
 }
 
+// The theme picker keeps Frostfall for players who finished the tree, even
+// after the festival ends. Everyone else only sees it during the season.
+export function frostfallAvailable(record, at = gameNow()) {
+  return rngmasThemeActive(at) || record?.frostfallKeepsake === true;
+}
+
 export const GOLEM_SMASH_COST = 100000;
 export const WINTER_CABIN_OPENS = Date.UTC(2026, 11, 25);
+// The cabin pays in the game's own currencies, so each cache reads as a roll
+// drop rather than a present: EP from the table, Snowcoins from the event, and
+// one stored Surge charge.
 export const WINTER_CABIN_GIFTS = [
-  { id: "ep", name: "Golden present", description: "100,000 EP" },
-  { id: "coins", name: "Snowcoin present", description: "25 Snowcoins" },
+  { id: "ep", name: "Golden roll", description: "100,000 EP on the table" },
+  { id: "coins", name: "Snowcoin cache", description: "25 Snowcoins minted" },
   {
     id: "boost",
-    name: "Surge present",
-    description: "1 Surge Capacitor charge",
+    name: "Surge charge",
+    description: "1 Surge Capacitor charge stored",
   },
 ];
 export const WINTER_CABIN_GIFT = {
@@ -91,7 +106,7 @@ export const RNGMAS_COSMETICS = [
     swatch: ["#431407", "#fdba74"],
     icon: "ember",
     description:
-      "The Christmas market's reward: coal black with a warm ember glow. Kept forever, never sold.",
+      "The lantern odds desk's reward: coal black with a warm ember glow. Kept forever, never sold.",
   },
   {
     id: "rngmas-hollow",
@@ -157,7 +172,7 @@ export const RNGMAS_COSMETICS = [
     swatch: ["#3f1d0b", "#fef08a"],
     icon: "star",
     description:
-      "The Christmas Day star: gold light with a red ribbon glow. Kept forever, never sold.",
+      "The solstice roll: gold light with a red ribbon glow. Kept forever, never sold.",
   },
 ];
 
@@ -169,12 +184,12 @@ export const ACTIVE_RNGMAS_AURAS = RNGMAS_COSMETICS.filter(
 export const RNGMAS_REWARDS = [
   ...ACTIVE_RNGMAS_AURAS,
   ...WINTER_COMPANION_SKINS,
+  ...WINTER_KEEPSAKES,
 ];
 export const RNGMAS_COSMETICS_BY_ID = new Map(
-  [...RNGMAS_COSMETICS, ...WINTER_COMPANION_SKINS].map((item) => [
-    item.id,
-    item,
-  ]),
+  [...RNGMAS_COSMETICS, ...WINTER_COMPANION_SKINS, ...WINTER_KEEPSAKES].map(
+    (item) => [item.id, item],
+  ),
 );
 
 export const ADVENT_DOORS = [
@@ -205,6 +220,79 @@ export const ADVENT_DOORS = [
 ];
 
 export const ADVENT_FINALE = { day: 25, aura: "rngmas-star" };
+
+// Every lit ornament adds to one season-long track, so the tree pays back more
+// than its single door: three tiers, claimed once each, with a keepsake ticket
+// at the end. Milestones are always re-derived from the saved doors, so a
+// hand-edited save cannot invent one.
+export const ORNAMENT_MILESTONES = [
+  {
+    id: "ornaments-6",
+    at: 6,
+    ep: 50000,
+    coins: 10,
+    name: "Six lights",
+    blurb: "Half a week of ornaments: EP and Snowcoins.",
+  },
+  {
+    id: "ornaments-12",
+    at: 12,
+    ep: 150000,
+    coins: 20,
+    boost: "boost-surge",
+    charges: 2,
+    name: "Twelve lights",
+    blurb: "A warm streak: EP, Snowcoins and two Surge charges.",
+  },
+  {
+    id: "ornaments-18",
+    at: 18,
+    ep: 300000,
+    coins: 30,
+    boost: "boost-overdrive",
+    charges: 2,
+    name: "Eighteen lights",
+    blurb: "Almost a full tree: EP, Snowcoins and two Overdrive charges.",
+  },
+  {
+    id: "ornaments-24",
+    at: 24,
+    ep: 500000,
+    coins: 50,
+    boost: "boost-overdrive",
+    charges: 3,
+    ticket: true,
+    name: "The full tree",
+    blurb:
+      "Every door lit: EP, Snowcoins, three Overdrive charges and a Golden Ticket.",
+  },
+];
+
+// The Golden Ticket is a keepsake, not a market offer: it is recorded on the
+// full-tree milestone and shown in the collection forever.
+export const GOLDEN_TICKET_ID = "rngmas-golden-ticket";
+
+export function ornamentMilestoneFor(id) {
+  return ORNAMENT_MILESTONES.find((entry) => entry.id === id) ?? null;
+}
+
+export function ornamentProgress(record) {
+  const lit = record?.claimed?.length ?? 0;
+  const claimed = new Set(record?.ornaments?.claimed ?? []);
+  const next = ORNAMENT_MILESTONES.find((entry) => !claimed.has(entry.id));
+  const collected = ORNAMENT_MILESTONES.filter((entry) =>
+    claimed.has(entry.id),
+  ).length;
+  return {
+    lit,
+    claimed: [...claimed],
+    collected,
+    next,
+    remaining: next ? Math.max(0, next.at - lit) : 0,
+    complete: collected === ORNAMENT_MILESTONES.length,
+    litComplete: lit >= 24,
+  };
+}
 
 export const SNOWCOIN_CAP = 1000000;
 export const SNOWCOIN_EXCHANGE_EP = 10000;
@@ -306,9 +394,9 @@ export const RNGMAS_WEEKS = [
     id: "ember",
     start: Date.UTC(2026, 11, 8),
     end: Date.UTC(2026, 11, 15),
-    name: "Christmas market",
+    name: "Lantern odds market",
     blurb:
-      "Deliver even rolls to the lantern market, or buy from three winter stalls. The market stays open until January 2.",
+      "Trade even rolls at the lantern odds desk, or buy from three winter stalls. The market stays open until January 2.",
     metric: "purchases",
     goal: 3,
     hp: 1000000,
@@ -324,7 +412,7 @@ export const RNGMAS_WEEKS = [
     id: "frost",
     start: Date.UTC(2026, 11, 15),
     end: Date.UTC(2026, 11, 22),
-    name: "Snowcoin exchange",
+    name: "Snowcoin conversion",
     blurb:
       "Stamp the ledger with rolls ending in 5, or exchange 100 Snowcoins. Conversion is one-way and capped at 200 coins.",
     metric: "exchanged",
@@ -342,7 +430,7 @@ export const RNGMAS_WEEKS = [
     id: "golem",
     start: Date.UTC(2026, 11, 22),
     end: Date.UTC(2026, 11, 29),
-    name: "Gift workshop",
+    name: "Gift roll table",
     blurb:
       "Find matching adjacent digits for gift ribbons, or finish 80 online rolls containing a 0.",
     metric: "contains0",
@@ -375,10 +463,14 @@ export const RNGMAS_WEEKS = [
   },
 ];
 
+// One record per seasonal skin. `accent` feeds --season-accent, the same
+// variable the pass theme uses, so a skin and its pass share a palette instead
+// of each carrying its own hand-picked colours.
 export const RNGMAS_TEMPORARY_THEMES = [
   {
     id: "rngmas-frost",
     label: "Frostfall",
+    accent: "#7dd3fc",
     blurb: "Blue ice, white snow and winter light.",
   },
 ];
@@ -560,6 +652,8 @@ export function emptyRngmas() {
     cabinGifts: [],
     snowcoins: 0,
     festival: emptyWinterFestival(),
+    ornaments: { claimed: [] },
+    frostfallKeepsake: false,
     snowcoinsEarned: 0,
     snowcoinsExchanged: 0,
     marketPurchases: [],
@@ -695,10 +789,29 @@ export function parseRngmas(value, receipts = {}) {
       !marketPurchases.includes(item.id)
     )
       marketPurchases.push(item.id);
+  const ornamentClaims = Array.isArray(value?.ornaments?.claimed)
+    ? [
+        ...new Set(
+          value.ornaments.claimed.filter((id) =>
+            ORNAMENT_MILESTONES.some((entry) => entry.id === id),
+          ),
+        ),
+      ]
+    : [];
   return {
     id: RNGMAS_ID,
-    festival: parseWinterFestival(value?.festival, owned),
+    festival: {
+      ...parseWinterFestival(value?.festival, owned),
+      daily: winterDailyForDay(value?.festival?.daily),
+    },
     claimed,
+    ornaments: { claimed: ornamentClaims },
+    // Lighting the whole tree keeps Frostfall in the theme picker after the
+    // event closes. It is derived from the milestone receipt, or restored from
+    // the stored flag for saves written by an earlier build.
+    frostfallKeepsake:
+      value?.frostfallKeepsake === true ||
+      ornamentClaims.includes("ornaments-24"),
     finale,
     cabinGift:
       value?.cabinGift === true ||
@@ -745,6 +858,8 @@ export function rngmasRewardIds(record) {
     if (door?.aura) ids.push(door.aura);
   }
   if (record?.finale) ids.push(ADVENT_FINALE.aura);
+  if (record?.ornaments?.claimed?.includes("ornaments-24"))
+    ids.push(GOLDEN_TICKET_ID);
   for (const week of RNGMAS_WEEKS)
     if (record?.golems?.[week.id]?.defeated) ids.push(week.reward);
   return [...new Set(ids)];
@@ -803,7 +918,17 @@ export function winterReadyCount(record, at = gameNow()) {
   const status = rngmasStatus(at);
   if (!status.active) return 0;
   const festival = record?.festival;
-  let ready = [...WINTER_SPECIAL_TASKS, ...WINTER_LIVE_EVENTS].filter(
+  let ready = winterDailyTasks(at).filter(
+    (task) =>
+      !(festival?.daily?.claimed ?? []).includes(task.id) &&
+      winterDailyProgress(festival?.daily, task) >= task.goal,
+  ).length;
+  ready += ORNAMENT_MILESTONES.filter(
+    (milestone) =>
+      !(record?.ornaments?.claimed ?? []).includes(milestone.id) &&
+      (record?.claimed?.length ?? 0) >= milestone.at,
+  ).length;
+  ready += [...WINTER_SPECIAL_TASKS, ...WINTER_LIVE_EVENTS].filter(
     (mission) => {
       const claimed = mission.start
         ? festival?.live?.[mission.id]?.claimed
@@ -839,9 +964,12 @@ export function nextRngmasBoundary(at = gameNow()) {
   return Math.min(...dates.filter((date) => date > at));
 }
 
+// Where each cosmetic can be earned right now. `where` names a concrete
+// destination (a task, a chapter, a calendar door, a market stall) so the
+// collection card can say "Unlockable" and link straight to that place.
 export function winterRewardSource(id) {
   const mission = [...WINTER_SPECIAL_TASKS, ...WINTER_LIVE_EVENTS].find(
-    (item) => item.reward === id,
+    (item) => item.legacyReward === id || item.reward === id,
   );
   if (mission)
     return {
@@ -849,6 +977,10 @@ export function winterRewardSource(id) {
       opensAt: mission.start ?? RNGMAS_START,
       closesAt: mission.end ?? RNGMAS_END,
       section: "tasks",
+      where: mission.start
+        ? `Tasks → RNGmas → Live events → ${mission.name}`
+        : `Tasks → RNGmas → Missions → ${mission.name}`,
+      route: "/tasks?event=rngmas",
     };
   const week = RNGMAS_WEEKS.find((item) => item.reward === id);
   if (week)
@@ -857,6 +989,8 @@ export function winterRewardSource(id) {
       opensAt: week.start,
       closesAt: week.end,
       section: "tasks",
+      where: `Tasks → RNGmas → Weekly chapters → ${week.name}`,
+      route: `/tasks?event=rngmas&week=${week.id}`,
     };
   if (id === "rngmas-gingerbread")
     return {
@@ -864,13 +998,26 @@ export function winterRewardSource(id) {
       opensAt: Date.UTC(2026, 11, 24),
       closesAt: Date.UTC(2026, 11, 25),
       section: "calendar",
+      where: "Shop → RNGmas → Advent tree → Door 24",
+      route: "/shop/rngmas",
     };
   if (id === "rngmas-star")
     return {
-      label: "Christmas Day star",
+      label: "Solstice roll",
       opensAt: Date.UTC(2026, 11, 25),
       closesAt: Date.UTC(2026, 11, 26),
       section: "calendar",
+      where: "Shop → RNGmas → Advent tree → Solstice roll",
+      route: "/shop/rngmas",
+    };
+  if (WINTER_KEEPSAKES.some((item) => item.id === id))
+    return {
+      label: "Full-tree keepsake · 24 ornaments",
+      opensAt: RNGMAS_START,
+      closesAt: RNGMAS_END,
+      section: "calendar",
+      where: "Shop → RNGmas → Advent tree → Ornament track",
+      route: "/shop/rngmas",
     };
   const item = ACTIVE_WINTER_MARKET.find(
     (item) => item.cosmetic === id || item.aura === id,
@@ -881,6 +1028,15 @@ export function winterRewardSource(id) {
         opensAt: RNGMAS_WEEKS[winterMarketUnlockWeek(item) - 1].start,
         closesAt: RNGMAS_END,
         section: "market",
+        where: `Shop → RNGmas → Market & exchange → ${item.name}`,
+        route: "/shop/rngmas",
       }
     : null;
+}
+
+// A reward is unlockable when its source is open now and the player does not
+// own it yet. This is the state the collection card turns into a link, so the
+// label never promises a place that already closed.
+export function winterRewardUnlockable(source, at = gameNow()) {
+  return Boolean(source && at >= source.opensAt && at < source.closesAt);
 }

@@ -25,7 +25,12 @@ export const defaultSettings = {
   confirmPurchases: true,
 
   autoRollDefault: false,
+  // Offline rewards can arrive as a full-screen summary or as a quiet toast.
+  // Both credit exactly the same rolls; only the presentation differs.
+  offlineSummary: "full",
 };
+
+const OFFLINE_SUMMARY_MODES = ["full", "toast"];
 
 const booleans = [
   "christmasMode",
@@ -54,6 +59,8 @@ export function parseSettings(raw) {
     if (typeof value[key] === "boolean") next[key] = value[key];
   if (NOTIFICATION_RANKS.includes(value.notifyRank))
     next.notifyRank = value.notifyRank;
+  if (OFFLINE_SUMMARY_MODES.includes(value.offlineSummary))
+    next.offlineSummary = value.offlineSummary;
 
   if (
     typeof value.showFlywheelMeter === "boolean" &&

@@ -14,6 +14,7 @@ import {
   winterFestivalCount,
 } from "./winter-festival.js";
 import { gameNow } from "./game-clock.js";
+import { newYearMultiplier } from "./new-year.js";
 import { unpackVaultSave } from "./save-codec.js";
 
 import { reaperAct } from "./rngween-legacy.js";
@@ -134,10 +135,10 @@ import {
   passRewardsFor,
   battlePassSeason,
   passOverflowEP,
+  passOverflowAfter,
   claimPassMission,
   emptyBattlePass,
   activateBoost,
-  activeBoosts,
   boostBuyStatus,
   boughtBoost,
   PASS_BOOST_PRICE,
@@ -173,7 +174,10 @@ import {
   WINTER_CABIN_GIFTS,
   RNGMAS_END,
   ADVENT_FINALE,
+  GOLDEN_TICKET_ID,
   GOLEM_SMASH_COST,
+  ORNAMENT_MILESTONES,
+  ornamentMilestoneFor,
   RNGMAS_COSMETICS_BY_ID,
   RNGMAS_ID,
   RNGMAS_WEEKS,
@@ -186,6 +190,11 @@ import {
   rngmasRewardIds,
   rngmasWeekAt,
 } from "./rngmas.js";
+import {
+  WINTER_DAILY_POOL,
+  winterDailyTasks,
+  winterDailyProgress,
+} from "./winter-daily.js";
 export { HISTORY_LIMIT, HISTORY_WARNING };
 export const PROGRESS_KEY = "rng-infinite-progress-v1";
 export const PROFILE_DESCRIPTION_LIMIT = 200;
@@ -419,16 +428,19 @@ export function parseAndRepairProgress(raw) {
       note(`The ${label} list was unreadable, so it was reset.`);
       p[field] = [];
     }
-  let owned = [...new Set(p.owned.filter((id) => productById.has(id)))];
+  let owned = [
+    ...new Set(
+      p.owned.filter((id) => productById.has(id) || id === GOLDEN_TICKET_ID),
+    ),
+  ];
 
   let priorLength;
   do {
     priorLength = owned.length;
-    owned = owned.filter(
-      (id) =>
-        !productById.get(id).requires ||
-        owned.includes(productById.get(id).requires),
-    );
+    owned = owned.filter((id) => {
+      const item = productById.get(id);
+      return !item || !item.requires || owned.includes(item.requires);
+    });
   } while (owned.length !== priorLength);
 
   const flywheelMax = owned.includes("flywheel") ? flywheelRequired(owned) : 0;
@@ -1147,6 +1159,11 @@ function ensurePassSeason(state, at) {
         // Boosts are consumables, not season rewards: unused charges and a
         // window still running carry into the new season.
         boosts: pass.boosts ?? emptyBoosts(),
+        // Claim keys are "track-level" and identical in every season, so the
+        // list must start empty. Carrying it over marked the new season's own
+        // rewards as already claimed, and the fresh track looked dead.
+        // Repeats are still safe: grantPassReward pays repeatEP for a cosmetic
+        // the player already owns, so nothing is handed out twice.
         archive,
       },
     };
@@ -1175,6 +1192,8 @@ const RNGMAS_PARTICIPATION_ACTIONS = new Set([
   "winter-game-play",
   "winter-cabin-gift",
   "claim-winter-week",
+  "claim-winter-daily",
+  "claim-ornament-milestone",
 ]);
 
 function rngmasParticipationAt(action) {
@@ -1538,6 +1557,128 @@ function applyEvent(state, action) {
         ? state.owned
         : [...state.owned, reward.aura],
       history: appendHistory(state.history, [row]),
+    };
+  }
+  if (action.type === "claim-winter-daily") {
+    const at = action.at ?? Math.ceil(gameNow());
+    if (!validAmount(at) || !rngmasWeekAt(at))
+      throw new Error("The winter festival is closed.");
+    const rngmas = state.rngmas ?? emptyRngmas();
+    const festival = rngmas.festival ?? emptyWinterFestival();
+    const tasks = winterDailyTasks(at);
+    const task = tasks.find((entry) => entry.id === action.id);
+    if (!task) throw new Error("That daily task is not open today.");
+    if ((festival.daily?.claimed ?? []).includes(task.id))
+      throw new Error("This daily task was already collected.");
+    if (winterDailyProgress(festival.daily, task) < task.goal)
+      throw new Error("Finish this daily task first.");
+    const balance = state.balance + task.ep;
+    const totalEarned = state.totalEarned + task.ep;
+    if (!validAmount(balance) || !validAmount(totalEarned))
+      throw new Error("EP balance limit reached.");
+    if (
+      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - task.coins ||
+      (rngmas.snowcoins ?? 0) + task.coins > SNOWCOIN_CAP
+    )
+      throw new Error("Snowcoin limit reached.");
+    return {
+      ...state,
+      balance,
+      totalEarned,
+      rngmas: {
+        ...rngmas,
+        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + task.coins),
+        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + task.coins,
+        festival: {
+          ...festival,
+          daily: {
+            ...festival.daily,
+            claimed: [...(festival.daily?.claimed ?? []), task.id],
+          },
+        },
+      },
+      history: appendHistory(state.history, [
+        {
+          id:
+            action.eventId ?? `winter-daily:${festival.daily?.day}:${task.id}`,
+          type: "winter-daily",
+          at,
+          missionId: task.id,
+          ep: task.ep,
+          coins: task.coins,
+          name: task.title,
+        },
+      ]),
+    };
+  }
+  if (action.type === "claim-ornament-milestone") {
+    const at = action.at ?? Math.ceil(gameNow());
+    if (!validAmount(at) || !rngmasWeekAt(at))
+      throw new Error("The winter festival is closed.");
+    const rngmas = state.rngmas ?? emptyRngmas();
+    const milestone = ornamentMilestoneFor(action.id);
+    if (!milestone) throw new Error("Unknown ornament milestone.");
+    const claimed = rngmas.ornaments?.claimed ?? [];
+    if (claimed.includes(milestone.id))
+      throw new Error("This ornament milestone was already collected.");
+    if ((rngmas.claimed?.length ?? 0) < milestone.at)
+      throw new Error("Light more ornaments first.");
+    const balance = state.balance + (milestone.ep ?? 0);
+    const totalEarned = state.totalEarned + (milestone.ep ?? 0);
+    if (!validAmount(balance) || !validAmount(totalEarned))
+      throw new Error("EP balance limit reached.");
+    const coins = milestone.coins ?? 0;
+    if (
+      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - coins ||
+      (rngmas.snowcoins ?? 0) + coins > SNOWCOIN_CAP
+    )
+      throw new Error("Snowcoin limit reached.");
+    if (
+      milestone.boost &&
+      boostCharges(state.battlePass?.boosts, milestone.boost) +
+        milestone.charges >
+        99
+    )
+      throw new Error(
+        `Use a ${passBoostById(milestone.boost)?.name ?? "boost"} charge before collecting; the 99-charge storage is full.`,
+      );
+    const owned = [...new Set(state.owned ?? [])];
+    if (milestone.ticket && !owned.includes(GOLDEN_TICKET_ID))
+      owned.push(GOLDEN_TICKET_ID);
+    return {
+      ...state,
+      balance,
+      totalEarned,
+      owned,
+      battlePass: milestone.boost
+        ? {
+            ...state.battlePass,
+            boosts: grantBoost(
+              state.battlePass?.boosts,
+              milestone.boost,
+              milestone.charges,
+              at,
+            ),
+          }
+        : state.battlePass,
+      rngmas: {
+        ...rngmas,
+        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + coins),
+        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + coins,
+        ornaments: { claimed: [...claimed, milestone.id] },
+        frostfallKeepsake:
+          rngmas.frostfallKeepsake === true || milestone.id === "ornaments-24",
+      },
+      history: appendHistory(state.history, [
+        {
+          id: action.eventId ?? `ornament-milestone:${milestone.id}`,
+          type: "winter-ornament",
+          at,
+          milestoneId: milestone.id,
+          ep: milestone.ep ?? 0,
+          coins,
+        },
+      ]),
     };
   }
   if (
@@ -1911,22 +2052,28 @@ function applyEvent(state, action) {
     )
       throw new Error("This pass mission is already claimed.");
     const overflowEP = passOverflowEP(ready.battlePass.xp, mission?.reward);
+    // BPEP past the last level pays flat EP and banks the running total. There
+    // is no second reward rule to cross.
+    const overflow = passOverflowAfter(ready.battlePass, mission?.reward);
     const balance = ready.balance + overflowEP;
     const totalEarned = ready.totalEarned + overflowEP;
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
     const claimed = claimPassMission(ready.battlePass, action.id, at);
-    const battlePass = mission.boost
-      ? {
-          ...claimed,
-          boosts: grantBoost(
-            claimed.boosts,
-            mission.boost.id,
-            mission.boost.charges,
-            at,
-          ),
-        }
-      : claimed;
+    const battlePass = {
+      ...claimed,
+      overflow,
+      ...(mission.boost
+        ? {
+            boosts: grantBoost(
+              claimed.boosts,
+              mission.boost.id,
+              mission.boost.charges,
+              at,
+            ),
+          }
+        : {}),
+    };
     return {
       ...ready,
       balance,
@@ -1941,7 +2088,7 @@ function applyEvent(state, action) {
           missionId: action.id,
           name: mission.title,
           bpep: mission.reward,
-          ...(overflowEP ? { ep: overflowEP } : {}),
+          ...(overflowEP > 0 ? { ep: overflowEP } : {}),
         },
       ]),
     };
@@ -1978,9 +2125,8 @@ function applyEvent(state, action) {
     if (!boost) throw new Error("That boost does not exist.");
     if (boostCharges(pass.boosts, boost.id) < 1)
       throw new Error("You have no charge of that boost.");
-    if (activeBoosts(pass.boosts, at).some((active) => active.id !== boost.id))
-      throw new Error("A different boost is already running.");
     const boosts = activateBoost(pass.boosts, boost.id, at);
+    const window = boosts.active.at(-1);
     return {
       ...state,
       battlePass: { ...pass, boosts },
@@ -1992,7 +2138,7 @@ function applyEvent(state, action) {
           boostId: boost.id,
           name: boost.name,
           minutes: boost.minutes,
-          until: boosts.active[0].until,
+          until: window.until,
         },
       ]),
     };
@@ -2227,6 +2373,13 @@ function applyEvent(state, action) {
       state.battlePass?.boosts,
       action.at ?? Date.now(),
     );
+    // New Year's Eve adds a world multiplier on 31 December UTC, one step per
+    // hour. It is free (no charge is spent) and stacks with the player's own
+    // boosts, so the day reads as an event rather than a purchase.
+    const eventFactor = newYearMultiplier(
+      action.at ?? Date.now(),
+      action.rolledAt ?? action.at ?? Date.now(),
+    );
 
     const pending =
       action.source === "offline" || state.pendingRoll?.id !== id
@@ -2246,6 +2399,7 @@ function applyEvent(state, action) {
         baseMultiplier *
         skillMultiplier *
         boostFactor *
+        eventFactor *
         (key === 0 ? reaperMultiplier : 1);
       const credit =
         multiplier === 1
@@ -2281,6 +2435,7 @@ function applyEvent(state, action) {
         ? BPEP_PER_ROLL
         : 0;
     const passEP = passOverflowEP(pass.xp, rollBpep);
+    const overflow = passOverflowAfter(pass, rollBpep);
     const balance = state.balance + credited + passEP,
       totalEarned = state.totalEarned + credited + passEP;
     if (
@@ -2413,6 +2568,7 @@ function applyEvent(state, action) {
       battlePass = {
         ...battlePass,
         xp: Math.min(BATTLE_PASS_MAX_XP, battlePass.xp + rollBpep),
+        ...(overflow !== (pass.overflow ?? 0) ? { overflow } : {}),
       };
     if (droppedPet)
       events.push({

@@ -26,6 +26,7 @@
     "release:bump": "node tools/release-version.mjs --bump",
     "verify:release": "prettier --check src tests tools *.js *.json *.jsonc public/*.webmanifest index.html README.md AGENTS.md && node tools/release-version.mjs --check",
     "sandbox:winter": "node tools/winter-sandbox.mjs",
+    "preview:newyear": "node tools/newyear-preview.mjs",
     "check:service-account": "node tools/check-service-account.mjs"
   },
   "dependencies": {

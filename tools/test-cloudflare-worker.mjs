@@ -145,6 +145,7 @@ try {
   );
   assert.equal(gameStatusBody.code, "game-security-unavailable");
   assert.equal(gameStatusBody.hint, "deployment");
+  assert.equal(gameStatusBody.setupIssue, "service-account-missing");
   assert.equal(gameStatus.headers.get("cache-control"), "no-store");
   assert.doesNotMatch(JSON.stringify(gameStatusBody), /cloud-game-/);
   assert.doesNotMatch(JSON.stringify(gameStatusBody), /rngdle-build-id/);

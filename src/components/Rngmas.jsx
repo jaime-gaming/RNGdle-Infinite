@@ -1,9 +1,4 @@
-// REMOVE-RNGMAS: delete this file (and src/rngmas.js, src/rngmas.css,
-// src/rngmas-auras.css, src/components/RngmasDecor.jsx, src/components/WinterMotif.jsx,
-// src/components/WinterCountdown.jsx, src/components/WinterFestival.jsx,
-// src/components/WinterTasks.jsx, src/winter-festival.js, src/winter-rotation.js,
-// src/use-rngmas.js) when the RNGmas/Christmas event ends.
-import React, { useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useMemo, useRef, useState } from "react";
 import WinterEventHeader from "./WinterEventHeader.jsx";
 import WinterEventGuide from "./WinterEventGuide.jsx";
 import WinterFestival from "./WinterFestival.jsx";
@@ -42,9 +37,13 @@ import {
   adventDoorAt,
   adventFinaleAt,
   adventRewardFor,
+  ornamentMilestoneFor,
+  ornamentProgress,
+  ORNAMENT_MILESTONES,
   rngmasDateLabel,
   rngmasRangeLabel,
 } from "../rngmas.js";
+import { winterDailyProgress, winterDailyTasks } from "../winter-daily.js";
 import { passBoostById } from "../battle-pass.js";
 import { formatEP } from "../roll-data.js";
 import { pathForPage, pathForSubpage } from "../router.js";
@@ -57,7 +56,8 @@ import NumberBox from "./NumberBox";
 import PetIcon from "./PetIcon.jsx";
 import WinterCountdown from "./WinterCountdown.jsx";
 import WinterMotif from "./WinterMotif.jsx";
-import GiftCabin from "./GiftCabin.jsx";
+// The Gift cabin carries the 3D scene bundle, so it loads only when opened.
+const GiftCabin = lazy(() => import("./GiftCabin.jsx"));
 import "../rngmas.css";
 import "../winter-missions.css";
 import {
@@ -761,10 +761,107 @@ function WinterChapter({ week, progress, status, onAction, onSmash, pending }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Advent Tree: 24 ornaments + star                                  */
+/*  Odds Tree: 24 daily nodes + the top payout node                     */
 /* ------------------------------------------------------------------ */
 
-export function AdventTree({ record, status, onClaim, pending }) {
+function OrnamentTrack({ record, status, onClaim, pending }) {
+  const progress = ornamentProgress(record);
+  const [awarded, setAwarded] = useState(null);
+  if (!status.active && status.over) return null;
+  const readyMilestone = ORNAMENT_MILESTONES.find(
+    (entry) => !progress.claimed.includes(entry.id) && progress.lit >= entry.at,
+  );
+  return (
+    <section
+      className="rngmas-ornament-track winter-event"
+      aria-label="Ornament reward track"
+      data-testid="ornament-track"
+    >
+      <div className="rngmas-ornament-track-heading">
+        <div>
+          <p className="eyebrow">
+            <Star size={13} aria-hidden="true" /> THE ORNAMENT TRACK
+          </p>
+          <h3>Every light counts</h3>
+          <p>
+            Each lit ornament also fills this track. Rewards are paid once and
+            stay yours after the season.
+          </p>
+        </div>
+        <span className="rngmas-ornament-track-count">
+          <strong>{progress.lit}</strong> / 24 lit
+        </span>
+      </div>
+      <p className="rngmas-ornament-track-forever">
+        <Lock size={12} aria-hidden="true" /> Everything this track pays is
+        permanent: EP and Snowcoins spend normally, boost charges wait on the
+        Pass page, and the Golden Ticket and Frostfall theme stay after January
+        2.
+      </p>
+      <progress
+        className="rngmas-ornament-track-progress"
+        max={24}
+        value={Math.min(24, progress.lit)}
+        aria-label={`${progress.lit} of 24 ornaments lit`}
+      />
+      <ol className="rngmas-ornament-track-stops">
+        {ORNAMENT_MILESTONES.map((milestone) => {
+          const claimed = progress.claimed.includes(milestone.id);
+          const ready = !claimed && progress.lit >= milestone.at;
+          return (
+            <li
+              key={milestone.id}
+              data-claimed={claimed}
+              data-ready={ready}
+              data-upcoming={!claimed && !ready}
+            >
+              <span className="rngmas-ornament-track-gift" aria-hidden="true">
+                {claimed ? <Check size={15} /> : <Gift size={15} />}
+              </span>
+              <div>
+                <strong>{milestone.name}</strong>
+                <small>
+                  {milestone.at} ornaments · {milestone.blurb}
+                </small>
+              </div>
+              <button
+                type="button"
+                className={ready ? "primary-button" : "secondary-button"}
+                disabled={pending || claimed || !ready}
+                onClick={async () => {
+                  const result = await onClaim(milestone.id);
+                  if (result === true) setAwarded(milestone.name);
+                }}
+              >
+                {claimed
+                  ? "Collected"
+                  : ready
+                    ? "Collect"
+                    : `${Math.max(0, milestone.at - progress.lit)} left`}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {readyMilestone && (
+        <p className="rngmas-ornament-track-ready" role="status">
+          <Sparkles size={14} aria-hidden="true" /> {readyMilestone.name} is
+          ready to collect.
+        </p>
+      )}
+      {awarded && (
+        <UnlockToast
+          active
+          title={`${awarded} collected`}
+          subtitle="EP, Snowcoins and boost charges are in your wallet."
+          onEnd={() => setAwarded(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+export function AdventTree({ record, status, onClaim, pending, onMilestone }) {
   const now = status.now;
   const claimed = new Set(record?.claimed ?? []);
   const claimable = useMemo(
@@ -781,7 +878,8 @@ export function AdventTree({ record, status, onClaim, pending }) {
 
   const [toast, setToast] = React.useState(null);
 
-  // Tree layout: rows of decreasing width (classic Christmas tree shape)
+  // Tree layout: rows of decreasing width, so the set reads as one payout tree
+  // that narrows toward the top node.
   const treeRows = [
     [1],
     [2, 3],
@@ -793,20 +891,20 @@ export function AdventTree({ record, status, onClaim, pending }) {
   ];
 
   return (
-    <section className="rngmas-advent-tree" aria-label="Advent calendar">
+    <section className="rngmas-advent-tree" aria-label="Odds tree">
       <div className="rngmas-section-heading">
         <div>
           <h2>
             <CalendarDays size={20} aria-hidden="true" />
-            Advent Tree
+            Odds Tree
           </h2>
           <p>
-            Light one ornament each day from December 1. Claim before midnight
-            UTC or lose it forever.
+            One node opens each day from December 1, paying a drop from the roll
+            table. Claim before midnight UTC or the node rerolls without you.
           </p>
         </div>
         <span className="rngmas-section-stat">
-          {opened} / {ADVENT_DAYS} ornaments
+          {opened} / {ADVENT_DAYS} nodes
         </span>
       </div>
 
@@ -839,7 +937,7 @@ export function AdventTree({ record, status, onClaim, pending }) {
                               ADVENT_DOORS.find((d) => d.day === day),
                             );
                             setToast({
-                              title: `Ornament ${day} lit`,
+                              title: `Node ${day} opened`,
                               subtitle: reward,
                             });
                           }
@@ -848,7 +946,7 @@ export function AdventTree({ record, status, onClaim, pending }) {
                     }
                   }}
                   aria-label={
-                    "Advent door " +
+                    "Odds node " +
                     day +
                     (isClaimed
                       ? ", lit"
@@ -879,8 +977,8 @@ export function AdventTree({ record, status, onClaim, pending }) {
         <div className="rngmas-tree-countdown">
           <Clock3 size={13} aria-hidden="true" />
           {status.upcoming
-            ? `First ornament lights in ${waitText(status.startsInMs)}`
-            : `Next ornament available in ${waitText(
+            ? `First node opens in ${waitText(status.startsInMs)}`
+            : `Next node opens in ${waitText(
                 Math.max(
                   0,
                   Math.floor(now / RNGMAS_DAY_MS) * RNGMAS_DAY_MS +
@@ -891,7 +989,16 @@ export function AdventTree({ record, status, onClaim, pending }) {
         </div>
       )}
 
-      {/* Christmas Day star */}
+      {onMilestone && (
+        <OrnamentTrack
+          record={record}
+          status={status}
+          onClaim={onMilestone}
+          pending={pending}
+        />
+      )}
+
+      {/* The final node: the highest payout on the tree. */}
       <button
         type="button"
         className={`rngmas-star ${
@@ -912,7 +1019,7 @@ export function AdventTree({ record, status, onClaim, pending }) {
           }
         }}
         aria-label={
-          "Christmas Day star" +
+          "Solstice node" +
           (finaleClaimed
             ? ", claimed"
             : finale.openNow
@@ -927,14 +1034,14 @@ export function AdventTree({ record, status, onClaim, pending }) {
           <Star size={28} />
         </span>
         <span className="rngmas-star-copy">
-          <strong>Christmas Day · RNGmas Star</strong>
+          <strong>Solstice node · top payout</strong>
           <small>
             {finaleClaimed
-              ? "The star is yours. Forever."
+              ? "The top node paid out. Forever."
               : finale.openNow
-                ? "Open the star and claim the limited aura."
+                ? "Open the node and claim the limited aura."
                 : finale.missed
-                  ? "Missed · this door closed at midnight UTC."
+                  ? "Missed · this node closed at midnight UTC."
                   : "Opens December 25 · " +
                     waitText(Math.max(0, finale.open - now))}
           </small>
@@ -1869,7 +1976,7 @@ export function VillageNow({ progress, status, onAction, pending }) {
 /*  Main shelf — ordered hub                                          */
 /* ------------------------------------------------------------------ */
 
-export default function RngmasShelf({ progress, onAction, notify }) {
+export default function RngmasShelf({ progress, onAction, notify, navigate }) {
   const status = useRngmasStatus();
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -1904,6 +2011,16 @@ export default function RngmasShelf({ progress, onAction, notify }) {
         ? "The RNGmas Star is yours."
         : `Ornament ${day} lit.`,
     );
+
+  const claimMilestone = (id) => {
+    const milestone = ornamentMilestoneFor(id);
+    return run(
+      { type: "claim-ornament-milestone", id },
+      milestone
+        ? `${milestone.name} collected — rewards are in your wallet.`
+        : "Ornament milestone collected.",
+    );
+  };
 
   const [view, setView] = useState("calendar");
   const record = progress.rngmas;
@@ -1965,6 +2082,7 @@ export default function RngmasShelf({ progress, onAction, notify }) {
             record={record}
             status={status}
             onClaim={claim}
+            onMilestone={claimMilestone}
             pending={pending}
           />
         )}
@@ -1975,18 +2093,21 @@ export default function RngmasShelf({ progress, onAction, notify }) {
             onAction={run}
             pending={pending}
             collectionOnly
+            onNavigate={navigate}
           />
         )}
         {view === "cabin" && (
-          <GiftCabin
-            record={record}
-            status={status}
-            pending={pending}
-            onClose={() => setView("calendar")}
-            onOpen={(giftId) =>
-              run({ type: "winter-cabin-gift", giftId }, "Present opened!")
-            }
-          />
+          <Suspense fallback={<p className="shop-note">Opening the cabin…</p>}>
+            <GiftCabin
+              record={record}
+              status={status}
+              pending={pending}
+              onClose={() => setView("calendar")}
+              onOpen={(giftId) =>
+                run({ type: "winter-cabin-gift", giftId }, "Present opened!")
+              }
+            />
+          </Suspense>
         )}
         {view === "market" && (
           <GiftMarket

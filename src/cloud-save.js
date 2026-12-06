@@ -372,6 +372,7 @@ export function saveHasProgress(progress) {
   if (safeAmount(progress.blackFriday?.stamps) > 0) return true;
   if (progress.blackFriday?.skinEarned) return true;
   if (uniqueIds(progress.rngmas?.claimed).size > 0) return true;
+  if (uniqueIds(progress.rngmas?.ornaments?.claimed).size > 0) return true;
   if (
     progress.rngmas?.finale ||
     progress.rngmas?.cabinGift ||
@@ -496,6 +497,7 @@ export function saveProgressScore(progress) {
   score += Math.round(Math.log10(safeAmount(tally.spent) + 1) * 80);
   score += safeAmount(progress.blackFriday?.stamps) * 40;
   score += uniqueIds(progress.rngmas?.claimed).size * 25;
+  score += uniqueIds(progress.rngmas?.ornaments?.claimed).size * 75;
   if (progress.rngmas?.finale) score += 100;
   score += uniqueIds(progress.rngmas?.cabinGifts).size * 35;
   if (progress.rngmas?.cabinGift) score += 100;
@@ -628,6 +630,10 @@ export function compareSaveRichness(local, cloud) {
   compareNumber(
     uniqueIds(local.rngmas?.claimed).size,
     uniqueIds(cloud.rngmas?.claimed).size,
+  );
+  compareSet(
+    local.rngmas?.ornaments?.claimed,
+    cloud.rngmas?.ornaments?.claimed,
   );
   compareFlag(local.rngmas?.finale, cloud.rngmas?.finale);
   compareFlag(local.rngmas?.cabinGift, cloud.rngmas?.cabinGift);

@@ -49,29 +49,49 @@ export async function checkDeploymentHealth(origin, fetcher = fetch) {
   try {
     body = await response.json();
   } catch {}
-  if (response.status === 401 && body?.code === "sign-in-required")
+  if (response.status === 401 && body?.code === "sign-in-required") {
+    const storeChecked = body?.storeChecked === true;
     return {
       healthy: true,
-      message: `${url} answers 401 sign-in-required: the route and binding presence checks passed, but Cloud rolls are not yet verified.`,
-      setup:
-        "Test an authenticated Cloud status and roll; check Worker logs for dependency failures.",
+      message: storeChecked
+        ? `${url} answers 401 sign-in-required after checking the deployment store credentials: the route, bindings and Google credentials work, but no player is signed in.`
+        : `${url} answers 401 sign-in-required: the route and binding presence checks passed, but Cloud rolls are not yet verified.`,
+      setup: storeChecked
+        ? "Sign in with a test account and confirm an authenticated Cloud status and roll."
+        : "Update the deployed Worker; this build cannot check the store credentials anonymously. Then test an authenticated Cloud status and roll.",
     };
+  }
   if (response.status === 503) {
     const reference = gameAuthorityErrorReference(
       body?.code ?? "game-security-unavailable",
       body?.message ?? "",
       body?.hint ?? "",
+      body?.setupIssue ?? "",
     );
-    const setup = {
-      deployment:
-        "Check Worker variables, secrets and Durable Object bindings, then consult AGENTS.md.",
-      save: "Check the player token, Firestore rules and Firebase project, then consult AGENTS.md.",
-      dependency:
-        "Read the matching cloud-game-* Worker log tag, then consult AGENTS.md.",
-    }[body?.hint];
+    const setupByIssue = {
+      "service-account-missing":
+        "Set FIREBASE_SERVICE_ACCOUNT_JSON with `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON` and paste the full service-account JSON (type, project_id, private_key, client_email). Check for quotes or a truncated paste.",
+      "token-unavailable":
+        "Check the service-account key in Google Cloud: it must be enabled and allowed to create tokens for the OAuth endpoint.",
+      "firestore-unreachable":
+        "Check Firestore in the deployed project and that the Firebase project id matches FIREBASE_PROJECT_ID.",
+      "project-id-missing":
+        "Add FIREBASE_PROJECT_ID to the vars in wrangler.jsonc.",
+      "game-session-binding-missing":
+        "Deploy with the GAME_SESSIONS Durable Object binding and the v1 migration in wrangler.jsonc.",
+    }[body?.setupIssue];
+    const setup =
+      setupByIssue ??
+      {
+        deployment:
+          "Check Worker variables, secrets and Durable Object bindings, then consult AGENTS.md.",
+        save: "Check the player token, Firestore rules and Firebase project, then consult AGENTS.md.",
+        dependency:
+          "Read the matching cloud-game-* Worker log tag, then consult AGENTS.md.",
+      }[body?.hint];
     return {
       healthy: false,
-      message: `${url} answers 503 ${body?.code ?? "game-security-unavailable"}: this deployment cannot verify Cloud rolls. Reference ${reference}.`,
+      message: `${url} answers 503 ${body?.code ?? "game-security-unavailable"}: this deployment cannot verify Cloud rolls. Reference ${reference}${body?.setupIssue ? ` (${body.setupIssue})` : ""}.`,
       setup:
         setup ??
         "Read the Worker log line for the missing binding, then consult AGENTS.md.",

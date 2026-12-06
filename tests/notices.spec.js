@@ -5,6 +5,7 @@ import { mockRandom, showRoll } from "./helpers/random-roll.js";
 import { seedProgress } from "./helpers/progress.js";
 import {
   pushToast,
+  REPEAT_LIMIT,
   removeToast,
   toastFrom,
   toastLife,
@@ -49,6 +50,19 @@ test("the same notice twice is one card counted twice, and the oldest leaves pas
   list = pushToast(list, { kind: "reward", title: "+5 EP", text: "A" }, 2);
   expect(list).toHaveLength(1);
   expect(list[0]).toMatchObject({ count: 2, stamp: 2 });
+
+  // A retrying action that fails for hours must not climb forever: the counter
+  // saturates at REPEAT_LIMIT instead of showing ×23000.
+  let storm = [];
+  for (let i = 0; i < 500; i += 1)
+    storm = pushToast(
+      storm,
+      { kind: "warning", title: "Pass season pending", text: "Opening." },
+      i,
+    );
+  expect(storm).toHaveLength(1);
+  expect(storm[0].count).toBe(REPEAT_LIMIT);
+  expect(storm[0].count).toBeLessThan(100);
 
   for (let i = 0; i < TOAST_LIMIT; i++)
     list = pushToast(list, `Notice ${i}`, 10 + i);

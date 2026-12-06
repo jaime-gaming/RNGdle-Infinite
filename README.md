@@ -35,8 +35,8 @@ RNGdle Infinite is a free browser game about surprising numbers, collectible bad
 
 ## Battle Pass
 
-Each Battle Pass season has its own published dates. **First Light** starts
-November 18, 2026 at 00:00 UTC. Every pass mission — daily, weekly and season
+Each Battle Pass season has its own published dates. The live season is
+**RNGmas 2026**, from December 1, 2026 to January 2, 2027 at 00:00 UTC. Every pass mission — daily, weekly and season
 milestones — lives on
 the **Tasks** page and pays **BPEP**, which only moves the pass; EP remains your
 shop wallet. The Pass page shows the vertical reward track across 30 levels.
@@ -53,7 +53,7 @@ you claim are yours forever.
 
 **The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes..
 
-From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1, when First Light closes, and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
+From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1 and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
 
 Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, Gift Cabin, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
 
@@ -134,80 +134,6 @@ Your progress is saved in this browser. Keep the site data on this device; if sa
 ## Privacy & contact
 
 Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and the [Terms of Service](https://rngdle-infinite.jaime-gaming.com/tos). Questions? Email [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com).
-
-## Run locally
-
-### Requirements and installation
-
-Use **Node.js 22.12 or newer**, npm and a modern browser. The development server
-binds to `0.0.0.0`, so avoid exposing it on an untrusted network.
-
-```sh
-git clone https://github.com/jaime-gaming/RNGdle-Infinite.git
-cd RNGdle-Infinite
-npm ci
-npm run dev:test
-```
-
-Open the URL Vite prints (normally `http://localhost:5173`), select **Continue
-locally** in Profile and create a local profile. No Firebase credentials are
-needed in this mode. The checked-in test environment pins the preview clock to
-November 18, 2026; Playwright overrides it for deterministic fixtures. In a POSIX
-shell, use the real clock with `VITE_GAME_PREVIEW_AT=0 npm run dev:test`, or
-preview RNGmas with
-`VITE_GAME_PREVIEW_AT=1797465600000 npm run dev:test` (December 17 UTC).
-In PowerShell, set `$env:VITE_GAME_PREVIEW_AT="0"` before `npm run dev:test`
-instead. Production builds ignore this preview override.
-
-### Build and preview
-
-```sh
-npm run build
-npm run preview
-```
-
-The production build is written to `dist/`; Vite prints the preview URL, normally
-`http://localhost:4173`. This previews static assets, **not** a fully configured
-Cloudflare backend. `npm run test:worker` exercises the Worker artifact locally.
-Do not interpret a static preview as verification of Firebase or production
-secrets.
-
-For seasonal test profiles, see the [winter sandbox guide](docs/winter-sandbox.md).
-
-### Optional Cloud development
-
-`npm run dev` loads the checked-in development Firebase Web configuration and
-can contact the real project. For experiments, use a separate test Firebase
-project and an ignored `.env.local`, using `.env.example` as the variable list.
-Configure Authentication providers/authorized domains and Firestore rules for
-that **test** project first. Never copy service-account JSON into `.env.local`
-or any `VITE_` variable. Firebase Web configuration is public client data, not a
-server credential. `.env.local` also affects other Vite modes, so keep it out of
-local-only tests if it supplies Firebase settings.
-
-Authenticated roll endpoints additionally require the Worker, Durable Object
-binding and server-only secrets described in `AGENTS.md`. Publishing Firestore
-rules or deploying a Worker is a separate, explicitly authorized operation.
-
-### Checks and screenshots
-
-```sh
-npx playwright install chromium
-npm run test:render
-npm run verify:cloud
-npm run verify:release
-npm test
-```
-
-Tests start a local-only server on port 5174. On Linux, Playwright may need system
-dependencies (`npx playwright install --with-deps chromium`); an existing browser
-can be selected through `CHROMIUM_PATH`. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for change-specific checks. With a local-only dev server running, regenerate the
-base README captures using `npm run screenshots`; set `SCREENSHOT_BASE` to its
-URL if it is not `http://127.0.0.1:5174`. The seasonal capture is generated by
-`node tools/screenshot-rngmas.mjs` against the same server, using synthetic data
-and a fixed December 17 UTC clock. Use `VITE_GAME_PREVIEW_AT=0` on that server
-when reproducing the seasonal capture.
 
 ## License and project policies
 

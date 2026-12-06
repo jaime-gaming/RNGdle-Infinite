@@ -1,223 +1,221 @@
 .wardrobe {
-  padding-top: 4px;
+  display: grid;
+  gap: 14px;
+  padding-top: 2px;
 }
-.wardrobe-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+
+/* The selected look on a sample roll. This is the point of the panel: see the
+   number box wearing a look before changing anything. */
+.wardrobe-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 168px) minmax(0, 1fr);
   gap: 16px;
-  flex-wrap: wrap;
-  padding-bottom: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
 }
-.wardrobe-count {
+.wardrobe-stage-art {
+  display: grid;
+  place-items: center;
+  min-height: 108px;
+}
+.wardrobe-stage-copy {
+  min-width: 0;
+}
+.wardrobe-stage-copy h3 {
+  margin: 3px 0 5px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.wardrobe-stage-copy p {
   margin: 0;
-  font-size: 12px;
-  color: var(--secondary);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
 }
-.wardrobe-count strong {
-  color: var(--text);
-}
-.wardrobe-tier {
+.wardrobe-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--secondary);
+  gap: 5px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
 }
-.wardrobe-tier select {
+.wardrobe-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.wardrobe-stage-actions .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 32px;
-  padding: 5px 8px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+.wardrobe-stage-actions .secondary-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Rarity chips reuse the shop's preview control. */
+.wardrobe-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wardrobe-tiers button {
+  min-height: 28px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
+.wardrobe-tiers button:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+.wardrobe-tiers button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+  color: var(--text);
+}
+.wardrobe-tiers button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 .wardrobe-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.wardrobe-slot {
-  position: relative;
-  isolation: isolate;
+
+/* Same language as the shop cards: hairline border, lift on hover. */
+.wardrobe-look {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   width: 100%;
-  padding: 16px 10px 12px;
-  overflow: hidden;
+  height: 100%;
+  padding: 11px 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--hover);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
-.wardrobe-slot:hover:not(:disabled) {
+.wardrobe-look-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 62px;
+}
+.wardrobe-look:hover {
   transform: translateY(-2px);
   border-color: var(--muted);
+  box-shadow: 0 8px 22px #00000009;
 }
-.wardrobe-slot:disabled {
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-.wardrobe-slot:focus-visible {
-  outline: 2px solid var(--text);
+.wardrobe-look:focus-visible {
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
-.wardrobe-slot.is-equipped {
+.wardrobe-look.is-selected {
   border-color: var(--green);
-  background: var(--green-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 45%, transparent);
 }
-.wardrobe-name {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
+.wardrobe-look.is-equipped .wardrobe-look-meta {
+  color: var(--green);
+}
+.wardrobe-look-name {
   max-width: 100%;
   font-size: 11px;
   font-weight: 600;
   text-align: center;
+  overflow-wrap: anywhere;
 }
-.wardrobe-slot.is-equipped .wardrobe-name {
-  color: var(--green);
+.wardrobe-look-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
 }
+
+.wardrobe-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
 .wardrobe-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 20px 16px;
+  padding: 18px 14px;
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--secondary);
 }
 .wardrobe-empty p {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.7;
   max-width: 46ch;
+  font-size: 11px;
+  line-height: 1.7;
 }
 .wardrobe-empty .secondary-button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 36px;
+}
+
+@media (max-width: 560px) {
+  .wardrobe-stage {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .wardrobe-stage-art {
+    min-height: 0;
+  }
+  .wardrobe-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wardrobe-slot,
-  .wardrobe-slot:hover:not(:disabled) {
+  .wardrobe-look,
+  .wardrobe-look:hover {
     transition: none;
     transform: none;
-  }
-}
-@media (max-width: 480px) {
-  .wardrobe-grid {
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  }
-}
-.wardrobe-collections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-bottom: 15px;
-}
-.wardrobe-collections button {
-  padding: 7px 11px;
-  font: inherit;
-  font-size: 11px;
-  color: var(--secondary);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  cursor: pointer;
-}
-.wardrobe-collections button[aria-pressed="true"] {
-  border-color: var(--green);
-  color: var(--green);
-  background: var(--green-bg);
-}
-.wardrobe-collection-title {
-  font-size: 12px;
-  margin: 0 0 12px;
-  color: var(--secondary);
-}
-.wardrobe-feature {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 20px;
-  margin-bottom: 18px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--hover);
-}
-.wardrobe-feature-preview {
-  display: grid;
-  place-items: center;
-  min-width: 110px;
-  min-height: 96px;
-  border-radius: 10px;
-  background: var(--surface);
-}
-.wardrobe-feature h3 {
-  margin: 5px 0;
-  font-size: 18px;
-}
-.wardrobe-feature p {
-  margin: 0;
-  color: var(--secondary);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.wardrobe-kicker {
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-.wardrobe-search {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 14px;
-  color: var(--secondary);
-  font-size: 11px;
-}
-.wardrobe-search input {
-  width: 100%;
-  max-width: 360px;
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-}
-.wardrobe-slot-state {
-  color: var(--secondary);
-  font-size: 10px;
-}
-.wardrobe-no-results {
-  color: var(--secondary);
-  font-size: 12px;
-}
-@media (max-width: 480px) {
-  .wardrobe-feature {
-    gap: 12px;
-    padding: 14px;
-  }
-  .wardrobe-feature-preview {
-    min-width: 86px;
   }
 }

@@ -156,10 +156,11 @@ test("the prism axolotl is a kept cosmetic, never a handed-back purchase", () =>
   expect(rebirthRelevantPurchases([variant])).toEqual([]);
 
   // A pass look must never block a rung, and must never be priced as a loss.
-  const owned = ["pass-axolotl", "pass-signal", "auto-roll", ...auraIds];
+  // First Light cosmetics are retired, so live pass looks are what must be kept.
+  const owned = ["pass-axolotl", "pass-snowglobe", "auto-roll", ...auraIds];
   expect(rebirthRelevantPurchases(owned)).toEqual([]);
   expect(rebirthHandedBackPurchases(owned)).toEqual(["auto-roll"]);
-  for (const id of [...auraIds, "pass-signal", "pass-prism", variant])
+  for (const id of [...auraIds, "pass-snowglobe", "pass-prism", variant])
     expect(rebirthKeepsPurchase(id), `${id} survives`).toBe(true);
   expect(rebirthKeepsPurchase("quickwind-1")).toBe(false);
   expect(rebirthKeepsPurchase("auto-roll")).toBe(false);

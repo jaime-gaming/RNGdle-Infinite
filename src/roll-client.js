@@ -1,9 +1,14 @@
 let worker,
-  serial = 0;
+  serial = 0,
+  // True once the worker holds both tables. The first screen opens on the
+  // scoring table alone, so a roll can arrive while the badge grid is still
+  // downloading; the play button waits for this instead of failing the roll.
+  ready = false;
 const pending = new Map();
 function reset(message) {
   worker?.terminate();
   worker = null;
+  ready = false;
   for (const request of pending.values()) {
     clearTimeout(request.timer);
     request.reject(new Error(message));
@@ -18,6 +23,9 @@ function request(type, payload = {}) {
           type: "module",
         });
         worker.onmessage = ({ data }) => {
+          // The worker reports table readiness with the request that asked for
+          // it, so a slow badge download is visible without polling the page.
+          if (typeof data.ready === "boolean") ready = data.ready;
           const request = pending.get(data.id);
           if (!request) return;
           pending.delete(data.id);
@@ -49,6 +57,8 @@ function request(type, payload = {}) {
   });
 }
 export const prepareRolls = () => request("init");
+export const scoringTablesReady = () => ready;
+export const requestScoringStatus = () => request("status");
 export const generateRoll = () => request("roll");
 
 export const restoreRoll = (number) => request("restore", { number });

@@ -50,3 +50,32 @@
     display: none;
   }
 }
+
+/* Placeholder shown while a page-level screen is still being fetched. It keeps
+   the column height steady, so opening a heavy page never makes the layout jump. */
+.page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+  margin: 0;
+}
+.page-loading .loading-emblem {
+  width: 64px;
+  height: 48px;
+  animation: page-loading-fade 1.6s ease-in-out infinite;
+}
+@keyframes page-loading-fade {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-loading .loading-emblem {
+    animation: none;
+    opacity: 0.8;
+  }
+}

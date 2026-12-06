@@ -70,6 +70,11 @@ const ART = {
     side: WinterStarMark,
     label: "star",
   },
+  "rngmas-golden-ticket": {
+    Mark: GiftMark,
+    side: WinterStarMark,
+    label: "golden-ticket",
+  },
 };
 
 function SnowSeal() {

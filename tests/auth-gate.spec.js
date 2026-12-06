@@ -19,7 +19,8 @@ test("cloud play requires a configured, ready account unless local play was chos
     }),
   ).toMatchObject({
     allowed: false,
-    message: expect.stringContaining("Sign in"),
+    message: expect.stringContaining("needs an account"),
+    reason: "account-required",
   });
   expect(
     cloudGameAccess({
@@ -105,4 +106,29 @@ test("deployments that allow local play do not need an extra opt-in", () => {
       authReady: false,
     }),
   ).toEqual({ allowed: true, message: "" });
+});
+
+test("a blocked page names the missing account and offers the fix", async () => {
+  const { playGateCopy } = await import("../src/auth-gate.js");
+  const blocked = playGateCopy(
+    cloudGameAccess({ required: true, configured: true, authReady: true }),
+  );
+  expect(blocked).toMatchObject({
+    title: "An account is required to roll",
+    reason: "account-required",
+  });
+  // The gate now guards the roll only, so its copy must say what is still open.
+  expect(blocked.detail).toMatch(/look around/i);
+  expect(blocked.detail).toMatch(/shop|pass|tasks|badges/i);
+  expect(blocked.message).toMatch(/needs an account/i);
+  // Allowed play has no gate at all.
+  expect(playGateCopy({ allowed: true, message: "" })).toBeNull();
+  // Every refusal is understandable even without a specific reason.
+  const fallback = playGateCopy({
+    allowed: false,
+    reason: "something-new",
+    message: "Paused for now.",
+  });
+  expect(fallback.title).toBe("Play is paused");
+  expect(fallback.detail).toBe("Paused for now.");
 });

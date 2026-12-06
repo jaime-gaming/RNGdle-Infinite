@@ -26,7 +26,12 @@ import {
   revealCueTimes,
 } from "../roll-timeline";
 import { groupResultBadges, formatEP, buildShareText } from "../roll-data";
-import { prepareRolls, restoreRoll } from "../roll-client";
+import {
+  prepareRolls,
+  requestScoringStatus,
+  scoringTablesReady,
+  restoreRoll,
+} from "../roll-client";
 import BadgeBreakdown from "./BadgeBreakdown";
 import RankSummary from "./RankSummary";
 import { rollSettings, formatDuration } from "../shop-data";
@@ -195,6 +200,11 @@ export default function RollExperience({
   arrivalPet = null,
   onRefreshAccess = null,
   onPlayLocally = null,
+  // True when this visitor cannot roll yet (no account, or no local profile).
+  // The page still renders so they can look around; pressing Roll is what
+  // raises the gate, instead of the gate replacing the page up front.
+  rollGated = false,
+  onRequestAccount = null,
 }) {
   const settings = rollSettings(session.owned);
   const { settings: preferences } = useSettings();
@@ -676,15 +686,40 @@ export default function RollExperience({
   useEffect(() => {
     mounted.current = true;
     let active = true;
+    let poll;
     prepareRolls()
-      .catch((error) => {
-        if (active) recordRollError(error);
+      .then(() => {
+        // The page opens on the scoring table alone. The play button waits for
+        // the badge grid, downloaded beside it, instead of failing a roll while
+        // the second table is still in flight.
+        const check = () => {
+          if (!active) return;
+          if (scoringTablesReady()) {
+            setLoading(false);
+            return;
+          }
+          requestScoringStatus()
+            .then((status) => {
+              if (!active) return;
+              if (status?.scoringReady) setLoading(false);
+              else poll = setTimeout(check, 300);
+            })
+            .catch((error) => {
+              if (!active) return;
+              recordRollError(error);
+              setLoading(false);
+            });
+        };
+        check();
       })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch((error) => {
+        if (!active) return;
+        recordRollError(error);
+        setLoading(false);
       });
     return () => {
       active = false;
+      clearTimeout(poll);
       mounted.current = false;
       clearTimeout(copiedTimer.current);
     };
@@ -702,6 +737,10 @@ export default function RollExperience({
   }
 
   async function generate() {
+    if (rollGated) {
+      onRequestAccount?.();
+      return;
+    }
     if (
       drawPending.current ||
       loading ||

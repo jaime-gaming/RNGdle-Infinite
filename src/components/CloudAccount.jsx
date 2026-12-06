@@ -11,7 +11,10 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { isEmailPasswordOnlyUser } from "../use-firebase-auth.js";
+import {
+  isEmailPasswordOnlyUser,
+  readLinkNotice,
+} from "../use-firebase-auth.js";
 import { pathForPage } from "../router.js";
 import { publicProfileId } from "../public-profile.js";
 import { isErrorReference } from "../error-codes.js";
@@ -141,6 +144,16 @@ export default function CloudAccount({
   const [notice, setNotice] = useState("");
   const busy = useRef(false);
   const accountUserId = auth.user?.id ?? null;
+  // A Google connection finished by redirect reloads the page, so its result
+  // is picked up here and reported once instead of being silently dropped.
+  useEffect(() => {
+    if (!accountUserId) return;
+    const link = readLinkNotice(auth.user);
+    if (link !== "google") return;
+    setNotice(
+      "Google is now connected to this game account. You can sign in with either method.",
+    );
+  }, [accountUserId, auth.user]);
   const previousAccountUserId = useRef(accountUserId);
   useEffect(() => {
     if (previousAccountUserId.current === accountUserId) return;

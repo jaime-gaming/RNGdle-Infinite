@@ -1,42 +1,95 @@
-import React, { useState } from "react";
-import { Shirt, Check, ArrowRight } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Shirt, Check, ArrowRight, Sparkles, Repeat } from "lucide-react";
 import { auraProducts, productById } from "../shop-data.js";
+import { useMotionPreference } from "../use-settings.jsx";
 import NumberBox from "./NumberBox";
 import "../wardrobe.css";
 
-const tiers = [
-  "common",
-  "uncommon",
-  "rare",
-  "epic",
-  "anomaly",
-  "mythic",
-  "godly",
-];
+// Sample rolls, one per rarity, so a preview reads as a real result.
+const SAMPLE_ROLLS = {
+  common: "245831",
+  uncommon: "387264",
+  rare: "529148",
+  epic: "664925",
+  anomaly: "718364",
+  mythic: "852719",
+  godly: "993399",
+};
+
+const TIERS = Object.keys(SAMPLE_ROLLS);
+
+const FAMILY_LABELS = {
+  celestial: "Celestial",
+  element: "Elemental",
+  machine: "Machine",
+  void: "Void",
+  randomness: "Randomness",
+  "battle-pass": "Battle Pass",
+  rngmas: "RNGmas",
+  legacy: "Legacy",
+  "black-friday": "Black Friday",
+};
+
+const familyLabel = (family) =>
+  FAMILY_LABELS[family] ?? (family ? family.replace(/-/g, " ") : "Other");
+
+// A single owned look on a sample roll. Clicking it selects; the selected one
+// can be equipped, which is the only thing this panel ever changes.
+function LookCard({ aura, tier, selected, equipped, busy, onSelect }) {
+  return (
+    <button
+      type="button"
+      className={`wardrobe-look ${selected ? "is-selected" : ""} ${equipped ? "is-equipped" : ""}`}
+      aria-pressed={selected}
+      aria-label={`Preview ${aura.name}`}
+      onClick={() => onSelect(aura.id)}
+    >
+      <span className="wardrobe-look-art">
+        <NumberBox
+          value={SAMPLE_ROLLS[tier]}
+          tier={tier}
+          aura={aura.id}
+          compact
+        />
+      </span>
+      <span className="wardrobe-look-name">{aura.name}</span>
+      <span className="wardrobe-look-meta">
+        {equipped ? (
+          <>
+            <Check size={11} aria-hidden="true" /> Equipped
+          </>
+        ) : (
+          familyLabel(aura.family)
+        )}
+      </span>
+    </button>
+  );
+}
 
 export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
-  const [previewTier, setPreviewTier] = useState("rare");
-  const [collection, setCollection] = useState("all");
-  const [search, setSearch] = useState("");
-  const [pending, setPending] = useState(false);
-  const auras = auraProducts.filter((item) => progress.owned.includes(item.id));
-  const hasSpecial = auras.some((item) => item.eventOnly);
-  const visibleCollection =
-    collection === "legacy" && !hasSpecial ? "all" : collection;
-  const shownAuras = auras.filter(
-    (item) =>
-      (visibleCollection === "all" ||
-        (visibleCollection === "legacy" ? item.eventOnly : !item.eventOnly)) &&
-      item.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const reducedMotion = useMotionPreference();
+  const [tier, setTier] = useState("rare");
+  const [selectedId, setSelectedId] = useState(null);
+  const [pending, setPending] = useState("");
+  const [replay, setReplay] = useState(0);
+
+  const owned = progress.owned ?? [];
   const equipped = progress.equipped ?? "none";
-  const total = auraProducts.filter(
-    (item) => !item.eventOnly || progress.owned.includes(item.id),
-  ).length;
+  const ownedAuras = useMemo(
+    () => auraProducts.filter((item) => owned.includes(item.id)),
+    [owned],
+  );
+  const selected =
+    ownedAuras.find((item) => item.id === selectedId) ??
+    ownedAuras.find((item) => item.id === equipped) ??
+    ownedAuras[0] ??
+    null;
+  const sample = SAMPLE_ROLLS[tier];
+  const originalSelected = selectedId === "none";
 
   async function equip(id) {
     if (pending || equipped === id) return;
-    setPending(true);
+    setPending(id);
     try {
       const result = await onAction({ type: "equip", id });
       notify?.(
@@ -45,164 +98,144 @@ export default function AuraWardrobe({ progress, onAction, navigate, notify }) {
               kind: "done",
               text:
                 id === "none"
-                  ? "Original appearance restored. No EP spent."
-                  : `${productById.get(id).name} equipped. No EP spent.`,
+                  ? "Original look restored. It is free and changes nothing else."
+                  : `${productById.get(id)?.name ?? "Look"} equipped. It is free and changes nothing else.`,
             }
           : { kind: "error", text: result.message },
       );
     } finally {
-      setPending(false);
+      setPending("");
     }
+  }
+
+  if (!ownedAuras.length) {
+    return (
+      <div className="wardrobe wardrobe-empty">
+        <Shirt size={22} aria-hidden="true" />
+        <p>
+          No looks yet. Auras you own from the shop, the pass or an event appear
+          here, and nothing in this panel affects a roll.
+        </p>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => navigate("shop")}
+        >
+          Browse the shop <ArrowRight size={14} aria-hidden="true" />
+        </button>
+      </div>
+    );
   }
 
   return (
     <div className="wardrobe">
-      <section
-        className="wardrobe-feature"
-        aria-label="Currently equipped aura"
-      >
-        <div className="wardrobe-feature-preview">
+      <div className="wardrobe-stage">
+        <div className="wardrobe-stage-art">
           <NumberBox
-            value="123456"
-            tier={previewTier}
-            aura={equipped === "none" ? undefined : equipped}
-            compact
+            key={`${selected?.id ?? "original"}-${tier}-${replay}`}
+            value={sample}
+            tier={tier}
+            aura={originalSelected ? undefined : selected?.id}
+            role="img"
+            aria-label="Sample roll wearing the selected look"
           />
         </div>
-        <div>
-          <span className="wardrobe-kicker">CURRENT LOOK</span>
-          <h3>{productById.get(equipped)?.name ?? "Original"}</h3>
+        <div className="wardrobe-stage-copy">
+          <span className="wardrobe-kicker">
+            <Sparkles size={11} aria-hidden="true" /> PREVIEW
+          </span>
+          <h3>{originalSelected ? "Original look" : (selected?.name ?? "")}</h3>
           <p>
-            Auras are cosmetic. Switching is free and never changes your rolls.
+            A sample {tier} roll. Looks are cosmetic: they never change odds,
+            scores, EP or cooldowns.
           </p>
-        </div>
-      </section>
-      <div className="wardrobe-head">
-        <p className="wardrobe-count">
-          <strong>
-            {auras.length} / {total}
-          </strong>{" "}
-          auras owned
-        </p>
-        <label className="wardrobe-tier">
-          Preview rarity
-          <select
-            aria-label="Wardrobe preview rarity"
-            value={previewTier}
-            onChange={(e) => setPreviewTier(e.target.value)}
-          >
-            {tiers.map((tier) => (
-              <option key={tier} value={tier}>
-                {tier.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {auras.length ? (
-        <>
-          <label className="wardrobe-search">
-            Search your collection
-            <input
-              type="search"
-              placeholder="Search auras"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <div
-            className="wardrobe-collections"
-            role="group"
-            aria-label="Aura collections"
-          >
-            {[
-              ["all", "All"],
-              ["regular", "Regular"],
-
-              ...(hasSpecial ? [["legacy", "Special & Limiteds"]] : []),
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                aria-pressed={visibleCollection === id}
-                onClick={() => setCollection(id)}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="wardrobe-stage-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setReplay((value) => value + 1)}
+              disabled={reducedMotion}
+            >
+              <Repeat size={13} aria-hidden="true" /> Replay
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={
+                Boolean(pending) ||
+                equipped === (originalSelected ? "none" : selected?.id)
+              }
+              onClick={() => equip(originalSelected ? "none" : selected.id)}
+            >
+              <Check size={13} aria-hidden="true" />
+              {equipped === (originalSelected ? "none" : selected?.id)
+                ? "Equipped"
+                : "Equip this look"}
+            </button>
           </div>
-          {visibleCollection === "legacy" && (
-            <h3 className="wardrobe-collection-title">
-              {shownAuras.length
-                ? "Special & Limiteds collection"
-                : "No special or limited auras in this save"}
-            </h3>
-          )}
-          {!shownAuras.length && (
-            <p className="wardrobe-no-results">No auras match this filter.</p>
-          )}
-          <ul className="wardrobe-grid">
-            <li>
-              <button
-                type="button"
-                className={`wardrobe-slot ${equipped === "none" ? "is-equipped" : ""}`}
-                aria-pressed={equipped === "none"}
-                disabled={pending}
-                onClick={() => equip("none")}
-              >
-                <NumberBox value="??????" tier={previewTier} compact />
-                <span className="wardrobe-name">
-                  Original
-                  {equipped === "none" && (
-                    <Check size={13} aria-hidden="true" />
-                  )}
-                </span>
-              </button>
-            </li>
-            {shownAuras.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={`wardrobe-slot ${equipped === item.id ? "is-equipped" : ""}`}
-                  aria-pressed={equipped === item.id}
-                  disabled={pending}
-                  onClick={() => equip(item.id)}
-                >
-                  <NumberBox
-                    value="??????"
-                    tier={previewTier}
-                    aura={item.id}
-                    compact
-                  />
-                  <span className="wardrobe-name">
-                    {item.name}
-                    {equipped === item.id && (
-                      <Check size={13} aria-hidden="true" />
-                    )}
-                  </span>
-                  <small className="wardrobe-slot-state">
-                    {equipped === item.id
-                      ? "Equipped"
-                      : item.eventOnly
-                        ? "Limited · Equip"
-                        : "Equip"}
-                  </small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <div className="wardrobe-empty">
-          <Shirt size={22} aria-hidden="true" />
-          <p>
-            You do not own any auras yet. They are cosmetic only and never
-            change a score.
-          </p>
-          <button className="secondary-button" onClick={() => navigate("shop")}>
-            Browse auras <ArrowRight size={14} />
-          </button>
         </div>
-      )}
+      </div>
+
+      <div
+        className="wardrobe-tiers"
+        role="group"
+        aria-label="Sample roll rarity"
+      >
+        {TIERS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={tier === option ? "is-on" : ""}
+            aria-pressed={tier === option}
+            onClick={() => setTier(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+
+      <ul className="wardrobe-grid" aria-label="Your looks">
+        <li>
+          <button
+            type="button"
+            className={`wardrobe-look ${originalSelected ? "is-selected" : ""} ${equipped === "none" ? "is-equipped" : ""}`}
+            aria-pressed={originalSelected}
+            aria-label="Preview the original look"
+            onClick={() => setSelectedId("none")}
+          >
+            <span className="wardrobe-look-art wardrobe-look-plain">
+              <NumberBox value={sample} tier={tier} compact />
+            </span>
+            <span className="wardrobe-look-name">Original</span>
+            <span className="wardrobe-look-meta">
+              {equipped === "none" ? (
+                <>
+                  <Check size={11} aria-hidden="true" /> Equipped
+                </>
+              ) : (
+                "No aura"
+              )}
+            </span>
+          </button>
+        </li>
+        {ownedAuras.map((aura) => (
+          <li key={aura.id}>
+            <LookCard
+              aura={aura}
+              tier={tier}
+              selected={selected?.id === aura.id && !originalSelected}
+              equipped={equipped === aura.id}
+              busy={Boolean(pending)}
+              onSelect={setSelectedId}
+            />
+          </li>
+        ))}
+      </ul>
+
+      <p className="wardrobe-note">
+        Only looks you already own are listed. Anything you have not earned
+        stays out of this panel, so nothing is spoiled.
+      </p>
     </div>
   );
 }

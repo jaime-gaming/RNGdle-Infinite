@@ -6,6 +6,10 @@ installDom();
 const suites = [
   new URL("./app-shell.mjs", import.meta.url).pathname,
   new URL("./rngmas.mjs", import.meta.url).pathname,
+  new URL("./new-year.mjs", import.meta.url).pathname,
+  new URL("./battle-pass.mjs", import.meta.url).pathname,
+  new URL("./wardrobe.mjs", import.meta.url).pathname,
+  new URL("./pass-season-switch.mjs", import.meta.url).pathname,
   new URL("./offline-overlay.mjs", import.meta.url).pathname,
   new URL("./profile-privacy.mjs", import.meta.url).pathname,
   new URL("./cloud-unavailable.mjs", import.meta.url).pathname,
