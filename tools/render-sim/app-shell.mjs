@@ -16,6 +16,18 @@ export async function run() {
   host.id = "root";
   document.body.append(host);
 
+  // The render simulator has no browser Worker. Resolve the roll-table init
+  // request so the test exercises the ready app shell, not its loading state.
+  globalThis.Worker = class {
+    postMessage({ id }) {
+      setTimeout(
+        () => this.onmessage?.({ data: { id, result: null, ready: true } }),
+        0,
+      );
+    }
+    terminate() {}
+  };
+
   const failures = [];
   const originalError = console.error;
   console.error = (...args) => {
@@ -26,7 +38,7 @@ export async function run() {
   let thrown = null;
   try {
     await import("../../src/main.jsx");
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await new Promise((resolve) => setTimeout(resolve, 500));
   } catch (error) {
     thrown = error;
   }

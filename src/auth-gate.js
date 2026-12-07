@@ -36,7 +36,7 @@ export function cloudGameAccess({
     return {
       allowed: false,
       reason: "local-profile-required",
-      message: "Choose a profile alias to save your progress on this device.",
+      message: "Choose a profile name to save your progress on this device.",
     };
   if (localPlay && !userId) return { allowed: true, message: "" };
   if (!required) return { allowed: true, message: "" };
@@ -44,7 +44,8 @@ export function cloudGameAccess({
     return {
       allowed: false,
       reason: "sign-in-unavailable",
-      message: "Online sign-in is unavailable here. You can continue locally.",
+      message:
+        "Online sign-in is taking a break. You can continue on this device.",
     };
   if (!authReady)
     return {
@@ -56,7 +57,7 @@ export function cloudGameAccess({
     return {
       allowed: false,
       message:
-        "RNGdle Infinite needs an account to play. Sign in or create one to start rolling; saved progress is backed up online.",
+        "RNGdle Infinite needs an account to start rolling. Sign in or create one to keep your progress safe online.",
       reason: "account-required",
     };
   return { allowed: true, message: "" };
@@ -64,31 +65,31 @@ export function cloudGameAccess({
 
 const GATE_COPY = {
   "account-required": {
-    title: "An account is required to roll",
+    title: "Your next roll needs an account",
     detail:
-      "Look around as much as you like: the Shop, Pass, Tasks and Badges are open. A roll writes to a save, so it needs an account (or a local profile) to belong to.",
+      "Look around as much as you like: the Shop, Pass, Tasks and Badges are open while you decide.",
   },
   checking: {
     title: "Checking your account",
-    detail: "This takes a moment. If it stays here, reload the page.",
+    detail: "Just a moment while we check your sign-in.",
   },
   "sign-in-unavailable": {
-    title: "Sign-in is unavailable",
+    title: "Sign-in is taking a break",
     detail:
-      "The online service could not be reached from this build. Local play is available from Settings.",
+      "You can keep playing on this device, or try signing in again later.",
   },
   "password-required": {
-    title: "Add a password first",
+    title: "One more step for online play",
     detail:
-      "Your Google sign-in needs a password before playing online, or you can sign out.",
+      "Add a password to your Google sign-in, or sign out and play on this device.",
   },
   "two-factor-pending": {
     title: "Confirm your sign-in",
-    detail: "Open the sign-in link we emailed you, then come back to this tab.",
+    detail: "Check your email for the sign-in link, then return here.",
   },
   "local-profile-required": {
     title: "Choose a profile name",
-    detail: "Your progress needs a name to save on this device.",
+    detail: "Pick a name so your progress has a place on this device.",
   },
 };
 

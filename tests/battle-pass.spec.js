@@ -491,9 +491,9 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
     balance: BATTLE_PASS_PREMIUM_PRICE,
     totalEarned: BATTLE_PASS_PREMIUM_PRICE,
   });
-  await pauseClockAt(page, new Date(at));
   await page.goto("/pass");
   await waitForApp(page);
+  await pauseClockAt(page, new Date(at));
   await expect(
     page.getByRole("heading", { name: "Battle Pass" }),
   ).toBeVisible();
@@ -505,26 +505,24 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
   await page
     .getByRole("button", { name: "Inspect level 1 free reward" })
     .click();
-  const rewardDialog = page.getByRole("dialog", { name: "+5,000 EP" });
+  const rewardDialog = page.getByRole("dialog", { name: "+4,000 EP" });
   await expect(rewardDialog).toBeVisible();
   await expect(rewardDialog.locator(".pass-inspection-icon")).toBeVisible();
   await expect(rewardDialog.locator(".pass-inspection-track")).toHaveText(
     "Level 1 · free track",
   );
-  await expect(rewardDialog).toContainText("5,000 EP is added to your wallet");
+  await expect(rewardDialog).toContainText("4,000 EP is added to your wallet");
   await page.getByRole("button", { name: "Close reward details" }).click();
   await page
     .getByRole("button", { name: "Inspect level 30 premium reward" })
     .click();
+  await expect(page.locator(".pass-inspection")).toContainText("Polar Crown");
   await expect(page.locator(".pass-inspection")).toContainText(
-    "First Light Crown",
-  );
-  await expect(page.locator(".pass-inspection")).toContainText(
-    "soft amber halo",
+    "winter star above an emerald frost crown",
   );
   await expect(page.locator(".pass-inspection .number-box")).toHaveAttribute(
     "data-cosmetic",
-    "pass-firstlight",
+    "pass-polar-crown",
   );
   await page.getByRole("button", { name: "Close reward details" }).click();
 
@@ -546,6 +544,17 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".battle-pass")).toBeVisible();
+  const passHero = page.locator(".pass-hero");
+  expect(
+    await passHero
+      .locator(".pass-hero-copy")
+      .evaluate((node) => node.getBoundingClientRect().width),
+  ).toBeGreaterThan(160);
+  expect(
+    await passHero
+      .locator(".winter-countdown")
+      .evaluate((node) => node.getBoundingClientRect().width),
+  ).toBeGreaterThan(200);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

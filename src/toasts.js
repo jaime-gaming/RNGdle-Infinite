@@ -65,8 +65,8 @@ export function pushToast(list, input, id) {
   if (same !== -1)
     // A repeat refreshes the same card instead of stacking a new one. The count
     // is capped: a retrying action that keeps failing would otherwise climb
-    // without limit (the pending-season notice reached five figures), and past
-    // a handful of repeats the number stops telling the player anything.
+    // without limit, and past a handful of repeats the number stops telling
+    // the player anything.
     return list.map((item, index) =>
       index === same
         ? {

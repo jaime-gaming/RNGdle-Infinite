@@ -182,6 +182,19 @@ nav button.active {
 .roll-experience .discover-link {
   margin-top: 24px;
 }
+.guest-roll-preview {
+  width: min(100%, 520px);
+  box-sizing: border-box;
+  margin: -22px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
 .active-roll {
   position: relative;
   display: flex;

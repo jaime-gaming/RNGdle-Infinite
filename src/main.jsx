@@ -346,7 +346,6 @@ function App() {
     progress: session,
     warning: progressWarning,
     gameSecurity,
-    gameSecurityIssue,
     refreshGameSecurity,
     dispatch,
     epoch,
@@ -369,56 +368,49 @@ function App() {
   });
   const localProfileAtLaunch = useRef(Boolean(session.profile));
   const passSwitch = useRef(0);
+  const [passSwitchPending, setPassSwitchPending] = useState(false);
   useEffect(() => {
-    // No cloud gate: opening the season is local arithmetic over the save and
-    // the clock. Waiting for cloud readiness meant a stalled sign-in or an
-    // unverified device left the Pass page on a season that had already closed.
-    if (!passSeason.active || session.battlePass?.seasonId === passSeason.id)
+    // Season changes are local; they do not wait on Cloud readiness.
+    if (!passSeason.active || session.battlePass?.seasonId === passSeason.id) {
+      setPassSwitchPending(false);
       return;
-    // The switch is idempotent, so a failure retries by itself instead of
-    // leaving the Pass page on the season that already closed.
+    }
     const attempt = ++passSwitch.current;
     let retry = null;
     let cancelled = false;
-    // The retry used to be scheduled but never cleared, so every effect run
-    // left another live timer behind and the warning kept re-entering itself.
-    // Now one retry may be pending, it is cleared on unmount or on a newer
-    // attempt, and it gives up after a few tries instead of warning forever.
+    const handleResult = (result, triesLeft) => {
+      if (cancelled || attempt !== passSwitch.current) return;
+      if (result?.ok === false) {
+        setPassSwitchPending(true);
+        schedule(triesLeft, 15000);
+      } else {
+        setPassSwitchPending(false);
+      }
+    };
+    const trySwitch = (triesLeft = PASS_SWITCH_RETRIES) => {
+      void Promise.resolve()
+        .then(() => dispatch({ type: "initialize-pass-season" }))
+        .then(
+          (result) => handleResult(result, triesLeft),
+          () => handleResult({ ok: false }, triesLeft),
+        );
+    };
     const schedule = (triesLeft, delay) => {
       if (cancelled || attempt !== passSwitch.current || triesLeft <= 0) return;
       retry = setTimeout(() => {
-        if (cancelled || attempt !== passSwitch.current) return;
-        void Promise.resolve(dispatch({ type: "initialize-pass-season" })).then(
-          (result) => {
-            if (result?.ok === false) schedule(triesLeft - 1, 15000);
-          },
-        );
+        if (!cancelled && attempt === passSwitch.current)
+          trySwitch(triesLeft - 1);
       }, delay);
     };
-    void Promise.resolve(dispatch({ type: "initialize-pass-season" })).then(
-      (result) => {
-        if (cancelled || result?.ok !== false || attempt !== passSwitch.current)
-          return;
-        // The save is still readable, so trying again shortly is safe and the
-        // player does not have to reload to get the new track.
-        notify({
-          kind: "warning",
-          title: "Pass season pending",
-          text: `The ${passSeason.name} track is still opening. Nothing was lost; it retries on its own.`,
-        });
-        schedule(PASS_SWITCH_RETRIES, 15000);
-      },
-    );
+    trySwitch();
     return () => {
       cancelled = true;
       if (retry) clearTimeout(retry);
     };
   }, [
     dispatch,
-    notify,
     passSeason.active,
     passSeason.id,
-    passSeason.name,
     session.battlePass?.seasonId,
   ]);
   useEffect(() => {
@@ -442,8 +434,8 @@ function App() {
     twoFactorPending: twoFactor.pending,
   });
   const playGate = playGateCopy(playAccess);
-  // The gate is not shown up front: a visitor browses freely and the Roll
-  // button raises it. That way nothing is hidden before they try to act.
+  // The gate is not shown up front: visitors can browse freely, and an
+  // account-required visitor gets a non-persistent roll preview first.
   const [gateRequested, setGateRequested] = useState(false);
   useEffect(() => {
     // Returning to browsing (or fixing the account) lowers the gate, so it never
@@ -972,10 +964,13 @@ function App() {
                     ? "Tasks, ready to claim"
                     : destination === "pass" && passReady
                       ? "Pass, ready to claim"
-                      : label
+                      : destination === "history" &&
+                          historySize >= HISTORY_WARNING
+                        ? "History, storage almost full"
+                        : label
                 }
                 aria-current={page === destination ? "page" : undefined}
-                className={`${page === destination ? "active" : ""} ${destination === "pass" && passSeason.active ? "is-pass-live" : ""}`}
+                className={`${page === destination ? "active" : ""} ${destination === "pass" && passSeason.active ? "is-pass-live" : ""} ${destination === "history" && historySize >= HISTORY_WARNING ? "has-history-warning" : ""}`}
                 style={
                   destination === "pass" && passSeason.active
                     ? { "--pass-accent": passSeason.accent }
@@ -989,6 +984,10 @@ function App() {
                   (destination === "pass" && passReady)) && (
                   <i className="nav-ready-dot" aria-hidden="true" />
                 )}
+                {destination === "history" &&
+                  historySize >= HISTORY_WARNING && (
+                    <i className="nav-history-warning-dot" aria-hidden="true" />
+                  )}
               </button>
             ))}
           </nav>
@@ -1281,12 +1280,6 @@ function App() {
                         )}
                   </small>
                 )}
-                {gameSecurityIssue === "CL316" && (
-                  <small className="game-security-reference">
-                    Deployment check: the Worker could not confirm its service
-                    account. Play stays on this device until it is fixed.
-                  </small>
-                )}
                 {gameSecurity.status === "pending" &&
                   auth.user &&
                   !localPlay && (
@@ -1337,7 +1330,7 @@ function App() {
             <span className="play-gate-mark" aria-hidden="true">
               <InfinityMark size={44} />
             </span>
-            <p className="eyebrow">ACCOUNT REQUIRED</p>
+            <p className="eyebrow">YOUR NEXT ROLL</p>
             <h1 id="play-gate-title">{playGate.title}</h1>
             <p className="play-gate-detail">{playGate.detail}</p>
             <p className="play-gate-message">{playGate.message}</p>
@@ -1373,11 +1366,18 @@ function App() {
                   Choose a local profile
                 </button>
               )}
+              {playGate.reason !== "checking" && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setGateRequested(false)}
+                >
+                  Keep browsing
+                </button>
+              )}
             </div>
             <p className="play-gate-note">
-              Signing in keeps one save across devices. Nothing you earned is
-              lost: local progress merges with your account the first time you
-              sign in.
+              Any progress already on this device stays safe.
             </p>
           </section>
         ) : (
@@ -1417,6 +1417,7 @@ function App() {
                 onPlayLocally={continueLocally}
                 openSignup={openAuth}
                 rollGated={Boolean(playGate)}
+                rollGateReason={playGate?.reason ?? ""}
                 onRequestAccount={() => setGateRequested(true)}
                 aura={session.equipped}
                 arrivalPet={arrivalPet}
@@ -1745,6 +1746,20 @@ function App() {
                     <p>30 levels with an optional premium track, paid in EP.</p>
                   </div>
                 </div>
+                {passSwitchPending && (
+                  <div className="pass-season-status" role="status">
+                    <span
+                      className="pass-season-status-icon"
+                      aria-hidden="true"
+                    >
+                      <Ticket size={16} />
+                    </span>
+                    <p>
+                      <strong>The Pass is taking a moment to refresh.</strong>
+                      Your progress is safe; rewards will appear here shortly.
+                    </p>
+                  </div>
+                )}
                 <BattlePass
                   key={epoch}
                   progress={session}
@@ -2041,6 +2056,7 @@ function App() {
             rebirthReady={rebirthReadyNow}
             tasksReady={tasksReady}
             passReady={passReady}
+            historyLow={historySize >= HISTORY_WARNING}
             navigate={navigate}
           />
           <FreshStartDialog

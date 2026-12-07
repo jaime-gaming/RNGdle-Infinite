@@ -50,7 +50,7 @@ test("cloud play requires a configured, ready account unless local play was chos
     }),
   ).toMatchObject({
     allowed: false,
-    message: expect.stringContaining("alias"),
+    message: expect.stringContaining("profile name"),
   });
   expect(
     cloudGameAccess({
@@ -114,7 +114,7 @@ test("a blocked page names the missing account and offers the fix", async () => 
     cloudGameAccess({ required: true, configured: true, authReady: true }),
   );
   expect(blocked).toMatchObject({
-    title: "An account is required to roll",
+    title: "Your next roll needs an account",
     reason: "account-required",
   });
   // The gate now guards the roll only, so its copy must say what is still open.

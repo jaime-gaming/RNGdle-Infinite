@@ -208,33 +208,6 @@
   display: flex;
   margin: 28px auto;
 }
-.account-danger {
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  padding-top: 20px;
-}
-.danger-button {
-  color: var(--danger);
-  border: 1px solid var(--danger-border);
-  border-radius: 8px;
-  padding: 11px 16px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.danger-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.delete-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-.delete-confirm label {
-  text-align: left;
-}
 @media (max-width: 600px) {
   .activity-event {
     padding: 18px 14px;
@@ -293,8 +266,22 @@
   margin-top: 20px;
 }
 .archive-upsell button {
-  text-decoration: underline;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0 2px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.archive-upsell button:hover {
+  border-color: var(--secondary);
+  background: var(--hover);
 }
 
 .activity-skills {

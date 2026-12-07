@@ -18,6 +18,7 @@ export default function MobileTabBar({
   rebirthReady,
   tasksReady,
   passReady,
+  historyLow = false,
   navigate,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -58,6 +59,7 @@ export default function MobileTabBar({
       id: "history",
       label: "History",
       icon: History,
+      warning: historyLow,
       go: () => navigate("history"),
     },
     ...(rebirthVisible
@@ -123,12 +125,25 @@ export default function MobileTabBar({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-controls="mobile-more-menu"
-          aria-label={rebirthReady ? "More, a rebirth is ready" : "More"}
+          aria-label={
+            historyLow
+              ? rebirthReady
+                ? "More, History storage is almost full, and a rebirth is ready"
+                : "More, History storage is almost full"
+              : rebirthReady
+                ? "More, a rebirth is ready"
+                : "More"
+          }
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span className="mobile-tabbar-icon" aria-hidden="true">
             <Ellipsis size={20} />
-            {rebirthReady && <i className="mobile-tabbar-dot" />}
+            {(rebirthReady || historyLow) && (
+              <i
+                className={`mobile-tabbar-dot ${historyLow ? "is-history-warning" : ""}`}
+                aria-hidden="true"
+              />
+            )}
           </span>
           <span className="mobile-tabbar-label">More</span>
         </button>
@@ -139,12 +154,15 @@ export default function MobileTabBar({
             role="menu"
             aria-label="More destinations"
           >
-            {moreItems.map(({ id, label, icon: Icon, ready, go }) => (
+            {moreItems.map(({ id, label, icon: Icon, ready, warning, go }) => (
               <button
                 key={id}
                 type="button"
                 role="menuitem"
-                className={`${page === id ? "active" : ""}`}
+                className={`${page === id ? "active" : ""} ${warning ? "has-history-warning" : ""}`}
+                aria-label={
+                  warning ? "History, storage almost full" : undefined
+                }
                 aria-current={page === id ? "page" : undefined}
                 onClick={() => {
                   setMenuOpen(false);
@@ -155,6 +173,9 @@ export default function MobileTabBar({
                 <span>{label}</span>
                 {ready && (
                   <i className="mobile-more-ready" aria-label="ready" />
+                )}
+                {warning && (
+                  <i className="mobile-more-warning" aria-hidden="true" />
                 )}
               </button>
             ))}

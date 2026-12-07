@@ -57,7 +57,7 @@ test("the same notice twice is one card counted twice, and the oldest leaves pas
   for (let i = 0; i < 500; i += 1)
     storm = pushToast(
       storm,
-      { kind: "warning", title: "Pass season pending", text: "Opening." },
+      { kind: "warning", title: "Still working", text: "Trying again." },
       i,
     );
   expect(storm).toHaveLength(1);
@@ -142,7 +142,9 @@ test("a roll that finishes a task posts a notice that opens the Tasks page", asy
     hasText: "ready to claim",
   });
   await expect(notice).toBeVisible();
+  await page.clock.resume();
   await notice.getByRole("button", { name: "Open Tasks" }).click();
+  await waitForApp(page);
   await expect(
     page.getByRole("heading", { name: "Tasks", exact: true }),
   ).toBeVisible();
