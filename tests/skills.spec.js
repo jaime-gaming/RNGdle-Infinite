@@ -470,7 +470,7 @@ test("a settled roll banks the wallet multiplier and keeps the scored EP honest"
     { type: "complete", result, id: "r3", cooldownUntil: 100000, at: 2 },
   );
   const multiplier =
-    2 * petById.get("dragonet").multiplier * (1 + 0.02 * 3) * (1 + 0.1 * 2);
+    2 * petById.get("dragonet").multiplier * (1 + 0.03 * 3) * (1 + 0.1 * 2);
   expect(
     walletMultiplier({ activePet: "dragonet", rebirths: 3, ultraRebirths: 2 }, [
       "surge",
@@ -611,7 +611,7 @@ test("rebirth hands back the run — shelf, companions and wallet — grants the
     receipts: ["old"],
   });
 
-  expect(REBIRTH_STEPS[0]).toEqual({ badges: 0.2, ep: 250000 });
+  expect(REBIRTH_STEPS[0]).toEqual({ badges: 0.25, ep: 1250000 });
   const reborn = applyProgress(state, {
     type: "rebirth",
     expectedRebirths: 0,
@@ -631,7 +631,7 @@ test("rebirth hands back the run — shelf, companions and wallet — grants the
   expect(reborn.cooldownUntil).toBe(0);
 
   expect(reborn.totalEarned).toBe(5000000 + REBIRTH_STARTER_EP);
-  expect(walletMultiplier(reborn, [])).toBeCloseTo(1.02, 6);
+  expect(walletMultiplier(reborn, [])).toBeCloseTo(1.03, 6);
 
   const granted = rebirthSkill(1);
   expect(reborn.skills).toEqual([granted.id]);
@@ -650,7 +650,7 @@ test("rebirth hands back the run — shelf, companions and wallet — grants the
   });
   expect(parseProgress(JSON.stringify(reborn)).skills).toContain(granted.id);
 
-  expect(REBIRTH_STEPS[1]).toEqual({ badges: 0.25, ep: 600000 });
+  expect(REBIRTH_STEPS[1]).toEqual({ badges: 0.3, ep: 2800000 });
   expect(() =>
     applyProgress(reborn, { type: "rebirth", expectedRebirths: 1, at: 200000 }),
   ).toThrow(/Discover/);

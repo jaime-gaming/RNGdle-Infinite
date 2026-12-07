@@ -966,6 +966,16 @@ export default function ActivityFeed({
                             parts.push(
                               `+${sum.boosts} boost${sum.boosts === 1 ? "" : "s"}`,
                             );
+                          if (sum.skips > 0)
+                            parts.push(
+                              `+${sum.skips} Task Skip${sum.skips === 1 ? "" : "s"}`,
+                            );
+                          if (sum.bonusChests?.length)
+                            parts.push(
+                              sum.bonusChests
+                                .map((name) => `Bonus ${name}`)
+                                .join(", "),
+                            );
                           if (sum.pets.length) parts.push(sum.pets.join(", "));
                           if (sum.cosmetics.length)
                             parts.push(sum.cosmetics.join(", "));

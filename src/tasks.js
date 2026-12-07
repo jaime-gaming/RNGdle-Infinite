@@ -31,10 +31,11 @@ export const MYTHIC_OR_BETTER = ["mythic", "godly"];
 
 export const ACTIVE_PER_PERIOD = { daily: 3, weekly: 4 };
 
-const SKIP_INTERVAL_MS = 24 * 60 * 60 * 1000;
-export const SKIP_WINDOW_MS = 5 * 24 * 60 * 60 * 1000;
-export const SKIP_WINDOW_LIMIT = 2;
-export const SKIP_HOLD_LIMIT = 3;
+export const SKIP_INTERVAL_MS = 18 * 60 * 60 * 1000;
+export const SKIP_WINDOW_MS = 4 * 24 * 60 * 60 * 1000;
+export const SKIP_WINDOW_LIMIT = 3;
+export const SKIP_HOLD_LIMIT = 4;
+export const SKIP_USE_COOLDOWN_MS = 15 * 60 * 1000;
 
 export const LIST_BONUS = { daily: 100000, weekly: 500000 };
 
@@ -697,13 +698,19 @@ export function taskSummary(tasks, at) {
   }
 }
 
+export function skipUseWaitMs(tasks, cadence, at) {
+  const last = tasks?.skip?.lastUsed?.[cadence];
+  if (!validAmount(last) || last <= 0) return 0;
+  return Math.max(0, last + SKIP_USE_COOLDOWN_MS - at);
+}
+
 export function skipStatus(tasks, at) {
   const stored = tasks?.skip ?? emptySkip();
   const bought = skipPurchases(tasks);
   const recent = bought.filter((when) => when + SKIP_WINDOW_MS > at);
   const daily = bought.length ? bought.at(-1) + SKIP_INTERVAL_MS - at : 0;
   const windowed =
-    bought.length >= SKIP_WINDOW_LIMIT ? bought[0] + SKIP_WINDOW_MS - at : 0;
+    recent.length >= SKIP_WINDOW_LIMIT ? recent[0] + SKIP_WINDOW_MS - at : 0;
   const waitMs = Math.max(0, daily, windowed);
   const waitReason = waitMs <= 0 ? "" : windowed > daily ? "window" : "daily";
   return {
@@ -712,14 +719,35 @@ export function skipStatus(tasks, at) {
     waitMs,
     waitReason,
     windowRemaining: Math.max(0, SKIP_WINDOW_LIMIT - recent.length),
+    useWaitMs: {
+      daily: skipUseWaitMs(tasks, "daily", at),
+      weekly: skipUseWaitMs(tasks, "weekly", at),
+    },
   };
 }
 
 export function boughtSkip(tasks, at) {
   const stored = tasks?.skip ?? emptySkip();
   return {
+    ...stored,
     tokens: Math.min(SKIP_HOLD_LIMIT, (stored.tokens ?? 0) + 1),
     bought: [...skipPurchases(tasks), at].slice(-SKIP_WINDOW_LIMIT),
+  };
+}
+
+export function grantSkipToken(tasks, count = 1) {
+  const base = tasks ?? emptyTasks();
+  const stored = base.skip ?? emptySkip();
+  const current = Math.min(SKIP_HOLD_LIMIT, stored.tokens ?? 0);
+  const granted = Math.max(0, Math.min(count, SKIP_HOLD_LIMIT - current));
+  if (granted <= 0) return { tasks: base, granted: 0 };
+  return {
+    granted,
+    tasks: {
+      ...emptyTasks(),
+      ...base,
+      skip: { ...stored, tokens: current + granted },
+    },
   };
 }
 
@@ -823,6 +851,11 @@ export function skipTask(tasks, task, at) {
   const status = skipStatus(tasks, at);
   if (status.tokens < 1)
     throw new Error("You have no Task Skip. Buy one in the Shop.");
+  const cadenceWait = skipUseWaitMs(tasks, task.cadence, at);
+  if (cadenceWait > 0)
+    throw new Error(
+      `Wait ${waitText(cadenceWait)} before skipping another ${task.cadence} task.`,
+    );
   const slot = currentSlot(tasks, task.cadence, at);
   const active = activeTaskIds(tasks, task.cadence, at);
   if (!active.includes(task.id))
@@ -845,6 +878,11 @@ export function skipTask(tasks, task, at) {
         in: incoming,
         base: slot.counts[incomingTask.metric] ?? 0,
       };
+  const prevSkip = tasks?.skip ?? emptySkip();
+  const nextLastUsed = {
+    ...(prevSkip.lastUsed ?? {}),
+    [task.cadence]: at,
+  };
   return {
     ...emptyTasks(),
     ...tasks,
@@ -852,7 +890,11 @@ export function skipTask(tasks, task, at) {
       ...slot,
       swaps: [...slot.swaps, swapEntry],
     },
-    skip: { ...(tasks?.skip ?? emptySkip()), tokens: status.tokens - 1 },
+    skip: {
+      ...prevSkip,
+      tokens: status.tokens - 1,
+      lastUsed: nextLastUsed,
+    },
   };
 }
 
@@ -946,19 +988,41 @@ export function parseTasks(value) {
       : stored?.boughtAt == null
         ? []
         : [stored.boughtAt];
+    const rawLastUsed = stored?.lastUsed;
+    const lastUsedReadable =
+      rawLastUsed === undefined ||
+      (!!rawLastUsed &&
+        typeof rawLastUsed === "object" &&
+        !Array.isArray(rawLastUsed) &&
+        Object.entries(rawLastUsed).every(
+          ([key, value]) =>
+            TASK_CADENCES.includes(key) &&
+            (value === undefined || validAmount(value)),
+        ));
     const readable =
       !!stored &&
       typeof stored === "object" &&
       !Array.isArray(stored) &&
       validAmount(stored.tokens) &&
       stored.tokens <= SKIP_HOLD_LIMIT &&
-      bought.every((at) => validAmount(at));
-    if (readable)
+      bought.every((at) => validAmount(at)) &&
+      lastUsedReadable;
+    if (readable) {
+      const cleanedLastUsed = {};
+      if (rawLastUsed) {
+        for (const cadence of TASK_CADENCES) {
+          if (validAmount(rawLastUsed[cadence]) && rawLastUsed[cadence] > 0)
+            cleanedLastUsed[cadence] = rawLastUsed[cadence];
+        }
+      }
       skip = {
         tokens: stored.tokens,
         bought: [...bought].sort((a, b) => a - b).slice(-SKIP_WINDOW_LIMIT),
+        ...(Object.keys(cleanedLastUsed).length
+          ? { lastUsed: cleanedLastUsed }
+          : {}),
       };
-    else repaired = true;
+    } else repaired = true;
   }
   tasks.skip = skip;
 

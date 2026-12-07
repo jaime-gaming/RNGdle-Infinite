@@ -39,6 +39,8 @@ import {
 import {
   CADENCE_NAME,
   LIST_BONUS,
+  SKIP_WINDOW_LIMIT,
+  SKIP_WINDOW_MS,
   TASK_CADENCES,
   activeTasks,
   canSkipCadence,
@@ -123,14 +125,15 @@ export default function Tasks({
     0,
   );
   const skips = skipStatus(progress.tasks, now);
+  const skipWindowDays = SKIP_WINDOW_MS / 86400000;
   const skipsFull = skips.tokens >= skips.limit;
   const skipNote = skipsFull
-    ? "Full. Use one to swap a task."
+    ? "Full. Use one to swap a task (15m cooldown per list)."
     : skips.waitMs > 0
       ? skips.waitReason === "window"
-        ? `5-day limit · next in ${waitText(skips.waitMs)}`
+        ? `${skipWindowDays}-day limit · next in ${waitText(skips.waitMs)}`
         : `Next purchase in ${waitText(skips.waitMs)}`
-      : `${skips.windowRemaining} of 2 left in 5-day window`;
+      : `${skips.windowRemaining} of ${SKIP_WINDOW_LIMIT} left in ${skipWindowDays}-day window · 15m swap cooldown`;
 
   useEffect(() => {
     setConfirming("");
@@ -293,8 +296,11 @@ export default function Tasks({
     if (skips.tokens < 1)
       return skips.waitMs > 0
         ? `No Task Skip left. The next one can be bought in ${waitText(skips.waitMs)}.`
-        : "No Task Skip left. Buy one in Shop → More.";
-    return "Swap this task for another from its pool.";
+        : "No Task Skip left. Buy one in Shop → More or find one in chests.";
+    const cadenceWait = cadence ? (skips.useWaitMs?.[cadence] ?? 0) : 0;
+    if (cadenceWait > 0)
+      return `Swap cooldown active for ${cadence} tasks (${waitText(cadenceWait)} left).`;
+    return "Swap this task for another from its pool (15m cooldown per list).";
   }
 
   return (
@@ -536,6 +542,7 @@ export default function Tasks({
                             disabled={
                               busy ||
                               skips.tokens < 1 ||
+                              (skips.useWaitMs?.[task.cadence] ?? 0) > 0 ||
                               !canSkipCadence(progress.tasks, task.cadence, now)
                             }
                             aria-label={`Skip ${task.title}`}
@@ -543,7 +550,11 @@ export default function Tasks({
                             onClick={() => setConfirming(task.id)}
                           >
                             <ArrowRightLeft size={13} aria-hidden="true" />
-                            {pending === task.id ? "Swapping…" : "Skip"}
+                            {pending === task.id
+                              ? "Swapping…"
+                              : (skips.useWaitMs?.[task.cadence] ?? 0) > 0
+                                ? waitText(skips.useWaitMs[task.cadence])
+                                : "Skip"}
                           </button>
                         )}
                         {view.state === "open" && asking && (

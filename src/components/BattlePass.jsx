@@ -54,10 +54,17 @@ const count = (value) => value.toLocaleString("en-US");
 function RewardLabel({ reward, owned, formatEP }) {
   if (reward.kind === "chest") {
     const qty = reward.count ?? 1;
+    const chestDef = chestById.get(reward.chestId);
     return (
-      <span className="pass-reward-aura pass-reward-chest">
+      <span
+        className={`pass-reward-aura pass-reward-chest is-tier-${chestDef?.tier ?? "common"}`}
+      >
         <span className="pass-reward-name">
-          <ChestMark size={14} aria-hidden="true" />
+          {chestDef ? (
+            <ChestArt tier={chestDef.tier} size={22} />
+          ) : (
+            <ChestMark size={14} aria-hidden="true" />
+          )}
           {qty > 1 ? `${qty}× ${reward.name}` : reward.name}
         </span>
         <small>Free chest · opens in Shop → Chests</small>

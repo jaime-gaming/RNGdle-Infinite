@@ -39,7 +39,7 @@ export const CHEST_AURAS = [
     chestReward: true,
     swatch: ["#3f2d14", "#e7c27d"],
     icon: "chest",
-    duplicateEP: 55_000,
+    duplicateEP: 42_000,
     description:
       "Brushed vault brass with warm corner rivets. Found inside chests on Rare or higher slot rolls.",
   },
@@ -52,7 +52,7 @@ export const CHEST_AURAS = [
     chestReward: true,
     swatch: ["#0c2748", "#60a5fa"],
     icon: "chest",
-    duplicateEP: 135_000,
+    duplicateEP: 105_000,
     description:
       "Cut blue glass over a locked iron frame. Found inside chests on Epic or higher slot rolls.",
   },
@@ -65,7 +65,7 @@ export const CHEST_AURAS = [
     chestReward: true,
     swatch: ["#2e1065", "#c084fc"],
     icon: "chest",
-    duplicateEP: 210_000,
+    duplicateEP: 165_000,
     description:
       "Deep violet facets catching vault light. Found inside chests on Anomaly or higher slot rolls.",
   },
@@ -78,7 +78,7 @@ export const CHEST_AURAS = [
     chestReward: true,
     swatch: ["#4a1d06", "#fb923c"],
     icon: "chest",
-    duplicateEP: 480_000,
+    duplicateEP: 380_000,
     description:
       "Molten amber filigree forged inside high vaults. Found on Mythic or higher slot rolls.",
   },
@@ -91,7 +91,7 @@ export const CHEST_AURAS = [
     chestReward: true,
     swatch: ["#3b1f05", "#fde047"],
     icon: "chest",
-    duplicateEP: 950_000,
+    duplicateEP: 720_000,
     description:
       "Radiant imperial gold reserved for the highest pulls. Found on GODLY slot rolls.",
   },
@@ -101,6 +101,204 @@ export const chestAuraById = new Map(
   CHEST_AURAS.map((aura) => [aura.id, aura]),
 );
 
+export const SHOP_AURA_CATALOG = Object.freeze([
+  {
+    id: "starfall",
+    name: "Starfall",
+    price: 40_000,
+    swatch: ["#fde68a", "#a16207"],
+  },
+  {
+    id: "tidepool",
+    name: "Tidepool",
+    price: 100_000,
+    swatch: ["#22d3ee", "#0e7490"],
+  },
+  {
+    id: "aurora",
+    name: "Aurora Veil",
+    price: 200_000,
+    swatch: ["#10b981", "#a78bfa"],
+  },
+  {
+    id: "static",
+    name: "Static Veil",
+    price: 260_000,
+    swatch: ["#e2e8f0", "#475569"],
+  },
+  {
+    id: "frostglass",
+    name: "Frostglass",
+    price: 320_000,
+    swatch: ["#bae6fd", "#7dd3fc"],
+  },
+  {
+    id: "downpour",
+    name: "Downpour",
+    price: 380_000,
+    swatch: ["#93c5fd", "#1e3a8a"],
+  },
+  {
+    id: "verdant",
+    name: "Verdant Bloom",
+    price: 450_000,
+    swatch: ["#4ade80", "#166534"],
+  },
+  {
+    id: "nebula",
+    name: "Nebula Drift",
+    price: 520_000,
+    swatch: ["#7c3aed", "#2563eb"],
+  },
+  {
+    id: "emberwake",
+    name: "Emberwake",
+    price: 600_000,
+    swatch: ["#fb923c", "#dc2626"],
+  },
+  {
+    id: "halcyon",
+    name: "Halcyon",
+    price: 640_000,
+    swatch: ["#5eead4", "#fbbf24"],
+  },
+  {
+    id: "solstice",
+    name: "Solstice Ring",
+    price: 780_000,
+    swatch: ["#fb923c", "#fbbf24"],
+  },
+  {
+    id: "bitstorm",
+    name: "Bit Storm",
+    price: 880_000,
+    swatch: ["#22c55e", "#14532d"],
+  },
+  {
+    id: "orbit",
+    name: "Orbital Halo",
+    price: 900_000,
+    swatch: ["#38bdf8", "#6366f1"],
+  },
+  {
+    id: "lumen",
+    name: "Lumen Filigree",
+    price: 1_050_000,
+    swatch: ["#fef3c7", "#f59e0b"],
+  },
+  {
+    id: "circuit",
+    name: "Circuit Bloom",
+    price: 1_200_000,
+    swatch: ["#4ade80", "#0f172a"],
+  },
+  {
+    id: "blueprint",
+    name: "Blueprint",
+    price: 1_450_000,
+    swatch: ["#60a5fa", "#1d4ed8"],
+  },
+  {
+    id: "eclipse",
+    name: "Eclipse Crown",
+    price: 1_500_000,
+    swatch: ["#f472b6", "#7c3aed"],
+  },
+  {
+    id: "glitch",
+    name: "Glitchwave",
+    price: 1_650_000,
+    swatch: ["#f472b6", "#22d3ee"],
+  },
+  {
+    id: "scramble",
+    name: "Scramble",
+    price: 1_800_000,
+    swatch: ["#fcd34d", "#78350f"],
+  },
+  {
+    id: "obsidian",
+    name: "Obsidian Edge",
+    price: 1_900_000,
+    swatch: ["#334155", "#a78bfa"],
+  },
+  {
+    id: "prism",
+    name: "Prismatic Bloom",
+    price: 2_300_000,
+    swatch: ["#f9a8d4", "#a78bfa"],
+  },
+  {
+    id: "inkblot",
+    name: "Inkblot",
+    price: 2_400_000,
+    swatch: ["#475569", "#0f172a"],
+  },
+  {
+    id: "monolith",
+    name: "Monolith",
+    price: 2_700_000,
+    swatch: ["#a8a29e", "#57534e"],
+  },
+  {
+    id: "hexdump",
+    name: "Hex Dump",
+    price: 3_000_000,
+    swatch: ["#38bdf8", "#1e3a8a"],
+  },
+  {
+    id: "singularity",
+    name: "Singularity",
+    price: 3_500_000,
+    swatch: ["#38bdf8", "#020617"],
+  },
+  {
+    id: "chrono",
+    name: "Chrono Dial",
+    price: 4_200_000,
+    swatch: ["#fcd34d", "#b45309"],
+  },
+]);
+
+export const shopAuraById = new Map(
+  SHOP_AURA_CATALOG.map((aura) => [aura.id, aura]),
+);
+
+export const SHOP_AURA_POOLS = Object.freeze({
+  rare: Object.freeze(["starfall", "tidepool", "aurora"]),
+  epic: Object.freeze([
+    "static",
+    "frostglass",
+    "downpour",
+    "verdant",
+    "nebula",
+    "emberwake",
+  ]),
+  anomaly: Object.freeze([
+    "halcyon",
+    "solstice",
+    "bitstorm",
+    "orbit",
+    "lumen",
+    "circuit",
+  ]),
+  mythic: Object.freeze([
+    "blueprint",
+    "eclipse",
+    "glitch",
+    "scramble",
+    "obsidian",
+    "prism",
+  ]),
+  godly: Object.freeze([
+    "inkblot",
+    "monolith",
+    "hexdump",
+    "singularity",
+    "chrono",
+  ]),
+});
+
 export const CHESTS = Object.freeze([
   {
     id: "chest-common",
@@ -108,14 +306,14 @@ export const CHESTS = Object.freeze([
     minTier: "common",
     name: "Common Chest",
     shortName: "Common",
-    price: 125_000,
+    price: 165_000,
     slots: CHEST_SLOT_COUNT,
     accent: "#99a1af",
     glow: "#cbd5e1",
     surfaceA: "#2b303a",
     surfaceB: "#475569",
     blurb:
-      "Draws at Common or higher, with a real chance to jump into rarer tiers.",
+      "Draws at Common or higher, with a slim shot to climb into rarer vault tiers.",
   },
   {
     id: "chest-rare",
@@ -123,7 +321,7 @@ export const CHESTS = Object.freeze([
     minTier: "rare",
     name: "Rare Chest",
     shortName: "Rare",
-    price: 375_000,
+    price: 480_000,
     slots: CHEST_SLOT_COUNT,
     accent: "#51a2ff",
     glow: "#93c5fd",
@@ -138,7 +336,7 @@ export const CHESTS = Object.freeze([
     minTier: "epic",
     name: "Epic Chest",
     shortName: "Epic",
-    price: 725_000,
+    price: 950_000,
     slots: CHEST_SLOT_COUNT,
     accent: "#c27aff",
     glow: "#e9d5ff",
@@ -153,7 +351,7 @@ export const CHESTS = Object.freeze([
     minTier: "mythic",
     name: "Mythic Chest",
     shortName: "Mythic",
-    price: 2_400_000,
+    price: 3_200_000,
     slots: CHEST_SLOT_COUNT,
     accent: "#f472b6",
     glow: "#fda5d5",
@@ -168,7 +366,7 @@ export const CHESTS = Object.freeze([
     minTier: "godly",
     name: "GODLY Chest",
     shortName: "GODLY",
-    price: 4_750_000,
+    price: 6_000_000,
     slots: CHEST_SLOT_COUNT,
     accent: "#f59e0b",
     glow: "#fde68a",
@@ -214,12 +412,20 @@ export function chestOdds(chestOrId) {
 }
 
 const BOOST_VALUE_EP = Object.freeze({
-  "boost-spark": 55_000,
-  "boost-surge": 115_000,
-  "boost-overdrive": 200_000,
+  "boost-spark": 42_000,
+  "boost-surge": 90_000,
+  "boost-overdrive": 165_000,
 });
 
-const BPEP_VALUE_EP = 100;
+export const CHEST_BPEP_FALLBACK_EP = 65;
+
+const SKIP_VALUE_EP = 110_000;
+
+const BONUS_CHEST_VALUE_EP = Object.freeze({
+  "chest-common": 98_000,
+  "chest-rare": 290_000,
+  "chest-epic": 570_000,
+});
 
 const PET_POOLS = Object.freeze({
   rare: ["pebble", "moth", "moss"],
@@ -231,91 +437,165 @@ const PET_POOLS = Object.freeze({
 
 export const CHEST_REWARD_TABLES = Object.freeze({
   common: [
-    { kind: "ep", weight: 82, min: 2_500, max: 6_500, step: 500 },
-    { kind: "bpep", weight: 18, min: 25, max: 65, step: 5, fallbackEP: 4_500 },
+    { kind: "ep", weight: 74, min: 2_000, max: 5_000, step: 500 },
+    {
+      kind: "ep",
+      variant: "cache",
+      weight: 10,
+      min: 8_000,
+      max: 14_000,
+      step: 1_000,
+    },
+    { kind: "bpep", weight: 16, min: 25, max: 60, step: 5, fallbackEP: 2_600 },
   ],
   uncommon: [
-    { kind: "ep", weight: 74, min: 5_500, max: 11_500, step: 500 },
-    { kind: "bpep", weight: 22, min: 55, max: 115, step: 5, fallbackEP: 8_500 },
+    { kind: "ep", weight: 66, min: 4_500, max: 9_000, step: 500 },
+    {
+      kind: "ep",
+      variant: "cache",
+      weight: 12,
+      min: 14_000,
+      max: 24_000,
+      step: 1_000,
+    },
+    { kind: "bpep", weight: 18, min: 50, max: 110, step: 5, fallbackEP: 5_200 },
     { kind: "boost", weight: 4, boostId: "boost-spark", charges: 1 },
   ],
   rare: [
-    { kind: "ep", weight: 64, min: 11_000, max: 21_000, step: 500 },
+    { kind: "ep", weight: 56, min: 9_000, max: 17_000, step: 500 },
     {
-      kind: "bpep",
-      weight: 20,
-      min: 110,
-      max: 200,
-      step: 10,
-      fallbackEP: 15_500,
+      kind: "ep",
+      variant: "cache",
+      weight: 12,
+      min: 28_000,
+      max: 44_000,
+      step: 1_000,
     },
-    { kind: "boost", weight: 10, boostId: "boost-spark", charges: 1 },
-    { kind: "pet", weight: 3, pool: "rare", duplicateEP: 28_000 },
-    { kind: "aura", weight: 3, auraId: "chest-brass", duplicateEP: 55_000 },
-  ],
-  epic: [
-    { kind: "ep", weight: 56, min: 32_000, max: 58_000, step: 1_000 },
-    {
-      kind: "bpep",
-      weight: 18,
-      min: 300,
-      max: 520,
-      step: 20,
-      fallbackEP: 41_000,
-    },
-    { kind: "boost", weight: 14, boostId: "boost-spark", charges: 1 },
-    { kind: "boost", weight: 6, boostId: "boost-surge", charges: 1 },
-    { kind: "pet", weight: 3, pool: "epic", duplicateEP: 75_000 },
-    { kind: "aura", weight: 3, auraId: "chest-sapphire", duplicateEP: 135_000 },
-  ],
-  anomaly: [
-    { kind: "ep", weight: 52, min: 60_000, max: 105_000, step: 1_000 },
     {
       kind: "bpep",
       weight: 16,
-      min: 550,
-      max: 900,
-      step: 25,
-      fallbackEP: 72_500,
+      min: 100,
+      max: 180,
+      step: 10,
+      fallbackEP: 9_100,
     },
-    { kind: "boost", weight: 18, boostId: "boost-surge", charges: 1 },
-    { kind: "boost", weight: 6, boostId: "boost-overdrive", charges: 1 },
-    { kind: "pet", weight: 4, pool: "anomaly", duplicateEP: 120_000 },
-    { kind: "aura", weight: 4, auraId: "chest-amethyst", duplicateEP: 210_000 },
+    { kind: "boost", weight: 6, boostId: "boost-spark", charges: 1 },
+    { kind: "skip", weight: 2, count: 1, duplicateEP: 45_000 },
+    { kind: "pet", weight: 3, pool: "rare", duplicateEP: 22_000 },
+    { kind: "shop-aura", weight: 3, pool: "rare", duplicateEP: 36_000 },
+    { kind: "aura", weight: 2, auraId: "chest-brass", duplicateEP: 42_000 },
   ],
-  mythic: [
-    { kind: "ep", weight: 52, min: 195_000, max: 325_000, step: 5_000 },
+  epic: [
+    { kind: "ep", weight: 49, min: 25_000, max: 45_000, step: 1_000 },
+    {
+      kind: "ep",
+      variant: "cache",
+      weight: 11,
+      min: 70_000,
+      max: 110_000,
+      step: 2_000,
+    },
     {
       kind: "bpep",
+      weight: 15,
+      min: 260,
+      max: 460,
+      step: 20,
+      fallbackEP: 23_400,
+    },
+    { kind: "boost", weight: 8, boostId: "boost-spark", charges: 1 },
+    { kind: "boost", weight: 4, boostId: "boost-surge", charges: 1 },
+    { kind: "skip", weight: 3, count: 1, duplicateEP: 65_000 },
+    { kind: "chest", weight: 2, chestId: "chest-common", count: 1 },
+    { kind: "pet", weight: 3, pool: "epic", duplicateEP: 58_000 },
+    { kind: "shop-aura", weight: 3, pool: "epic", duplicateEP: 85_000 },
+    { kind: "aura", weight: 2, auraId: "chest-sapphire", duplicateEP: 105_000 },
+  ],
+  anomaly: [
+    { kind: "ep", weight: 45, min: 45_000, max: 78_000, step: 1_000 },
+    {
+      kind: "ep",
+      variant: "cache",
       weight: 12,
-      min: 1_600,
-      max: 2_600,
-      step: 100,
-      fallbackEP: 210_000,
+      min: 120_000,
+      max: 185_000,
+      step: 5_000,
     },
-    { kind: "boost", weight: 16, boostId: "boost-surge", charges: 2 },
-    { kind: "boost", weight: 10, boostId: "boost-overdrive", charges: 1 },
-    { kind: "pet", weight: 5, pool: "mythic", duplicateEP: 340_000 },
-    { kind: "aura", weight: 5, auraId: "chest-sunfire", duplicateEP: 480_000 },
-  ],
-  godly: [
-    { kind: "ep", weight: 52, min: 540_000, max: 860_000, step: 10_000 },
     {
       kind: "bpep",
-      weight: 10,
-      min: 4_500,
-      max: 7_000,
-      step: 250,
-      fallbackEP: 575_000,
+      weight: 13,
+      min: 450,
+      max: 750,
+      step: 25,
+      fallbackEP: 39_000,
     },
-    { kind: "boost", weight: 12, boostId: "boost-overdrive", charges: 3 },
-    { kind: "boost", weight: 10, boostId: "boost-surge", charges: 5 },
-    { kind: "pet", weight: 8, pool: "godly", duplicateEP: 760_000 },
+    { kind: "boost", weight: 10, boostId: "boost-surge", charges: 1 },
+    { kind: "boost", weight: 4, boostId: "boost-overdrive", charges: 1 },
+    { kind: "skip", weight: 4, count: 1, duplicateEP: 85_000 },
+    { kind: "chest", weight: 3, chestId: "chest-common", count: 1 },
+    { kind: "pet", weight: 3, pool: "anomaly", duplicateEP: 95_000 },
+    { kind: "shop-aura", weight: 3.5, pool: "anomaly", duplicateEP: 135_000 },
     {
       kind: "aura",
-      weight: 8,
+      weight: 2.5,
+      auraId: "chest-amethyst",
+      duplicateEP: 165_000,
+    },
+  ],
+  mythic: [
+    { kind: "ep", weight: 44, min: 155_000, max: 255_000, step: 5_000 },
+    {
+      kind: "ep",
+      variant: "cache",
+      weight: 13,
+      min: 390_000,
+      max: 580_000,
+      step: 10_000,
+    },
+    {
+      kind: "bpep",
+      weight: 11,
+      min: 1_200,
+      max: 2_000,
+      step: 100,
+      fallbackEP: 104_000,
+    },
+    { kind: "boost", weight: 8, boostId: "boost-surge", charges: 2 },
+    { kind: "boost", weight: 6, boostId: "boost-overdrive", charges: 1 },
+    { kind: "skip", weight: 3, count: 1, duplicateEP: 140_000 },
+    { kind: "chest", weight: 4, chestId: "chest-rare", count: 1 },
+    { kind: "pet", weight: 4, pool: "mythic", duplicateEP: 260_000 },
+    { kind: "shop-aura", weight: 4, pool: "mythic", duplicateEP: 320_000 },
+    { kind: "aura", weight: 3, auraId: "chest-sunfire", duplicateEP: 380_000 },
+  ],
+  godly: [
+    { kind: "ep", weight: 42, min: 410_000, max: 640_000, step: 10_000 },
+    {
+      kind: "ep",
+      variant: "cache",
+      weight: 13,
+      min: 960_000,
+      max: 1_360_000,
+      step: 20_000,
+    },
+    {
+      kind: "bpep",
+      weight: 9,
+      min: 3_200,
+      max: 5_200,
+      step: 250,
+      fallbackEP: 273_000,
+    },
+    { kind: "boost", weight: 7, boostId: "boost-overdrive", charges: 2 },
+    { kind: "boost", weight: 7, boostId: "boost-surge", charges: 3 },
+    { kind: "chest", weight: 5, chestId: "chest-epic", count: 1 },
+    { kind: "pet", weight: 6, pool: "godly", duplicateEP: 540_000 },
+    { kind: "shop-aura", weight: 6, pool: "godly", duplicateEP: 620_000 },
+    {
+      kind: "aura",
+      weight: 5,
       auraId: "chest-sovereign",
-      duplicateEP: 950_000,
+      duplicateEP: 720_000,
     },
   ],
 });
@@ -350,6 +630,7 @@ export function rollSlotReward(
     return {
       kind: "ep",
       ep: pickStepped(entry.min, entry.max, entry.step, cryptoProvider),
+      ...(entry.variant === "cache" ? { variant: "cache" } : {}),
     };
   }
   if (entry.kind === "bpep") {
@@ -357,7 +638,7 @@ export function rollSlotReward(
     if (!passActive) {
       return {
         kind: "ep",
-        ep: bpep * BPEP_VALUE_EP,
+        ep: bpep * CHEST_BPEP_FALLBACK_EP,
         fromBpep: true,
       };
     }
@@ -370,6 +651,22 @@ export function rollSlotReward(
       boostId: entry.boostId,
       name: boost?.name ?? entry.boostId,
       charges: entry.charges,
+    };
+  }
+  if (entry.kind === "skip") {
+    return {
+      kind: "skip",
+      count: entry.count ?? 1,
+      duplicateEP: entry.duplicateEP,
+    };
+  }
+  if (entry.kind === "chest") {
+    const bonusChest = chestById.get(entry.chestId);
+    return {
+      kind: "chest",
+      chestId: entry.chestId,
+      name: bonusChest?.name ?? entry.chestId,
+      count: entry.count ?? 1,
     };
   }
   if (entry.kind === "pet") {
@@ -385,6 +682,20 @@ export function rollSlotReward(
       duplicateEP: entry.duplicateEP,
     };
   }
+  if (entry.kind === "shop-aura") {
+    const pool = SHOP_AURA_POOLS[entry.pool] ?? [];
+    const missing = pool.filter((id) => !owned.includes(id));
+    const candidates = missing.length ? missing : pool;
+    const auraId = candidates[randomInt(candidates.length, cryptoProvider)];
+    const aura = shopAuraById.get(auraId);
+    return {
+      kind: "shop-aura",
+      auraId,
+      name: aura?.name ?? auraId,
+      duplicateEP: entry.duplicateEP,
+      alreadyOwned: owned.includes(auraId),
+    };
+  }
   if (entry.kind === "aura") {
     const aura = chestAuraById.get(entry.auraId);
     return {
@@ -395,7 +706,7 @@ export function rollSlotReward(
       alreadyOwned: owned.includes(entry.auraId),
     };
   }
-  return { kind: "ep", ep: 2_500 };
+  return { kind: "ep", ep: 2_000 };
 }
 
 export function buildChestSlots(
@@ -434,7 +745,10 @@ export function buildChestSlots(
       passActive,
       cryptoProvider,
     });
-    if (reward.kind === "aura" && !projectedOwned.includes(reward.auraId))
+    if (
+      (reward.kind === "aura" || reward.kind === "shop-aura") &&
+      !projectedOwned.includes(reward.auraId)
+    )
       projectedOwned.push(reward.auraId);
     if (reward.kind === "pet" && !projectedPets.includes(reward.petId))
       projectedPets.push(reward.petId);
@@ -464,8 +778,8 @@ export function validRewardForTier(tier, reward) {
         return reward.ep >= entry.min && reward.ep <= entry.max;
       if (entry.kind === "bpep")
         return (
-          reward.ep >= entry.min * BPEP_VALUE_EP &&
-          reward.ep <= entry.max * BPEP_VALUE_EP
+          reward.ep >= entry.min * CHEST_BPEP_FALLBACK_EP &&
+          reward.ep <= entry.max * CHEST_BPEP_FALLBACK_EP
         );
       return false;
     });
@@ -488,6 +802,23 @@ export function validRewardForTier(tier, reward) {
         Boolean(passBoostById(reward.boostId)),
     );
   }
+  if (reward.kind === "skip") {
+    return table.some(
+      (entry) =>
+        entry.kind === "skip" &&
+        (entry.count ?? 1) === (reward.count ?? 1) &&
+        entry.duplicateEP === reward.duplicateEP,
+    );
+  }
+  if (reward.kind === "chest") {
+    return table.some(
+      (entry) =>
+        entry.kind === "chest" &&
+        entry.chestId === reward.chestId &&
+        (entry.count ?? 1) === (reward.count ?? 1) &&
+        chestById.has(reward.chestId),
+    );
+  }
   if (reward.kind === "pet") {
     return table.some(
       (entry) =>
@@ -495,6 +826,15 @@ export function validRewardForTier(tier, reward) {
         (PET_POOLS[entry.pool] ?? []).includes(reward.petId) &&
         reward.duplicateEP === entry.duplicateEP &&
         petById.has(reward.petId),
+    );
+  }
+  if (reward.kind === "shop-aura") {
+    return table.some(
+      (entry) =>
+        entry.kind === "shop-aura" &&
+        (SHOP_AURA_POOLS[entry.pool] ?? []).includes(reward.auraId) &&
+        reward.duplicateEP === entry.duplicateEP &&
+        shopAuraById.has(reward.auraId),
     );
   }
   if (reward.kind === "aura") {
@@ -514,6 +854,7 @@ function sanitizeReward(reward) {
     return {
       kind: "ep",
       ep: reward.ep,
+      ...(reward.variant === "cache" ? { variant: "cache" } : {}),
       ...(reward.fromBpep ? { fromBpep: true } : {}),
     };
   }
@@ -526,11 +867,34 @@ function sanitizeReward(reward) {
       charges: reward.charges,
     };
   }
+  if (reward.kind === "skip") {
+    return {
+      kind: "skip",
+      count: reward.count ?? 1,
+      duplicateEP: reward.duplicateEP,
+    };
+  }
+  if (reward.kind === "chest") {
+    return {
+      kind: "chest",
+      chestId: reward.chestId,
+      name: chestById.get(reward.chestId)?.name ?? reward.chestId,
+      count: reward.count ?? 1,
+    };
+  }
   if (reward.kind === "pet") {
     return {
       kind: "pet",
       petId: reward.petId,
       name: petById.get(reward.petId)?.name ?? reward.petId,
+      duplicateEP: reward.duplicateEP,
+    };
+  }
+  if (reward.kind === "shop-aura") {
+    return {
+      kind: "shop-aura",
+      auraId: reward.auraId,
+      name: shopAuraById.get(reward.auraId)?.name ?? reward.auraId,
       duplicateEP: reward.duplicateEP,
     };
   }
@@ -548,6 +912,7 @@ export function parseGranted(value) {
     return {
       kind: "ep",
       ep: value.ep,
+      ...(value.variant === "cache" ? { variant: "cache" } : {}),
       ...(value.duplicateOf && typeof value.duplicateOf === "string"
         ? { duplicateOf: value.duplicateOf.slice(0, 60) }
         : {}),
@@ -576,11 +941,37 @@ export function parseGranted(value) {
       name: passBoostById(value.boostId).name,
       charges: value.charges,
     };
+  if (
+    value.kind === "skip" &&
+    validInt(value.count) &&
+    value.count >= 1 &&
+    value.count <= 4
+  )
+    return { kind: "skip", count: value.count };
+  if (
+    value.kind === "chest" &&
+    chestById.has(value.chestId) &&
+    validInt(value.count) &&
+    value.count >= 1 &&
+    value.count <= 10
+  )
+    return {
+      kind: "chest",
+      chestId: value.chestId,
+      name: chestById.get(value.chestId).name,
+      count: value.count,
+    };
   if (value.kind === "pet" && petById.has(value.petId))
     return {
       kind: "pet",
       petId: value.petId,
       name: petById.get(value.petId).name,
+    };
+  if (value.kind === "shop-aura" && shopAuraById.has(value.auraId))
+    return {
+      kind: "shop-aura",
+      auraId: value.auraId,
+      name: shopAuraById.get(value.auraId).name,
     };
   if (value.kind === "aura" && chestAuraById.has(value.auraId))
     return {
@@ -663,6 +1054,13 @@ export function bankedChestCount(chests, chestId) {
     : 0;
 }
 
+export function totalBankedChests(chests) {
+  return CHESTS.reduce(
+    (sum, chest) => sum + bankedChestCount(chests, chest.id),
+    0,
+  );
+}
+
 export function addBankedChests(chests, chestId, count = 1) {
   const base = chests ?? emptyChestStats();
   if (!chestById.has(chestId) || !Number.isInteger(count) || count <= 0)
@@ -742,6 +1140,8 @@ export function chestHistorySummary(slots = []) {
   let totalEP = 0;
   let totalBPEP = 0;
   let boosts = 0;
+  let skips = 0;
+  const bonusChests = [];
   const cosmetics = [];
   const pets = [];
   for (const slot of slots) {
@@ -751,11 +1151,21 @@ export function chestHistorySummary(slots = []) {
     else if (item.kind === "bpep") {
       totalBPEP += item.bpep ?? 0;
       totalEP += item.overflowEP ?? 0;
+      if (item.overflowChests) {
+        for (let i = 0; i < item.overflowChests; i += 1)
+          bonusChests.push("Common Chest");
+      }
     } else if (item.kind === "boost") boosts += item.charges ?? 0;
-    else if (item.kind === "aura") cosmetics.push(item.name ?? item.auraId);
+    else if (item.kind === "skip") skips += item.count ?? 1;
+    else if (item.kind === "chest") {
+      const label = item.name ?? chestById.get(item.chestId)?.name ?? "Chest";
+      const count = item.count ?? 1;
+      for (let i = 0; i < count; i += 1) bonusChests.push(label);
+    } else if (item.kind === "aura" || item.kind === "shop-aura")
+      cosmetics.push(item.name ?? item.auraId);
     else if (item.kind === "pet") pets.push(item.name ?? item.petId);
   }
-  return { totalEP, totalBPEP, boosts, cosmetics, pets };
+  return { totalEP, totalBPEP, boosts, skips, bonusChests, cosmetics, pets };
 }
 
 export function tierExpectedValue(tier, { directEpOnly = false } = {}) {
@@ -768,11 +1178,23 @@ export function tierExpectedValue(tier, { directEpOnly = false } = {}) {
     if (entry.kind === "ep") {
       total += share * ((entry.min + entry.max) / 2);
     } else if (entry.kind === "bpep") {
-      total += share * (((entry.min + entry.max) / 2) * BPEP_VALUE_EP);
+      total += share * (((entry.min + entry.max) / 2) * CHEST_BPEP_FALLBACK_EP);
     } else if (entry.kind === "boost") {
       if (!directEpOnly)
         total += share * (BOOST_VALUE_EP[entry.boostId] ?? 0) * entry.charges;
-    } else if (entry.kind === "pet" || entry.kind === "aura") {
+    } else if (entry.kind === "skip") {
+      total += share * (directEpOnly ? entry.duplicateEP : SKIP_VALUE_EP);
+    } else if (entry.kind === "chest") {
+      if (!directEpOnly)
+        total +=
+          share *
+          (BONUS_CHEST_VALUE_EP[entry.chestId] ?? 0) *
+          (entry.count ?? 1);
+    } else if (
+      entry.kind === "pet" ||
+      entry.kind === "aura" ||
+      entry.kind === "shop-aura"
+    ) {
       total += share * entry.duplicateEP;
     }
   }
@@ -809,9 +1231,10 @@ export function chestExpectedValue(chestOrId) {
 export function chestRewardLabel(item, formatEP) {
   if (!item) return "";
   if (item.kind === "ep") {
-    return item.duplicateOf
-      ? `+${formatEP(item.ep)} EP (${item.duplicateOf} owned)`
-      : `+${formatEP(item.ep)} EP`;
+    if (item.duplicateOf)
+      return `+${formatEP(item.ep)} EP (${item.duplicateOf} owned)`;
+    if (item.variant === "cache") return `Cache: +${formatEP(item.ep)} EP`;
+    return `+${formatEP(item.ep)} EP`;
   }
   if (item.kind === "bpep") {
     const base = `+${item.bpep.toLocaleString("en-US")} BPEP`;
@@ -831,13 +1254,26 @@ export function chestRewardLabel(item, formatEP) {
     const name = item.name ?? passBoostById(item.boostId)?.name ?? "Boost";
     return `${count}× ${name}`;
   }
+  if (item.kind === "skip") {
+    const count = item.count ?? 1;
+    return count === 1 ? "+1 Task Skip" : `+${count} Task Skips`;
+  }
+  if (item.kind === "chest") {
+    const count = item.count ?? 1;
+    const name = item.name ?? chestById.get(item.chestId)?.name ?? "Chest";
+    return count === 1 ? `Bonus: ${name}` : `Bonus: ${count}× ${name}`;
+  }
   if (item.kind === "pet") {
     const name = item.name ?? petById.get(item.petId)?.name ?? "Companion";
     return `Companion: ${name}`;
   }
+  if (item.kind === "shop-aura") {
+    const name = item.name ?? shopAuraById.get(item.auraId)?.name ?? "Aura";
+    return `Shop Aura: ${name}`;
+  }
   if (item.kind === "aura") {
     const name = item.name ?? chestAuraById.get(item.auraId)?.name ?? "Aura";
-    return `Aura: ${name}`;
+    return `Vault Aura: ${name}`;
   }
   return "";
 }
@@ -849,6 +1285,12 @@ export function chestAuraIds() {
 export function chestPetPool(tier) {
   return (PET_POOLS[tier] ?? [])
     .map((id) => PETS.find((pet) => pet.id === id))
+    .filter(Boolean);
+}
+
+export function chestShopAuraPool(tier) {
+  return (SHOP_AURA_POOLS[tier] ?? [])
+    .map((id) => shopAuraById.get(id))
     .filter(Boolean);
 }
 
@@ -876,14 +1318,68 @@ export function chestTierRewards(tier) {
     if (entry.kind === "boost") {
       return { ...base, boost: passBoostById(entry.boostId) ?? null };
     }
+    if (entry.kind === "chest") {
+      return { ...base, chest: chestById.get(entry.chestId) ?? null };
+    }
     if (entry.kind === "pet") {
       return { ...base, pets: chestPetPool(entry.pool) };
+    }
+    if (entry.kind === "shop-aura") {
+      return { ...base, auras: chestShopAuraPool(entry.pool) };
     }
     if (entry.kind === "aura") {
       return { ...base, aura: chestAuraById.get(entry.auraId) ?? null };
     }
     return base;
   });
+}
+
+export const REWARD_CATEGORIES = Object.freeze([
+  { id: "ep", label: "EP", color: "#64748b" },
+  { id: "cache", label: "Vault Cache EP", color: "#14b8a6" },
+  { id: "bpep", label: "Pass BPEP", color: "#ff9f1c" },
+  { id: "boost", label: "Boosts", color: "#3b82f6" },
+  { id: "skip", label: "Task Skips", color: "#22c55e" },
+  { id: "chest", label: "Bonus Chests", color: "#f97316" },
+  { id: "pet", label: "Companions", color: "#ec4899" },
+  { id: "shop-aura", label: "Shop Auras", color: "#a855f7" },
+  { id: "aura", label: "Vault Auras", color: "#eab308" },
+]);
+
+export function entryCategory(entry) {
+  if (entry.kind === "ep" && entry.variant === "cache") return "cache";
+  return entry.kind;
+}
+
+export function tierRewardCategoryMix(tier) {
+  const rewards = chestTierRewards(tier);
+  const totals = new Map();
+  for (const entry of rewards) {
+    const key = entryCategory(entry);
+    totals.set(key, (totals.get(key) ?? 0) + entry.percent);
+  }
+  return REWARD_CATEGORIES.map((category) => ({
+    ...category,
+    percent: totals.get(category.id) ?? 0,
+  })).filter((item) => item.percent > 0);
+}
+
+export function chestRewardCategoryMix(chestOrId) {
+  const odds = chestOdds(chestOrId);
+  const totals = new Map();
+  for (const slot of odds) {
+    for (const entry of chestTierRewards(slot.tier)) {
+      const key = entryCategory(entry);
+      totals.set(
+        key,
+        (totals.get(key) ?? 0) + slot.probability * entry.percent,
+      );
+    }
+  }
+  return REWARD_CATEGORIES.map((category) => ({
+    ...category,
+    percent: totals.get(category.id) ?? 0,
+  })).filter((item) => item.percent > 0);
 }
 
 export function chestReachableAuras(chestOrId) {
@@ -897,6 +1393,28 @@ export function chestReachableAuras(chestOrId) {
       if (entry.kind !== "aura") continue;
       const aura = chestAuraById.get(entry.auraId);
       if (aura) found.push({ tier, aura, duplicateEP: entry.duplicateEP });
+    }
+  }
+  return found;
+}
+
+export function chestReachableShopAuras(chestOrId) {
+  const chest =
+    typeof chestOrId === "string" ? chestById.get(chestOrId) : chestOrId;
+  if (!chest) return [];
+  const found = [];
+  for (const tier of CHEST_REWARD_TIERS) {
+    if (!tierAtLeast(tier, chest.minTier)) continue;
+    for (const entry of CHEST_REWARD_TABLES[tier] ?? []) {
+      if (entry.kind !== "shop-aura") continue;
+      const pool = chestShopAuraPool(entry.pool);
+      if (pool.length) {
+        found.push({
+          tier,
+          auras: pool,
+          duplicateEP: entry.duplicateEP,
+        });
+      }
     }
   }
   return found;

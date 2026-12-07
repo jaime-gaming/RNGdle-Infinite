@@ -23,6 +23,10 @@ import {
   writeCloudRecovery,
 } from "./save-vault.js";
 import { productById } from "./shop-data.js";
+import {
+  arbitrateConcurrentCloudRolls,
+  enforceWinningRollCooldown,
+} from "./roll-arbiter.js";
 import { RNGWEEN_RESALE_PRICE, isResaleCosmetic } from "./black-friday.js";
 import { BATTLE_PASS_PREMIUM_PRICE, passLevelForXp } from "./battle-pass.js";
 import {
@@ -728,6 +732,7 @@ export function chooseSaveWinner(
     decision = null,
     trusted = false,
     localAuthoritative = false,
+    now = Date.now(),
   } = {},
 ) {
   if (!cloud) {
@@ -774,6 +779,16 @@ export function chooseSaveWinner(
       winner: epoch,
       comparison: "reset-progress",
       resetProgress: true,
+      ...(trusted ? { trusted: true } : {}),
+    };
+
+  const rollArbitration = arbitrateConcurrentCloudRolls(local, cloud, { now });
+  if (rollArbitration.conflicted)
+    return {
+      progress: rollArbitration.winner === "local" ? local : cloud,
+      winner: rollArbitration.winner,
+      comparison: "concurrent-roll-cooldown",
+      rollArbitration,
       ...(trusted ? { trusted: true } : {}),
     };
 
@@ -2717,6 +2732,13 @@ export async function reconcileCloudSave(
         return;
       }
       let selected = choice.progress;
+      if (choice.rollArbitration?.conflicted && selected?.profile) {
+        selected = enforceWinningRollCooldown(
+          selected,
+          choice.rollArbitration,
+          Date.now(),
+        );
+      }
       const accountSettings = settingsSnapshot.exists()
         ? settingsSnapshot.data()
         : null;
@@ -2759,7 +2781,9 @@ export async function reconcileCloudSave(
           "The previous online copy could not be saved for recovery. Nothing was overwritten.",
           choice.selectedByUser
             ? "Online copy set aside after you chose progress from this device."
-            : "Online copy set aside before progress from this device was saved online.",
+            : choice.rollArbitration
+              ? "Later concurrent online roll inside the same cooldown was set aside so this device's earlier roll stayed saved."
+              : "Online copy set aside before progress from this device was saved online.",
           userId,
         );
       } else if (
@@ -2773,7 +2797,9 @@ export async function reconcileCloudSave(
           "The copy on this device could not be saved for recovery. The online progress was not applied.",
           choice.selectedByUser
             ? "Device copy set aside after you chose the online progress."
-            : "Device copy set aside when the online progress was kept.",
+            : choice.rollArbitration
+              ? "Later concurrent roll on this device inside the same cooldown was set aside so the earlier online roll stayed saved."
+              : "Device copy set aside when the online progress was kept.",
           localOwner,
         );
       }
@@ -2893,6 +2919,11 @@ export async function reconcileCloudSave(
           choice.winner === "local"
             ? "You chose progress from this device. The online copy is saved in Settings."
             : "You chose the online progress. The device copy is saved in Settings.";
+      } else if (choice.rollArbitration?.conflicted) {
+        notice =
+          choice.winner === "local"
+            ? "This device rolled first while another device rolled during the same cooldown. This device's earlier roll was kept; the other copy is saved in Settings."
+            : "Another device rolled first on this Cloud account. That earlier roll was kept; extra rolls during the same cooldown are not saved until the next cooldown ends. The set-aside copy is in Settings.";
       } else if (choice.progressScoreTie) {
         notice =
           "The copies had equal progress scores, so the online copy was kept. The device copy is saved in Settings.";
@@ -2949,6 +2980,9 @@ export async function reconcileCloudSave(
         uploaded: shouldUpload,
         publicProfilePublished: false,
         publicProfileEnabled: nextPublicProfileEnabled,
+        ...(choice.rollArbitration
+          ? { rollConflict: choice.rollArbitration }
+          : {}),
         notice,
       };
     },

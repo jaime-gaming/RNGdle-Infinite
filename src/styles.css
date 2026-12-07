@@ -65,7 +65,7 @@
    the seasonal hue arrives through --pass-accent mixes rather than a hand-picked
    palette per season. */
 :root[data-pass-theme] {
-  --pass-accent: var(--season-accent, #7dd3fc);
+  --pass-accent: var(--season-accent, #ff9f1c);
   --primary: var(--pass-accent);
   --accent: var(--pass-accent);
   color-scheme: dark;

@@ -423,47 +423,72 @@ test("a claimed task cannot be skipped", () => {
   ).toThrow("claimed task cannot be skipped");
 });
 
-test("Task Skips cost 250,000 EP, are limited to one a day and two per five days", () => {
+test("Task Skips cost 250,000 EP, allow one every 18 hours, three per four days, and a 15-minute swap cooldown per list", () => {
   const start = at(2026, 9, 1);
+  const HOUR = 3600_000;
   let state = {
     ...emptyProgress(),
-    balance: 1500000,
-    totalEarned: 1500000,
+    balance: 2_000_000,
+    totalEarned: 2_000_000,
   };
   const buyAt = (when) =>
     applyProgress(state, { type: "buy", id: "task-skip", at: when });
   state = buyAt(start);
-  expect(state.balance).toBe(1250000);
+  expect(state.balance).toBe(1_750_000);
   expect(skipStatus(state.tasks, start).tokens).toBe(1);
-  expect(() => buyAt(start + DAY - 1)).toThrow("next Task Skip");
+  expect(() => buyAt(start + 18 * HOUR - 1)).toThrow("next Task Skip");
 
   let open = activeTaskIds(state.tasks, "daily", start)[0];
   state = applyProgress(state, { type: "skip-task", id: open, at: start });
+
   state = applyProgress(state, {
     type: "buy",
     id: "task-skip",
-    at: start + DAY,
+    at: start + 18 * HOUR,
   });
-  open = activeTaskIds(state.tasks, "daily", start + DAY)[0];
+  state = applyProgress(state, {
+    type: "buy",
+    id: "task-skip",
+    at: start + 36 * HOUR,
+  });
+  expect(skipStatus(state.tasks, start + 36 * HOUR).tokens).toBe(2);
+  const dailyA = activeTaskIds(state.tasks, "daily", start + 36 * HOUR)[0];
   state = applyProgress(state, {
     type: "skip-task",
-    id: open,
-    at: start + DAY,
+    id: dailyA,
+    at: start + 36 * HOUR,
   });
-  expect(skipStatus(state.tasks, start + DAY).tokens).toBe(0);
+  const dailyB = activeTaskIds(state.tasks, "daily", start + 36 * HOUR)[1];
+  expect(() =>
+    applyProgress(state, {
+      type: "skip-task",
+      id: dailyB,
+      at: start + 36 * HOUR + 5 * 60_000,
+    }),
+  ).toThrow(/before skipping another daily task/i);
+  const weeklyA = activeTaskIds(state.tasks, "weekly", start + 36 * HOUR)[0];
+  state = applyProgress(state, {
+    type: "skip-task",
+    id: weeklyA,
+    at: start + 36 * HOUR + 5 * 60_000,
+  });
+  expect(skipStatus(state.tasks, start + 36 * HOUR + 5 * 60_000).tokens).toBe(
+    0,
+  );
+
   expect(() =>
     applyProgress(state, {
       type: "buy",
       id: "task-skip",
-      at: start + 2 * DAY,
+      at: start + 60 * HOUR,
     }),
   ).toThrow("next Task Skip");
   state = applyProgress(state, {
     type: "buy",
     id: "task-skip",
-    at: start + 5 * DAY,
+    at: start + 4 * DAY,
   });
-  expect(state.balance).toBe(750000);
+  expect(state.balance).toBe(1_000_000);
 });
 
 test("a legacy three-token Task Skip balance is not truncated by the new shop balance", () => {
@@ -609,7 +634,7 @@ test("boughtSkip caps tokens at SKIP_HOLD_LIMIT and skipTask resets swapped peak
     { ...emptyTasks(), skip: { tokens: 1, bought: [at - 30 * 3600_000] } },
     at,
   );
-  expect(status.windowRemaining).toBe(1);
+  expect(status.windowRemaining).toBe(2);
   expect(status.waitMs).toBe(0);
   expect(status.waitReason).toBe("");
 

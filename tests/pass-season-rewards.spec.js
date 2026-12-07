@@ -45,6 +45,14 @@ test("the live Season 3 pass has Chests, Chests, Chests! rewards and Common Ches
     chestId: "chest-common",
     count: 1,
   });
+  const freeChests = passRewardsFor("season-3").filter(
+    (row) => row.free.kind === "chest",
+  );
+  const premiumChests = passRewardsFor("season-3").filter(
+    (row) => row.premium.kind === "chest",
+  );
+  expect(freeChests.length).toBeGreaterThanOrEqual(4);
+  expect(premiumChests.length).toBeGreaterThanOrEqual(6);
   expect(cosmetics("season-3")).not.toContain("pass-snowglobe");
   expect(cosmetics("season-3")).not.toContain("pass-firstlight");
   expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-3"));

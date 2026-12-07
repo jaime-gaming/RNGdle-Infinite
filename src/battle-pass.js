@@ -183,10 +183,10 @@ export const BATTLE_PASS_COSMETICS = [
     family: "battle-pass",
     eventOnly: true,
     passReward: true,
-    swatch: ["#9a3412", "#ff9f1c"],
+    swatch: ["#271e16", "#ff9f1c"],
     icon: "orbit",
     description:
-      "Chests, Chests, Chests! free track: warm golden-orange clasp rings around your roll. Permanent and cosmetic only.",
+      "Chests, Chests, Chests! free track: armored steel vault door with sliding brass deadbolts, rotating tumbler dial and amber keyhole glow. Permanent and cosmetic only.",
   },
   {
     id: "pass-silver-thread",
@@ -195,10 +195,10 @@ export const BATTLE_PASS_COSMETICS = [
     family: "battle-pass",
     eventOnly: true,
     passReward: true,
-    swatch: ["#c2410c", "#ffd166"],
+    swatch: ["#3a1e06", "#ffd166"],
     icon: "circuit",
     description:
-      "Chests, Chests, Chests! premium track: amber filigree glowing across warm bronze glass. Permanent and cosmetic only.",
+      "Chests, Chests, Chests! premium track: hammered bronze treasure frame split by molten-gold kintsugi seams, radiant sunbeam lift and rising embers. Permanent and cosmetic only.",
   },
   {
     id: "pass-snowglobe",
@@ -378,15 +378,41 @@ export const BATTLE_PASS_REWARDS = Array.from(
   },
 );
 
+const SEASON_3_CHEST_STOPS = Object.freeze({
+  free: Object.freeze({
+    6: { chestId: "chest-common", count: 1, name: "Common Chest" },
+    14: { chestId: "chest-common", count: 1, name: "Common Chest" },
+    22: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
+    30: {
+      chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
+      count: 1,
+      name: "Common Chest",
+    },
+  }),
+  premium: Object.freeze({
+    4: { chestId: "chest-common", count: 1, name: "Common Chest" },
+    12: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
+    16: { chestId: "chest-common", count: 1, name: "Common Chest" },
+    24: { chestId: "chest-epic", count: 1, name: "Epic Chest" },
+    27: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
+    30: {
+      chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
+      count: 1,
+      name: "Common Chest",
+    },
+  }),
+});
+
 export const SEASON_3_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
   ({ level, free, premium }) => {
     const seasonal = (reward, track) => {
-      if (level === BATTLE_PASS_LEVELS) {
+      const chestStop = SEASON_3_CHEST_STOPS[track]?.[level];
+      if (chestStop) {
         return {
           kind: "chest",
-          chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
-          count: 1,
-          name: "Common Chest",
+          chestId: chestStop.chestId,
+          count: chestStop.count,
+          name: chestStop.name,
           ep: 0,
         };
       }

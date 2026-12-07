@@ -47,14 +47,14 @@ export function badgeGatePercent(badges) {
   return Math.round((1000 * count) / BADGE_TOTAL) / 10;
 }
 
-export const REBIRTH_VISIBLE_AT = Math.ceil(BADGE_TOTAL * 0.15);
+export const REBIRTH_VISIBLE_AT = Math.ceil(BADGE_TOTAL * 0.2);
 export const REBIRTH_STEPS = [
-  { badges: 0.2, ep: 250000 },
-  { badges: 0.25, ep: 600000 },
-  { badges: 0.3, ep: 1500000 },
-  { badges: 0.35, ep: 3500000 },
-  { badges: 0.4, ep: 7500000 },
-  { badges: 0.45, ep: 15000000 },
+  { badges: 0.25, ep: 1250000 },
+  { badges: 0.3, ep: 2800000 },
+  { badges: 0.35, ep: 5500000 },
+  { badges: 0.4, ep: 9500000 },
+  { badges: 0.44, ep: 14500000 },
+  { badges: 0.48, ep: 22000000 },
 ];
 export const REBIRTH_TOTAL = REBIRTH_STEPS.length;
 
@@ -66,7 +66,7 @@ export function ultraRebirthMultiplier(ultraRebirths = 0) {
   return 1 + ULTRA_BONUS_PER_REBIRTH * Math.max(0, ultraRebirths);
 }
 
-export const REBIRTH_BONUS_PER_REBIRTH = 0.02;
+export const REBIRTH_BONUS_PER_REBIRTH = 0.03;
 
 export function rebirthMultiplier(rebirths = 0) {
   return 1 + REBIRTH_BONUS_PER_REBIRTH * Math.max(0, rebirths);

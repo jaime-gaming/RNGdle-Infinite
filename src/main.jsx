@@ -165,9 +165,53 @@ import { SHOP_SECTIONS, auraFamilyById, shelfOfProduct } from "./shop-data.js";
 
 import "./mobile.css";
 
-const DevSandbox = import.meta.env?.DEV
-  ? lazy(() => import("./components/DevSandbox.jsx"))
-  : null;
+const THEME_STORAGE_KEY = "rng-theme";
+
+function isValidThemeChoice(value) {
+  return [
+    "light",
+    "dark",
+    "system",
+    ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
+    FROSTFALL_KEEPSAKE_THEME.id,
+  ].includes(value);
+}
+
+function readSavedTheme() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {}
+  if (!saved) {
+    try {
+      saved = sessionStorage.getItem(THEME_STORAGE_KEY);
+    } catch {}
+  }
+  if (!saved && typeof document !== "undefined" && document.cookie) {
+    const match = document.cookie.match(/(?:^|;\s*)rng-theme=([^;]+)/);
+    if (match) {
+      try {
+        saved = decodeURIComponent(match[1]);
+      } catch {}
+    }
+  }
+  return isValidThemeChoice(saved) ? saved : "light";
+}
+
+function persistSavedTheme(value) {
+  if (!isValidThemeChoice(value)) return;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, value);
+  } catch {}
+  try {
+    sessionStorage.setItem(THEME_STORAGE_KEY, value);
+  } catch {}
+  try {
+    if (typeof document !== "undefined") {
+      document.cookie = `${THEME_STORAGE_KEY}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+  } catch {}
+}
 
 function shopFamilyFromLocation(target) {
   const section = shopSectionFromLocation(target);
@@ -219,22 +263,12 @@ function App() {
     settingsSubpageFromLocation(location),
   );
 
-  const [theme, setTheme] = useState(() => {
-    try {
-      const saved = localStorage.getItem("rng-theme");
-      return [
-        "light",
-        "dark",
-        "system",
-        ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
-        FROSTFALL_KEEPSAKE_THEME.id,
-      ].includes(saved)
-        ? saved
-        : "light";
-    } catch {
-      return "light";
-    }
-  });
+  const [theme, setTheme] = useState(readSavedTheme);
+  const selectTheme = useCallback((next) => {
+    if (!isValidThemeChoice(next)) return;
+    persistSavedTheme(next);
+    setTheme(next);
+  }, []);
   const [appliedTheme, setAppliedTheme] = useState(
     theme === "system"
       ? matchMedia("(prefers-color-scheme: dark)").matches
@@ -356,7 +390,6 @@ function App() {
     gameSecurity,
     refreshGameSecurity,
     dispatch,
-    grantPreviewResources,
     epoch,
     cloud,
     retryCloudLoad,
@@ -766,14 +799,34 @@ function App() {
       } else {
         document.documentElement.style.removeProperty("--season-accent");
       }
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute(
+          "content",
+          isPassTheme
+            ? "#181410"
+            : isRngmasTheme
+              ? "#0e1726"
+              : resolved === "dark"
+                ? "#101317"
+                : "#fafafa",
+        );
+      }
       setAppliedTheme(resolved);
     };
     update();
-    try {
-      localStorage.setItem("rng-theme", theme);
-    } catch {}
+    persistSavedTheme(theme);
+    const onStorage = (event) => {
+      if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+      const incoming = readSavedTheme();
+      setTheme((current) => (current === incoming ? current : incoming));
+    };
     media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      media.removeEventListener("change", update);
+      window.removeEventListener("storage", onStorage);
+    };
   }, [
     theme,
     passSeason.index,
@@ -1143,7 +1196,7 @@ function App() {
           </button>
           <AppearanceMenu
             theme={theme}
-            onTheme={setTheme}
+            onTheme={selectTheme}
             passActive={passSeason.active}
             frostfallKeepsake={session.rngmas?.frostfallKeepsake === true}
           />
@@ -2345,15 +2398,6 @@ function App() {
           )}
         </>
       )}
-      {import.meta.env?.DEV && DevSandbox && grantPreviewResources && (
-        <Suspense fallback={null}>
-          <DevSandbox
-            progress={session}
-            onGrant={grantPreviewResources}
-            notify={notify}
-          />
-        </Suspense>
-      )}
     </>
   );
 }
@@ -2377,11 +2421,21 @@ const rootEl = document.getElementById("root");
 if (!rootEl) {
   console.error("[RNGdle] #root not found - blank page prevented");
 } else {
-  createRoot(rootEl).render(
-    <ErrorBoundary>
-      <SettingsProvider>
-        <App />
-      </SettingsProvider>
-    </ErrorBoundary>,
-  );
+  const mountApp = () => {
+    createRoot(rootEl).render(
+      <ErrorBoundary>
+        <SettingsProvider>
+          <App />
+        </SettingsProvider>
+      </ErrorBoundary>,
+    );
+  };
+  if (import.meta.env?.DEV) {
+    import("./preview-seed.js")
+      .then((module) => module.applyPreviewAccountResources())
+      .catch(() => {})
+      .finally(mountApp);
+  } else {
+    mountApp();
+  }
 }

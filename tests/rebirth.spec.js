@@ -105,36 +105,36 @@ async function start(p, extra = {}) {
 test("the ladder climbs in badges and in EP, from a fifth of the collection", () => {
   expect(BADGE_TOTAL).toBe(242);
 
-  expect(REBIRTH_VISIBLE_AT).toBe(37);
+  expect(REBIRTH_VISIBLE_AT).toBe(49);
   expect(REBIRTH_STEPS).toEqual([
-    { badges: 0.2, ep: 250000 },
-    { badges: 0.25, ep: 600000 },
-    { badges: 0.3, ep: 1500000 },
-    { badges: 0.35, ep: 3500000 },
-    { badges: 0.4, ep: 7500000 },
-    { badges: 0.45, ep: 15000000 },
+    { badges: 0.25, ep: 1250000 },
+    { badges: 0.3, ep: 2800000 },
+    { badges: 0.35, ep: 5500000 },
+    { badges: 0.4, ep: 9500000 },
+    { badges: 0.44, ep: 14500000 },
+    { badges: 0.48, ep: 22000000 },
   ]);
   expect(REBIRTH_TOTAL).toBe(6);
   expect(rebirthRequirement(0)).toEqual({
     rebirth: 1,
-    percent: 20,
-    badges: 49,
-    ep: 250000,
+    percent: 25,
+    badges: 61,
+    ep: 1250000,
   });
   expect(rebirthRequirement(1)).toEqual({
     rebirth: 2,
-    percent: 25,
-    badges: 61,
-    ep: 600000,
+    percent: 30,
+    badges: 73,
+    ep: 2800000,
   });
-  expect(rebirthRequirement(2).badges).toBe(73);
-  expect(rebirthRequirement(3).badges).toBe(85);
-  expect(rebirthRequirement(4).badges).toBe(97);
+  expect(rebirthRequirement(2).badges).toBe(85);
+  expect(rebirthRequirement(3).badges).toBe(97);
+  expect(rebirthRequirement(4).badges).toBe(107);
   expect(rebirthRequirement(5)).toEqual({
     rebirth: 6,
-    percent: 45,
-    badges: 109,
-    ep: 15000000,
+    percent: 48,
+    badges: 117,
+    ep: 22000000,
   });
   expect(rebirthRequirement(6)).toBeNull();
 
@@ -157,31 +157,31 @@ test("the ladder climbs in badges and in EP, from a fifth of the collection", ()
     discoveredCount({ ...state(), discovered: Array(242).fill(ids[0]) }),
   ).toBe(1);
 
-  const below = { ...funded(), discovered: ids.slice(0, 48) };
-  expect(rebirthBlocker(below, 200000)).toMatch(/Discover 49 badges \(20%\)/);
+  const below = { ...funded(), discovered: ids.slice(0, 60) };
+  expect(rebirthBlocker(below, 200000)).toMatch(/Discover 61 badges \(25%\)/);
   expect(() => applyProgress(below, action)).toThrow(/Discover/);
 
   const short = {
     ...state(),
-    discovered: ids.slice(0, 49),
+    discovered: ids.slice(0, 61),
     history: earned(40000),
   };
   expect(cycleEarnedEp(short)).toBe(40000);
   expect(rebirthBlocker(short, 200000)).toMatch(
-    /Earn 250,000 EP this cycle to rebirth\. 210,000 to go\./,
+    /Earn 1,250,000 EP this cycle to rebirth\. 1,210,000 to go\./,
   );
-  expect(() => applyProgress(short, action)).toThrow(/Earn 250,000 EP/);
+  expect(() => applyProgress(short, action)).toThrow(/Earn 1,250,000 EP/);
 
   const met = {
     ...state(),
-    discovered: ids.slice(0, 49),
-    history: earned(250000),
+    discovered: ids.slice(0, 61),
+    history: earned(1250000),
     balance: 0,
   };
   expect(rebirthBlocker(met, 200000)).toBe("");
   const paid = applyProgress(met, action);
   expect(paid.rebirths).toBe(1);
-  expect(paid.history.at(-1)).toMatchObject({ cost: 250000 });
+  expect(paid.history.at(-1)).toMatchObject({ cost: 1250000 });
 
   expect(() =>
     applyProgress({ ...funded(), pendingRoll: { id: "pending" } }, action),
@@ -194,22 +194,22 @@ test("the ladder climbs in badges and in EP, from a fifth of the collection", ()
   ).toThrow("cooldown");
   expect(() =>
     applyProgress(
-      { ...funded(), rebirths: 1, discovered: ids.slice(0, 60) },
+      { ...funded(), rebirths: 1, discovered: ids.slice(0, 72) },
       {
         ...action,
         expectedRebirths: 1,
       },
     ),
-  ).toThrow(/Discover 61 badges \(25%\)/);
+  ).toThrow(/Discover 73 badges \(30%\)/);
   expect(() =>
     applyProgress(
-      { ...state(), rebirths: 1, discovered: ids.slice(0, 61) },
+      { ...state(), rebirths: 1, discovered: ids.slice(0, 73) },
       {
         ...action,
         expectedRebirths: 1,
       },
     ),
-  ).toThrow(/Earn 600,000 EP/);
+  ).toThrow(/Earn 2,800,000 EP/);
   expect(rebirthBlocker(funded(), 200000)).toBe("");
   expect(() => applyProgress({ ...funded(), rebirths: 1 }, action)).toThrow(
     "older cycle",
@@ -302,7 +302,7 @@ test("rebirth resets non-aura purchases, companions and wallet but keeps every o
   const banked = {
     ...old,
     history: old.history.map((event) =>
-      event.type === "roll" ? { ...event, ep: 350000, tier: "mythic" } : event,
+      event.type === "roll" ? { ...event, ep: 1350000, tier: "godly" } : event,
     ),
   };
   const before = {
@@ -393,9 +393,10 @@ test("every rung of the ladder grants its own skill, and the last one opens the 
   };
   const granted = [];
   let banked = 0;
+  const expectedPercents = [25, 30, 35, 40, 44, 48];
   for (let step = 0; step < REBIRTH_TOTAL; step++) {
     const requirement = rebirthRequirement(step);
-    expect(requirement.percent).toBe(20 + step * 5);
+    expect(requirement.percent).toBe(expectedPercents[step]);
     expect(discoveredCount(progress)).toBeGreaterThanOrEqual(
       requirement.badges,
     );
@@ -421,7 +422,7 @@ test("every rung of the ladder grants its own skill, and the last one opens the 
     if (following) {
       expect(following.badges).toBeGreaterThan(requirement.badges);
       expect(following.badges).toBeLessThanOrEqual(requirement.badges + 12);
-      expect(following.percent).toBe(requirement.percent + 5);
+      expect(following.percent).toBeGreaterThan(requirement.percent);
       expect(following.ep).toBeGreaterThan(requirement.ep);
     }
     expect(discoveredCount(next)).toBe(0);
@@ -582,14 +583,14 @@ test("overshooting the gate pays a surplus: starting EP now, a banked dividend f
 
   expect(surplusMultiplier(0)).toBe(1);
   expect(surplusMultiplier(17)).toBeCloseTo(1.17, 6);
-  const reborn = applyProgress(state({ history: earned(20150000) }), action);
+  const reborn = applyProgress(state({ history: earned(21150000) }), action);
   expect(reborn.surplusBanked).toBe(9);
   expect(reborn.balance).toBe(REBIRTH_STARTER_EP + 9950000);
-  expect(walletMultiplier(reborn, [])).toBeCloseTo(1.02 * 1.09, 6);
+  expect(walletMultiplier(reborn, [])).toBeCloseTo(1.03 * 1.09, 6);
 
   expect(reborn.history.at(-1)).toMatchObject({
     type: "rebirth",
-    cost: 250000,
+    cost: 1250000,
     grant: REBIRTH_STARTER_EP + 9950000,
   });
   expect(parseProgress(JSON.stringify(reborn))).toEqual(reborn);
@@ -1039,7 +1040,7 @@ test("a new cycle buys the shop upgrade again and is credited at the catalogue p
       ...first,
       discovered: ids,
       balance: 100000,
-      history: [...first.history, ...earned(250000)],
+      history: [...first.history, ...earned(1250000)],
     },
     action,
   );
@@ -1076,7 +1077,7 @@ test("a rebirth hands the companions back and their signature skills go with the
       pets: ["pebble"],
       activePet: "pebble",
       equippedSkills: [signature],
-      history: earned(250000),
+      history: earned(1250000),
     },
     action,
   );

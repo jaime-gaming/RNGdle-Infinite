@@ -4,8 +4,10 @@ import "../number-box.css";
 import "../number-box-palettes.css";
 import "../rngween-auras.css";
 import "../rngmas-auras.css";
+import "../pass-auras.css";
 import RngweenAura from "./RngweenAura.jsx";
 import RngmasAura from "./RngmasAura.jsx";
+import PassAura from "./PassAura.jsx";
 import { productById } from "../shop-data.js";
 
 const tiers = new Set([
@@ -148,6 +150,7 @@ export default function NumberBox({
           <span className="box-finish" />
           <RngweenAura aura={cosmetic} />
           <RngmasAura aura={cosmetic} />
+          <PassAura aura={cosmetic} />
           <span className="box-halo" />
           <span className="box-ornament">
             <span className="aura-trace" />

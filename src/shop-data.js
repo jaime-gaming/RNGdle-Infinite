@@ -593,7 +593,7 @@ export const shopProducts = [
     icon: "skip",
     repeatable: true,
     description:
-      "Swap one open task on your Tasks list for another from its pool: one token per use, kept across rebirths. One purchase per day, up to two in any five days, and up to three held at once.",
+      "Swap one open task on your Tasks list for another from its pool: one token per use, kept across rebirths. One purchase every 18 hours, up to three in any four days, up to four held at once, with a 15-minute cooldown per cadence.",
   },
   {
     id: "battle-pass-premium",

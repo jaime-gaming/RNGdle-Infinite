@@ -34,6 +34,11 @@ import {
   requestServerRoll,
 } from "./game-authority-client.js";
 import {
+  claimCloudRollLease,
+  subscribeCloudRollLease,
+  syncCloudRollLeaseFromSave,
+} from "./roll-arbiter.js";
+import {
   CLOUD_RECOVERY_MAX_ATTEMPTS,
   beginCloudOutage,
   canProbeCloudOutage,
@@ -630,8 +635,14 @@ export function useProgress({
     }
 
     lastSyncedSnapshot.current = { userId: activeUserId, snapshot: selected };
+    syncCloudRollLeaseFromSave(activeUserId, selected, {
+      storage: localStorage,
+      now: Math.ceil(gameNow()),
+    });
     reset(selected);
     if (result.repairs?.length) setWarning(repairWarning(result.repairs));
+    if (result.rollConflict?.winner === "cloud" && result.notice)
+      setWarning(result.notice);
     if (cacheWarning) setWarning(cacheWarning);
     if (!ensureCloudOwner(activeUserId)) {
       const error =
@@ -2323,6 +2334,38 @@ export function useProgress({
           if (token !== generation.current)
             throw new Error("This game was reset. The roll was cancelled.");
 
+          if (
+            auth.userId &&
+            pending.flywheel !== "boost" &&
+            (pending.cooldownMS ?? 0) > 0
+          ) {
+            const leaseCheck = claimCloudRollLease(auth.userId, {
+              rollId: pending.id,
+              at: pending.startedAt,
+              cooldownMs: pending.cooldownMS,
+              storage: localStorage,
+              now: Math.ceil(gameNow()),
+            });
+            if (!leaseCheck.allowed && leaseCheck.lease) {
+              const lockedUntil = Math.max(
+                previous.cooldownUntil ?? 0,
+                leaseCheck.lease.until,
+              );
+              const message =
+                "Another session on this Cloud account rolled first. Extra rolls taken during the same cooldown are not saved until the next cooldown ends.";
+              const cleared = {
+                ...previous,
+                pendingRoll: null,
+                cooldownUntil: lockedUntil,
+              };
+              current.current = cleared;
+              setProgress(cleared);
+              if (cleared.profile) writeLocalSave(cleared, readCloudOwner());
+              setWarning(message);
+              return { ok: false, skippedByCooldown: true, message };
+            }
+          }
+
           const extras = [];
           for (const pick of pending.picks ?? []) {
             if (pick.skill === pending.winnerSkill) continue;
@@ -2902,100 +2945,19 @@ export function useProgress({
       return result.ok ? { ...result, reason: copy.reason } : result;
     },
   };
-  const grantPreviewResources = import.meta.env?.DEV
-    ? async (grant = {}) => {
-        const [
-          { addBankedChests, emptyChestStats },
-          {
-            BATTLE_PASS_CURRENT_SEASON,
-            BATTLE_PASS_MAX_XP,
-            BATTLE_PASS_OVERFLOW_CHEST_ID,
-            emptyBattlePass,
-            grantBoost,
-            passBoostById,
-            passOverflowAfter,
-            passOverflowChests,
-          },
-          { SKIP_HOLD_LIMIT, emptyTasks },
-        ] = await Promise.all([
-          import("./chests.js"),
-          import("./battle-pass.js"),
-          import("./tasks.js"),
-        ]);
-        const prev = current.current;
-        let next = { ...prev };
-        if (Number.isFinite(grant.ep) && grant.ep > 0) {
-          const add = Math.min(1_000_000_000_000, Math.floor(grant.ep));
-          next.balance = Math.min(
-            Number.MAX_SAFE_INTEGER,
-            (next.balance ?? 0) + add,
-          );
-          next.totalEarned = Math.min(
-            Number.MAX_SAFE_INTEGER,
-            (next.totalEarned ?? 0) + add,
-          );
-        }
-        if (Number.isFinite(grant.bpep) && grant.bpep > 0) {
-          const add = Math.min(1_000_000, Math.floor(grant.bpep));
-          const bp = {
-            ...emptyBattlePass(),
-            ...(next.battlePass ?? {}),
-            seasonId:
-              next.battlePass?.seasonId || BATTLE_PASS_CURRENT_SEASON.id,
-          };
-          const overflow = passOverflowAfter(bp, add);
-          const extraChests = passOverflowChests(bp, add);
-          next.battlePass = {
-            ...bp,
-            xp: Math.min(BATTLE_PASS_MAX_XP, (bp.xp ?? 0) + add),
-            overflow,
-          };
-          if (extraChests > 0) {
-            next.chests = addBankedChests(
-              next.chests ?? emptyChestStats(),
-              BATTLE_PASS_OVERFLOW_CHEST_ID,
-              extraChests,
-            );
-          }
-        }
-        if (Number.isFinite(grant.skipTokens) && grant.skipTokens > 0) {
-          const tasks = next.tasks ?? emptyTasks();
-          const currentTokens = tasks.skip?.tokens ?? 0;
-          next.tasks = {
-            ...tasks,
-            skip: {
-              ...(tasks.skip ?? { tokens: 0, bought: [] }),
-              tokens: Math.min(
-                SKIP_HOLD_LIMIT,
-                currentTokens + Math.floor(grant.skipTokens),
-              ),
-            },
-          };
-        }
-        if (Number.isFinite(grant.commonChests) && grant.commonChests > 0) {
-          next.chests = addBankedChests(
-            next.chests ?? emptyChestStats(),
-            "chest-common",
-            Math.floor(grant.commonChests),
-          );
-        }
-        if (grant.boostId && passBoostById(grant.boostId)) {
-          const charges = Math.max(
-            1,
-            Math.min(20, Math.floor(grant.charges ?? 1)),
-          );
-          const bp = next.battlePass ?? emptyBattlePass();
-          next.battlePass = {
-            ...bp,
-            boosts: grantBoost(bp.boosts, grant.boostId, charges, Date.now()),
-          };
-        }
-        current.current = next;
-        setProgress(next);
-        if (next.profile) writeLocalSave(next, readCloudOwner());
-        return { ok: true };
-      }
-    : null;
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    return subscribeCloudRollLease(userId, (lease) => {
+      const now = Math.ceil(gameNow());
+      if (!lease?.until || lease.until <= now) return;
+      const prev = current.current;
+      if (!prev?.profile || (prev.cooldownUntil ?? 0) >= lease.until) return;
+      const updated = { ...prev, cooldownUntil: lease.until };
+      current.current = updated;
+      setProgress(updated);
+    });
+  }, [userId]);
 
   return {
     progress,
@@ -3008,7 +2970,6 @@ export function useProgress({
     refreshGameSecurity,
     retryGameSecurity: () => setGameSecurityAttempt((attempt) => attempt + 1),
     dispatch,
-    ...(import.meta.env?.DEV ? { grantPreviewResources } : {}),
     epoch,
     cloud,
     retryCloudLoad,

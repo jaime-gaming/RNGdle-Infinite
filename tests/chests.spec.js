@@ -1,14 +1,17 @@
 import { test, expect } from "@playwright/test";
 import {
   CHESTS,
+  CHEST_REWARD_TABLES,
   CHEST_REWARD_TIERS,
   CHEST_SLOT_COUNT,
+  SHOP_AURA_POOLS,
   bankedChestCount,
   buildChestSlots,
   chestExpectedValue,
   chestTierRewards,
   tierAtLeast,
 } from "../src/chests.js";
+import { auraProducts } from "../src/shop-data.js";
 import {
   BATTLE_PASS_MAX_XP,
   BATTLE_PASS_OVERFLOW_CHEST_BPEP,
@@ -33,10 +36,150 @@ test("all five compact chests maintain balanced expected value below 100%", () =
   ]);
   for (const chest of CHESTS) {
     const ev = chestExpectedValue(chest);
-    expect(ev.expectedRatio).toBeGreaterThan(0.75);
-    expect(ev.expectedRatio).toBeLessThan(0.95);
-    expect(ev.directEpRatio).toBeLessThan(0.85);
+    expect(ev.expectedRatio).toBeGreaterThanOrEqual(0.52);
+    expect(ev.expectedRatio).toBeLessThanOrEqual(0.68);
+    expect(ev.directEpRatio).toBeLessThanOrEqual(0.56);
   }
+  for (const tier of CHEST_REWARD_TIERS) {
+    const weightSum = CHEST_REWARD_TABLES[tier].reduce(
+      (sum, entry) => sum + entry.weight,
+      0,
+    );
+    expect(weightSum).toBeCloseTo(100, 6);
+  }
+  const regularShopAuraIds = auraProducts
+    .filter((item) => !item.eventOnly && item.family !== "chests")
+    .map((item) => item.id)
+    .sort();
+  const pooledShopAuraIds = Object.values(SHOP_AURA_POOLS).flat().sort();
+  expect(pooledShopAuraIds).toEqual(regularShopAuraIds);
+});
+
+test("chest slot rewards grant regular shop auras, task skip tokens, and bonus banked chests cleanly", () => {
+  const at = Date.UTC(2027, 0, 10, 12);
+  let state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    balance: 2_000_000,
+    totalEarned: 2_000_000,
+    tasks: {
+      daily: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
+      weekly: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
+      skip: { tokens: 3, bought: [] },
+    },
+  };
+  const slots = [
+    {
+      index: 0,
+      number: 529148,
+      tier: "rare",
+      reward: {
+        kind: "shop-aura",
+        auraId: "starfall",
+        name: "Starfall",
+        duplicateEP: 36_000,
+      },
+      revealed: false,
+      granted: null,
+    },
+    {
+      index: 1,
+      number: 530001,
+      tier: "rare",
+      reward: {
+        kind: "shop-aura",
+        auraId: "starfall",
+        name: "Starfall",
+        duplicateEP: 36_000,
+      },
+      revealed: false,
+      granted: null,
+    },
+    {
+      index: 2,
+      number: 664925,
+      tier: "epic",
+      reward: { kind: "skip", count: 1, duplicateEP: 65_000 },
+      revealed: false,
+      granted: null,
+    },
+    {
+      index: 3,
+      number: 664926,
+      tier: "epic",
+      reward: { kind: "skip", count: 1, duplicateEP: 65_000 },
+      revealed: false,
+      granted: null,
+    },
+    {
+      index: 4,
+      number: 664927,
+      tier: "epic",
+      reward: {
+        kind: "chest",
+        chestId: "chest-common",
+        name: "Common Chest",
+        count: 1,
+      },
+      revealed: false,
+      granted: null,
+    },
+    {
+      index: 5,
+      number: 530002,
+      tier: "rare",
+      reward: { kind: "ep", ep: 32_000, variant: "cache" },
+      revealed: false,
+      granted: null,
+    },
+  ];
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:variety-1",
+    chestId: "chest-rare",
+    at,
+    slots,
+  });
+  for (let i = 0; i < 6; i += 1) {
+    state = applyProgress(state, {
+      type: "chest-reveal-slot",
+      index: i,
+      at: at + i + 1,
+    });
+  }
+  expect(state.owned).toContain("starfall");
+  expect(state.pendingChest.slots[0].granted).toMatchObject({
+    kind: "shop-aura",
+    auraId: "starfall",
+  });
+  expect(state.pendingChest.slots[1].granted).toMatchObject({
+    kind: "ep",
+    ep: 36_000,
+    duplicateOf: "Starfall",
+  });
+  expect(state.tasks.skip.tokens).toBe(4);
+  expect(state.pendingChest.slots[2].granted).toMatchObject({
+    kind: "skip",
+    count: 1,
+  });
+  expect(state.pendingChest.slots[3].granted).toMatchObject({
+    kind: "ep",
+    ep: 65_000,
+    duplicateOf: "Task Skip",
+  });
+  expect(bankedChestCount(state.chests, "chest-common")).toBe(1);
+  expect(state.pendingChest.slots[4].granted).toMatchObject({
+    kind: "chest",
+    chestId: "chest-common",
+    count: 1,
+  });
+  expect(state.pendingChest.slots[5].granted).toMatchObject({
+    kind: "ep",
+    ep: 32_000,
+    variant: "cache",
+  });
+  const roundtrip = parseAndRepairProgress(JSON.stringify(state));
+  expect(roundtrip.repairs).toEqual([]);
 });
 
 test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cycleEarnedEP", () => {
@@ -69,7 +212,7 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
     at,
     slots,
   });
-  expect(state.balance).toBe(625_000);
+  expect(state.balance).toBe(520_000);
   expect(state.pendingChest?.slots).toHaveLength(CHEST_SLOT_COUNT);
   expect(() =>
     applyProgress(state, { type: "chest-complete", at: at + 1 }),
@@ -98,13 +241,13 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
   });
   expect(state.pendingChest).toBeNull();
   expect(state.chests.opened).toBe(1);
-  expect(state.chests.spent).toBe(375_000);
+  expect(state.chests.spent).toBe(480_000);
   expect(state.discovered).toEqual([]);
   expect(state.cycleEarnedEP).toBe(0);
 
   const tally = tallyEntries(state.history);
   expect(tally.rolls).toBe(0);
-  expect(tally.spent).toBe(375_000);
+  expect(tally.spent).toBe(480_000);
 });
 
 test("buying a chest in Shop -> Chests opens the dedicated full-screen vault without header or footer", async ({

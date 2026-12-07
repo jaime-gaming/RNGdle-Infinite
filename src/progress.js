@@ -4,6 +4,7 @@ import {
 } from "./winter-companions.js";
 import { unpackVaultSave } from "./save-codec.js";
 import {
+  CHEST_BPEP_FALLBACK_EP,
   CHEST_SLOT_COUNT,
   addBankedChests,
   bankedChestCount,
@@ -15,6 +16,7 @@ import {
   parseChestStats,
   parseGranted,
   parsePendingChest,
+  shopAuraById,
   tierAtLeast,
   validRewardForTier,
 } from "./chests.js";
@@ -110,6 +112,7 @@ import {
   recordTally,
   SKIP_HOLD_LIMIT,
   boughtSkip,
+  grantSkipToken,
   skipStatus,
   skipTask,
   taskById,
@@ -1562,6 +1565,7 @@ function applyEvent(state, action) {
     let totalEarned = state.totalEarned;
     let owned = state.owned;
     let pets = state.pets;
+    let tasks = state.tasks ?? emptyTasks();
     let battlePass = state.battlePass ?? emptyBattlePass();
     let chests = state.chests ?? emptyChestStats();
     let granted = null;
@@ -1570,7 +1574,11 @@ function applyEvent(state, action) {
     if (reward.kind === "ep") {
       balance += reward.ep;
       totalEarned += reward.ep;
-      granted = { kind: "ep", ep: reward.ep };
+      granted = {
+        kind: "ep",
+        ep: reward.ep,
+        ...(reward.variant === "cache" ? { variant: "cache" } : {}),
+      };
     } else if (reward.kind === "bpep") {
       const season = battlePassSeason(at);
       if (season.active) {
@@ -1595,7 +1603,7 @@ function applyEvent(state, action) {
           ...(bonusChests > 0 ? { overflowChests: bonusChests } : {}),
         };
       } else {
-        const fallbackEP = reward.bpep * 100;
+        const fallbackEP = reward.bpep * CHEST_BPEP_FALLBACK_EP;
         balance += fallbackEP;
         totalEarned += fallbackEP;
         granted = { kind: "ep", ep: fallbackEP };
@@ -1617,6 +1625,32 @@ function applyEvent(state, action) {
         name: boost?.name ?? reward.boostId,
         charges: reward.charges,
       };
+    } else if (reward.kind === "skip") {
+      const count = reward.count ?? 1;
+      const added = grantSkipToken(tasks, count);
+      if (added.granted > 0) {
+        tasks = added.tasks;
+        granted = { kind: "skip", count: added.granted };
+      } else {
+        balance += reward.duplicateEP;
+        totalEarned += reward.duplicateEP;
+        granted = {
+          kind: "ep",
+          ep: reward.duplicateEP,
+          duplicateOf: "Task Skip",
+        };
+      }
+    } else if (reward.kind === "chest") {
+      const bonusChest = chestById.get(reward.chestId);
+      const count = reward.count ?? 1;
+      if (!bonusChest) throw new Error("Unsupported bonus chest reward.");
+      chests = addBankedChests(chests, bonusChest.id, count);
+      granted = {
+        kind: "chest",
+        chestId: bonusChest.id,
+        name: bonusChest.name,
+        count,
+      };
     } else if (reward.kind === "pet") {
       const pet = petById.get(reward.petId);
       if (pet && !pets.includes(pet.id)) {
@@ -1630,6 +1664,20 @@ function applyEvent(state, action) {
           kind: "ep",
           ep: reward.duplicateEP,
           duplicateOf: pet?.name ?? "Companion",
+        };
+      }
+    } else if (reward.kind === "shop-aura") {
+      const aura = shopAuraById.get(reward.auraId);
+      if (aura && !owned.includes(aura.id)) {
+        owned = [...owned, aura.id];
+        granted = { kind: "shop-aura", auraId: aura.id, name: aura.name };
+      } else {
+        balance += reward.duplicateEP;
+        totalEarned += reward.duplicateEP;
+        granted = {
+          kind: "ep",
+          ep: reward.duplicateEP,
+          duplicateOf: aura?.name ?? "Shop Aura",
         };
       }
     } else if (reward.kind === "aura") {
@@ -1662,6 +1710,7 @@ function applyEvent(state, action) {
       totalEarned,
       owned,
       pets,
+      tasks,
       chests,
       battlePass,
       pendingChest: { ...pending, slots: nextSlots },

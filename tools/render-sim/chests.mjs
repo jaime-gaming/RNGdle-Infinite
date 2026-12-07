@@ -42,9 +42,9 @@ export async function run() {
   for (const chest of CHESTS) {
     const ev = chestExpectedValue(chest);
     check(
-      ev.expectedRatio > 0.75 &&
-        ev.expectedRatio < 0.95 &&
-        ev.directEpRatio < 0.85,
+      ev.expectedRatio >= 0.52 &&
+        ev.expectedRatio <= 0.68 &&
+        ev.directEpRatio <= 0.56,
       `${chest.id} EV ratio stays balanced (${ev.expectedRatio} total, ${ev.directEpRatio} direct EP)`,
     );
   }
@@ -189,8 +189,8 @@ export async function run() {
     slots,
   });
   check(
-    state.balance === 625_000 && state.pendingChest?.slots.length === 6,
-    "buying Rare Chest deducts 375,000 EP and stores 6 pending slots",
+    state.balance === 520_000 && state.pendingChest?.slots.length === 6,
+    "buying Rare Chest deducts 480,000 EP and stores 6 pending slots",
   );
 
   let badBuyRejected = false;
@@ -260,7 +260,7 @@ export async function run() {
       `slot ${i + 1} reveal is idempotent (no double-credit)`,
     );
   }
-  await settle(420);
+  await settle(1350);
 
   const midReparse = parseAndRepairProgress(JSON.stringify(state));
   check(
@@ -274,19 +274,19 @@ export async function run() {
   );
 
   const collectBtn = openHost.querySelector(".chest-collect-button");
-  check(!!collectBtn, "Collect & return button appears once all 6 slots open");
+  check(!!collectBtn, "Collect & close button appears once all 6 slots open");
   act(() => collectBtn?.click());
   await settle();
   check(
     state.pendingChest === null &&
       state.chests.opened === 1 &&
-      state.chests.spent === 375_000,
+      state.chests.spent === 480_000,
     "completing the chest clears pendingChest and logs lifetime stats",
   );
 
   const tally = tallyEntries(state.history);
   check(
-    tally.rolls === 0 && tally.spent === 375_000,
+    tally.rolls === 0 && tally.spent === 480_000,
     "history tally counts chest-open only in spent, leaving roll totals pure",
   );
 

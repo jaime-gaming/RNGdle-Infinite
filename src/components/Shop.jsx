@@ -40,6 +40,7 @@ import {
 import { LOADOUT_LIMIT } from "../progress.js";
 import { battlePassSeason } from "../battle-pass.js";
 import {
+  SKIP_INTERVAL_MS,
   SKIP_WINDOW_LIMIT,
   SKIP_WINDOW_MS,
   skipStatus,
@@ -585,7 +586,7 @@ export default function Shop({
           <small>
             {state.repeat.waitMs > 0
               ? `NEXT IN ${waitText(state.repeat.waitMs).toUpperCase()}`
-              : `ONE A DAY · MAX ${SKIP_WINDOW_LIMIT} IN ${SKIP_WINDOW_MS / 86400000} DAYS`}
+              : `EVERY ${SKIP_INTERVAL_MS / 3600000}H · MAX ${SKIP_WINDOW_LIMIT} IN ${SKIP_WINDOW_MS / 86400000} DAYS`}
           </small>
         </>
       );

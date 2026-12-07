@@ -172,9 +172,9 @@ test("the ladder keeps the raised gates and prints the share they really ask for
   const gates = REBIRTH_STEPS.map((step) =>
     Math.ceil(BADGE_TOTAL * step.badges),
   );
-  expect(gates).toEqual([49, 61, 73, 85, 97, 109]);
+  expect(gates).toEqual([61, 73, 85, 97, 107, 117]);
   expect(REBIRTH_STEPS.map((step) => step.ep)).toEqual([
-    250000, 600000, 1500000, 3500000, 7500000, 15000000,
+    1250000, 2800000, 5500000, 9500000, 14500000, 22000000,
   ]);
   expect(ultraRebirthRequirement()).toMatchObject({
     badges: Math.ceil(BADGE_TOTAL * ULTRA_REBIRTH_STEP.badges),
@@ -188,9 +188,9 @@ test("the ladder keeps the raised gates and prints the share they really ask for
   expect(rollbackRequirement().badges).toBe(158);
 
   // The nominal label rounds; the printed share must not understate the gate.
-  expect(badgeGatePercent(49)).toBe(20.2);
   expect(badgeGatePercent(61)).toBe(25.2);
-  expect(badgeGatePercent(109)).toBe(45);
+  expect(badgeGatePercent(73)).toBe(30.2);
+  expect(badgeGatePercent(117)).toBe(48.3);
   expect(badgeGatePercent(0)).toBe(0);
   expect(badgeGatePercent(BADGE_TOTAL)).toBe(100);
   for (const [index, gate] of gates.entries()) {

@@ -137,7 +137,11 @@ export default function AppearanceMenu({
           ref={menu}
           onKeyDown={keydown}
           onBlur={(event) => {
-            if (!host.current?.contains(event.relatedTarget)) close();
+            if (
+              event.relatedTarget &&
+              !host.current?.contains(event.relatedTarget)
+            )
+              close();
           }}
         >
           <p className="appearance-heading">Color theme</p>
@@ -148,6 +152,7 @@ export default function AppearanceMenu({
               role="menuitemradio"
               aria-checked={effective === value}
               className="appearance-option"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 onTheme(value);
                 close(true);
@@ -168,6 +173,7 @@ export default function AppearanceMenu({
                   role="menuitemradio"
                   aria-checked={effective === value}
                   className="appearance-option"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onTheme(value);
                     close(true);

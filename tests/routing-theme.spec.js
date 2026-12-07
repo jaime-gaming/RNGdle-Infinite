@@ -224,7 +224,7 @@ test("the rebirth ladder depends on the collection alone, never on auras or tool
 
   expect(
     rebirthBlocker({ ...broke, balance: 100000000, history: [] }, 0),
-  ).toContain("Earn 250,000 EP");
+  ).toContain("Earn 1,250,000 EP");
 
   const rich = {
     ...emptyProgress(),
