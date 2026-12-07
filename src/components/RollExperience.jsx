@@ -201,8 +201,6 @@ export default function RollExperience({
   arrivalPet = null,
   onRefreshAccess = null,
   onPlayLocally = null,
-  // True when this visitor cannot commit a roll. Account-required visitors may
-  // preview one result without saving it; other refusals raise their gate.
   rollGated = false,
   rollGateReason = "",
   onRequestAccount = null,

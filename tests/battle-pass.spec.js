@@ -452,6 +452,7 @@ test("premium purchase from the pass routes to Shop and is completed in More", a
   await pauseClockAt(page, new Date(at));
   await page.goto("/pass");
   await waitForApp(page);
+  await page.clock.resume();
   await page.getByRole("button", { name: /Unlock in Shop/ }).click();
   await expect(page).toHaveURL(/shop\/more/);
   await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
@@ -476,9 +477,11 @@ test("the completed pass shows its automatic BPEP to EP bonus", async ({
 
   const bonus = page.getByTestId("pass-overflow-reward");
   await expect(bonus).toHaveClass(/is-active/);
-  await expect(bonus).toContainText("After level 30");
-  await expect(bonus).toContainText("+100 EP per BPEP");
-  await expect(bonus).toContainText("automatically adds 100 EP");
+  await expect(bonus).toContainText("Past level 30");
+  await expect(bonus).toContainText("100 EP per BPEP");
+  await expect(bonus).toContainText(
+    "goes straight into your wallet at 100 EP per BPEP",
+  );
 });
 
 test("the pass page claims a reward and stays vertical on a phone", async ({
@@ -1062,7 +1065,9 @@ test("before the first season the pass shows its opening date and locks Shop pur
   await expect(
     page.getByRole("heading", { name: "The pass opens soon" }),
   ).toBeVisible();
-  await expect(page.locator(".pass-hero")).toContainText("Nov 18, 2026");
+  await expect(page.locator(".pass-hero")).toContainText(
+    "RNGmas 2026 starts Dec 1, 2026 UTC",
+  );
   await expect(
     page.getByRole("button", { name: /Unlock in Shop/ }),
   ).toBeDisabled();

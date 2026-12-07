@@ -2365,8 +2365,6 @@ footer button:hover,
   }
 }
 
-/* The account gate keeps the surrounding navigation visible and gives the
-   player one clear next step without making the rest of the game feel closed. */
 .play-gate {
   position: relative;
   display: grid;

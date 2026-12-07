@@ -672,13 +672,13 @@ test("owned retired cosmetics remain in the Legacy collection and can still be e
   ).toContainText("Equipped");
 });
 
-test("the First Light exclusive is listed in Special & Limiteds under its pass group", async ({
+test("an earlier pass exclusive stays in Special & Limiteds under its pass group", async ({
   page,
 }) => {
   await seedProgress(page, {
     ...funded,
-    owned: ["pass-firstlight"],
-    equipped: "pass-firstlight",
+    owned: ["pass-prism"],
+    equipped: "pass-prism",
   });
   await page.goto("/shop/auras");
   await waitForApp(page);
@@ -690,9 +690,9 @@ test("the First Light exclusive is listed in Special & Limiteds under its pass g
   await expect(passGroup).toBeVisible();
   await passGroup.click();
   await expect(page).toHaveURL(/\/shop\/auras\/battle-pass$/);
-  const skin = page.locator('[data-product="pass-firstlight"]');
+  const skin = page.locator('[data-product="pass-prism"]');
   await expect(skin).toBeVisible();
-  await expect(skin).toContainText("First Light Crown");
+  await expect(skin).toContainText("Prism Circuit");
   await expect(skin).toContainText(
     "Special & Limited · Permanently owned · Not for sale",
   );

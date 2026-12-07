@@ -665,9 +665,14 @@ test("service account rotation invalidates the cached admin token even with the 
   ).toBe("token-2");
 });
 
-test("deployment diagnosis identifies only the missing binding without exposing credentials", async () => {
-  const handle = createGameEndpoint();
-  const request = () => new Request("https://game.example/api/game/status");
+test("authenticated Cloud requests identify missing deployment bindings without exposing credentials", async () => {
+  const handle = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+  });
+  const request = () =>
+    new Request("https://game.example/api/game/status", {
+      headers: { Authorization: "Bearer firebase-id-token" },
+    });
   const cases = [
     [{}, "project-id-missing"],
     [{ FIREBASE_PROJECT_ID: PROJECT_ID }, "service-account-missing"],
@@ -689,6 +694,34 @@ test("deployment diagnosis identifies only the missing binding without exposing 
   }
 });
 
+test("anonymous status requires sign-in and does not probe Cloud dependencies", async () => {
+  let calls = 0;
+  const handle = createGameEndpoint({
+    verifyToken: async () => {
+      calls += 1;
+      return { sub: UID };
+    },
+    getAdminAccessToken: async () => {
+      calls += 1;
+      return "admin-access-token";
+    },
+    fetcher: async () => {
+      calls += 1;
+      return Response.json({ name: `projects/${PROJECT_ID}` });
+    },
+  });
+  const response = await handle(
+    new Request("https://game.example/api/game/status"),
+    {},
+  );
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({
+    ok: false,
+    code: "sign-in-required",
+  });
+  expect(calls).toBe(0);
+});
+
 test("anonymous top-level status navigation is readable without enabling cross-site API calls", async () => {
   const handle = createGameEndpoint();
   const missing = { FIREBASE_PROJECT_ID: PROJECT_ID };
@@ -702,8 +735,8 @@ test("anonymous top-level status navigation is readable without enabling cross-s
     }),
     missing,
   );
-  expect(nav.status).toBe(503);
-  expect((await nav.json()).setupIssue).toBe("service-account-missing");
+  expect(nav.status).toBe(401);
+  expect((await nav.json()).code).toBe("sign-in-required");
   for (const [url, headers] of [
     [
       "https://game.example/api/game/status",

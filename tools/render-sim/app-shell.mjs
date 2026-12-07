@@ -16,8 +16,6 @@ export async function run() {
   host.id = "root";
   document.body.append(host);
 
-  // The render simulator has no browser Worker. Resolve the roll-table init
-  // request so the test exercises the ready app shell, not its loading state.
   globalThis.Worker = class {
     postMessage({ id }) {
       setTimeout(

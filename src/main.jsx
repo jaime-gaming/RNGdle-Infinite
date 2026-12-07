@@ -370,7 +370,6 @@ function App() {
   const passSwitch = useRef(0);
   const [passSwitchPending, setPassSwitchPending] = useState(false);
   useEffect(() => {
-    // Season changes are local; they do not wait on Cloud readiness.
     if (!passSeason.active || session.battlePass?.seasonId === passSeason.id) {
       setPassSwitchPending(false);
       return;
@@ -434,8 +433,6 @@ function App() {
     twoFactorPending: twoFactor.pending,
   });
   const playGate = playGateCopy(playAccess);
-  // The gate is not shown up front: visitors can browse freely, and an
-  // account-required visitor gets a non-persistent roll preview first.
   const [gateRequested, setGateRequested] = useState(false);
   useEffect(() => {
     // Returning to browsing (or fixing the account) lowers the gate, so it never

@@ -821,15 +821,11 @@ clarify exact acquisition windows and base-companion requirements. Preserve all
 old earned amounts, cosmetic IDs, receipts and opt-outs. Firestore's 25-pin rules
 still need an explicit operator deployment; tests do not imply it happened.
 
-## Incident alert budget
+## Incident alert forwarding
 
-The incident.io HTTP source uses a server-only URL with a query token or a URL
-and bearer-token secret. The
-`INCIDENT_RATE_LIMIT` Durable Object enforces 20 outbound attempts per UTC day
-and a six-hour per-reference cooldown across Worker isolates. If the binding is
-unavailable, forwarding fails closed. Stable keys deduplicate firing events;
-resolution is manual. Never send account data or secrets. Local tests cannot
-verify deployed secrets or provider alert routing.
+External incident alert forwarding is disabled. Error references, local notices
+and local Worker logs remain available; do not restore an external provider or
+add provider credentials without explicit approval.
 
 ## Cloud roll diagnosis and limitations
 
@@ -839,20 +835,11 @@ The Worker needs `FIREBASE_PROJECT_ID`, the server-only
 `FIREBASE_SERVICE_ACCOUNT_JSON` secret, and the `GAME_SESSIONS` binding and v1
 migration. The service account accesses private enforcement records; the
 player's ID token reads their own save. Never expose a service account key or
-relax Firestore security to resolve an outage. An unauthenticated 401 proves
-only the route and presence checks; it does not prove the secret works, IAM is
-correct, or an authenticated roll succeeds. CL316 covers deployment setup,
-CL317 the save read and CL318 a Worker dependency. When the updated Worker is
-deployed, `/api/game/status` runs a dependency self-check before answering:
-a healthy store returns `401 sign-in-required` with `storeChecked: true`, and a
-failure returns `503 game-security-unavailable`, `hint: "deployment"` and one
-safe `setupIssue`: `service-account-missing`, `token-unavailable`,
-`firestore-unreachable` or `game-session-binding-missing`. With
-`?checkSave=1` an anonymous call reports `saveChecked: false` because no player
-token was supplied. The check validates the secret's JSON shape (accepting a
-JSON-string-wrapped paste), then signing, then a Firestore project read; it
-still cannot prove IAM for a real player or that an authenticated roll
-succeeds. `storeChecked: true` on a 401 is not proof that sync works.
+relax Firestore security to resolve an outage. Anonymous
+`GET /api/game/status` now returns `401 sign-in-required` without checking
+bindings, credentials, Firestore or a save; it proves only that the route
+responds. It does not prove an authenticated roll succeeds. CL316 covers
+service-account setup, CL317 the save read and CL318 a Worker dependency.
 Sampling can omit errors. If restrictions are reviewed and cleared through
 trusted administrative tooling, preserve the account cooldown and save.
 
@@ -861,16 +848,8 @@ trusted administrative tooling, preserve the account cooldown and save.
 Keep credentials out of source, client configuration, logs and chat. A local
 `npm run check:service-account` check reads JSON from stdin and tests format,
 not the deployed secret or IAM. For a live check, use a test account and confirm
-sync, an authenticated Cloud roll, and recovery on a second device. A 401 from
-anonymous `/api/game/status` does not prove these paths work.
-
-The alert endpoint requires a default incident.io HTTP source, a working route,
-and Worker secrets `INCIDENT_IO_ALERT_EVENTS_URL` and, for header authentication,
-`INCIDENT_IO_ALERT_EVENTS_TOKEN`; the source URL itself can contain a query
-token and must remain secret. The global limiter uses `INCIDENT_RATE_LIMIT`
-and migration v2. A failed upstream attempt still consumes budget and has a
-five-minute retry cooldown; a successful attempt has a six-hour cooldown. A
-provider acceptance does not prove a notification was delivered.
+sync, an authenticated Cloud roll, and recovery on a second device. An
+anonymous `/api/game/status` response is only a route check.
 
 Deploying the Worker or Firestore rules changes production and
 requires approval. Validate the target account, branch and project first; run

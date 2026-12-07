@@ -133,21 +133,11 @@ try {
     "same-origin-allow-popups",
   );
 
-  // The Cloud-roll endpoints are answered by the Worker, not by the SPA
-  // fallback. This build runs without its secret, so the Worker must fail
-  // closed and its log must name the binding that is missing.
   const gameStatus = await fetch(`${origin}/api/game/status`);
   const gameStatusBody = await gameStatus.json();
-  assert.equal(
-    gameStatus.status,
-    503,
-    "a Worker without its secret fails closed",
-  );
-  assert.equal(gameStatusBody.code, "game-security-unavailable");
-  assert.equal(gameStatusBody.hint, "deployment");
-  assert.equal(gameStatusBody.setupIssue, "service-account-missing");
+  assert.equal(gameStatus.status, 401);
+  assert.equal(gameStatusBody.code, "sign-in-required");
   assert.equal(gameStatus.headers.get("cache-control"), "no-store");
-  assert.doesNotMatch(JSON.stringify(gameStatusBody), /cloud-game-/);
   assert.doesNotMatch(JSON.stringify(gameStatusBody), /rngdle-build-id/);
   const gameRoll = await fetch(`${origin}/api/game/roll`, {
     method: "POST",

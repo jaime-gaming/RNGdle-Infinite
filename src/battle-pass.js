@@ -15,7 +15,6 @@ export const BATTLE_PASS_SEASONS = [
     end: RNGMAS_END,
     name: "RNGmas 2026",
     theme: "Frostfall settles over the winter reward track.",
-    // Frostfall remains separate in Appearance; the pass has no whole-page skin.
     themeAvailable: false,
     accent: "#7dd3fc",
   },
@@ -61,8 +60,6 @@ export function passOverflowEP(xp, bpep) {
   return Math.max(0, incoming - remaining) * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
 }
 export const BATTLE_PASS_ARCHIVE_LIMIT = 24;
-// A pass skin is offered only when the launched season explicitly enables it;
-// retired and unknown season names never leak into Appearance.
 export function passTemporaryThemes(index) {
   const identity = passSeasonIdentity(index);
   if (!identity?.id || identity.themeAvailable === false) return [];

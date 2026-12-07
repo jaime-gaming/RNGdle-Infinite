@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from "react";
 import { errorReference, isErrorReference } from "./error-codes.js";
-import { reportIncident } from "./incident-report.js";
 import { pushToast, removeToast } from "./toasts.js";
 
 export function useToasts() {
@@ -11,7 +10,6 @@ export function useToasts() {
       const reference = isErrorReference(input.reference)
         ? input.reference
         : errorReference(input.text);
-      reportIncident({ code: reference, source: "ui-notice" });
     }
     sequence.current += 1;
     const id = sequence.current;

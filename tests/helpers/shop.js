@@ -56,12 +56,14 @@ export async function openShelfFor(page, id) {
   }
   const hub = page.getByRole("navigation", { name: "Shop sections" });
   const others = page.getByRole("navigation", { name: "Other shelves" });
-  if (!(await hub.count()) && !(await others.count()))
+  if (!(await hub.isVisible()) && !(await others.isVisible())) {
     await page
       .getByRole("navigation")
       .getByRole("button", { name: "Shop", exact: true })
       .click();
-  if (await hub.count())
+  }
+  await expect(hub.or(others)).toBeVisible();
+  if (await hub.isVisible())
     await hub.getByRole("link", { name: label, exact: true }).click();
   else await others.getByRole("link", { name: label, exact: true }).click();
   await expect(page.locator(`#shop-${shelf}`)).toBeVisible();
