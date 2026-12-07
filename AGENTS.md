@@ -10,14 +10,17 @@ A React + Vite browser game. Players roll a uniformly random whole number from
 on companions, skills, tasks, rebirths and cosmetics. A Cloudflare Worker with
 static assets serves the Vite build from `dist/` at the custom-domain root.
 
-Playing requires an account. When a build is configured, Firebase
+Saving gameplay progress requires an account or a named local profile. A
+visitor without one may preview a roll, but that result is ephemeral: it must
+never be committed, credited, queued for later, or imported when an account or
+profile is created. Tell the visitor, “Hey! You need an account to keep this
+progress,” and offer account creation. When a build is configured, Firebase
 Authentication provides Google and email/password sign-in, and Cloud Firestore
 stores one compressed progress snapshot at `player_saves/{uid}`. Builds that
-cannot reach Cloud keep an explicit local-profile path behind the same gate:
-`src/auth-gate.js` decides whether play is allowed and `playGateCopy` supplies
-the exact reason shown on the blocked page, so no screen opens without saying
-why. A profile is always named before a save exists; there is no anonymous
-play flow to fall back to. The configured Firebase project is
+cannot reach Cloud keep an explicit local-profile path: `src/auth-gate.js`
+decides whether persistent play is allowed and `playGateCopy` supplies the
+reason shown on the blocked page. A profile is named before any save exists;
+there is no anonymous progress flow. The configured Firebase project is
 `rngdle-infinite-jg`; its public Web config is in `.env.production` for
 production builds and `.env.example` for local setup. Firestore rules—not API-key
 secrecy—protect each user's save. The old Supabase project and
@@ -67,21 +70,27 @@ off so date-sensitive tests remain deterministic. A preview must never be pinned
 and `.env.development` both leave the clock at 0 (the real calendar day), and
 only `npm run sandbox:winter` freezes a date, by passing it in the environment.
 
-Browsing never needs an account. `cloudGameAccess` may refuse play, but the
-refusal only replaces the roll surface: Shop, Pass, Tasks, Badges and History
-render for a visitor with no save. Gate copy must say what is still open, and
-`tools/render-sim/app-shell.mjs` asserts the shell is never reduced to the gate.
+Browsing never needs an account. `cloudGameAccess` may refuse persistent play,
+but Shop, Pass, Tasks, Badges and History still render for a visitor with no
+save. For `account-required`, Generate shows an uncommitted preview roll and
+states that an account is needed to keep progress; provide an account-creation
+action without replacing the roll screen. Preview results never enter the save,
+activity history, rewards, cooldown or recovery flow, and must be discarded
+when the visitor creates/signs in to an account. Other refusal reasons keep
+their specific gate copy. `tools/render-sim/app-shell.mjs` asserts the shell is
+never reduced to the gate.
 
-A repeated notice is one card with a counter, capped at `REPEAT_LIMIT`. A
-retrying action that keeps failing would otherwise climb without limit; the
-pending-season warning reached five figures. Anything that reschedules itself
-must keep its timer in a ref, clear it on cleanup, and stop after a fixed number
-of attempts (`PASS_SWITCH_RETRIES`).
+A repeated notice is one card with a counter, capped at `REPEAT_LIMIT`. Keep
+retry loops quiet and bounded: anything that reschedules itself must keep its
+timer in a ref, clear it on cleanup, and stop after a fixed number of attempts
+(`PASS_SWITCH_RETRIES`).
 
-Frostfall and the RNGmas pass are one season, so they share one colour system:
+Frostfall and the RNGmas pass share one seasonal accent for their interfaces.
 `RNGMAS_TEMPORARY_THEMES` entries carry an `accent`, `main.jsx` writes it to
-`--season-accent`, and `rngmas.css` mixes every surface from it exactly like
-`battle-pass.css` does. Adding a skin means adding an accent, not a palette.
+`--season-accent`, and `rngmas.css` mixes every surface from it. The RNGmas
+2026 Battle Pass does not offer a separate page-wide appearance theme; a future
+season may opt in through its own configuration. Adding a Frostfall skin means
+adding an accent, not a separate palette.
 
 New Year's Eve (`src/new-year.js`) runs an hourly world event across all of
 31 December UTC. Each hour has its own name, accent and EP multiplier
@@ -102,10 +111,11 @@ end dates or durations. Only launched seasons are listed; a successor requires
 an explicit code update, and the interface must not reveal its name or date in
 advance. Only the RNGmas pass runs (December 1 – January 2 UTC); First Light is
 retired and no pass covers the dates before it. The live season's accent is
-shared by `/pass`, its temporary theme and the active Pass navigation
-animation. Every pass mission — daily, weekly and
-season milestones — is listed on the Tasks page in its own section; `/pass`
-keeps the reward track. BPEP advances the pass but is not a shop wallet. Once
+shared by `/pass` and the active Pass navigation animation. A pass-specific
+temporary theme is opt-in per season; RNGmas 2026 does not offer one (the
+separate Frostfall appearance theme remains). Every pass mission — daily,
+weekly and season milestones — is listed on the Tasks page in its own section;
+`/pass` keeps the reward track. BPEP advances the pass but is not a shop wallet. Once
 the 15,000-BPEP track is complete, every additional BPEP earned from an online
 roll or mission automatically converts to 100 EP; BPEP left over from the
 reward that completes the track converts too. The optional premium track is
@@ -443,11 +453,11 @@ keys are `track-level` and identical in every season, so a carried list marks th
 whole new track as already claimed. Repeats stay safe because
 `grantPassReward` pays `repeatEP` for a cosmetic the player already owns.
 
-Nothing in the pass may be pinned to one season's index. The temporary theme is
-built from the live season (`passTemporaryThemes`), the accents come from
-`--season-accent`, and `data-pass-theme` styles whichever theme is active. A
-hardcoded `index === 1` check is how the winter pass ended up with no theme of
-its own.
+Nothing in the pass may be pinned to one season's index. A temporary theme may
+be opted out of by the season's configuration; otherwise `passTemporaryThemes`
+builds it from the live season identity. Accents come from `--season-accent`,
+and `data-pass-theme` styles an offered theme. Do not add a hardcoded season
+index check to hide a theme.
 
 The Settings wardrobe is a preview of owned looks only. It lists what
 `progress.owned` already holds, renders each look on a sample number box, and
@@ -559,7 +569,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix5`; do not change it
+  flow. The current label is exactly `v0.6.1fix6`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -588,6 +598,10 @@ rather than guessing.
 ## Required Git workflow
 
 - Always finish completed changes with a commit and push to the session branch.
+- Keep commit messages free of `Co-authored-by` trailers and AI-attribution
+  metadata; do not add them when creating or amending a commit. Do not rewrite
+  existing history solely to remove an existing trailer without the user's
+  explicit request.
 - After a requested merge succeeds, delete the merged remote branch (use `gh pr merge <number> --squash --delete-branch`). Never switch branches or delete the active checkout; respect session branch restrictions.
 
 - **Bug fixes never rewrite release notes.** Preserve all existing `src/changelog.js` entries verbatim during a bug fix. Record implementation/QA notes separately. Presentation-only capitalization is fine; add release notes only for an explicitly requested new release.
@@ -807,15 +821,11 @@ clarify exact acquisition windows and base-companion requirements. Preserve all
 old earned amounts, cosmetic IDs, receipts and opt-outs. Firestore's 25-pin rules
 still need an explicit operator deployment; tests do not imply it happened.
 
-## Incident alert budget
+## Incident alert forwarding
 
-The incident.io HTTP source uses a server-only URL with a query token or a URL
-and bearer-token secret. The
-`INCIDENT_RATE_LIMIT` Durable Object enforces 20 outbound attempts per UTC day
-and a six-hour per-reference cooldown across Worker isolates. If the binding is
-unavailable, forwarding fails closed. Stable keys deduplicate firing events;
-resolution is manual. Never send account data or secrets. Local tests cannot
-verify deployed secrets or provider alert routing.
+External incident alert forwarding is disabled. Error references, local notices
+and local Worker logs remain available; do not restore an external provider or
+add provider credentials without explicit approval.
 
 ## Cloud roll diagnosis and limitations
 
@@ -825,20 +835,11 @@ The Worker needs `FIREBASE_PROJECT_ID`, the server-only
 `FIREBASE_SERVICE_ACCOUNT_JSON` secret, and the `GAME_SESSIONS` binding and v1
 migration. The service account accesses private enforcement records; the
 player's ID token reads their own save. Never expose a service account key or
-relax Firestore security to resolve an outage. An unauthenticated 401 proves
-only the route and presence checks; it does not prove the secret works, IAM is
-correct, or an authenticated roll succeeds. CL316 covers deployment setup,
-CL317 the save read and CL318 a Worker dependency. When the updated Worker is
-deployed, `/api/game/status` runs a dependency self-check before answering:
-a healthy store returns `401 sign-in-required` with `storeChecked: true`, and a
-failure returns `503 game-security-unavailable`, `hint: "deployment"` and one
-safe `setupIssue`: `service-account-missing`, `token-unavailable`,
-`firestore-unreachable` or `game-session-binding-missing`. With
-`?checkSave=1` an anonymous call reports `saveChecked: false` because no player
-token was supplied. The check validates the secret's JSON shape (accepting a
-JSON-string-wrapped paste), then signing, then a Firestore project read; it
-still cannot prove IAM for a real player or that an authenticated roll
-succeeds. `storeChecked: true` on a 401 is not proof that sync works.
+relax Firestore security to resolve an outage. Anonymous
+`GET /api/game/status` now returns `401 sign-in-required` without checking
+bindings, credentials, Firestore or a save; it proves only that the route
+responds. It does not prove an authenticated roll succeeds. CL316 covers
+service-account setup, CL317 the save read and CL318 a Worker dependency.
 Sampling can omit errors. If restrictions are reviewed and cleared through
 trusted administrative tooling, preserve the account cooldown and save.
 
@@ -847,16 +848,8 @@ trusted administrative tooling, preserve the account cooldown and save.
 Keep credentials out of source, client configuration, logs and chat. A local
 `npm run check:service-account` check reads JSON from stdin and tests format,
 not the deployed secret or IAM. For a live check, use a test account and confirm
-sync, an authenticated Cloud roll, and recovery on a second device. A 401 from
-anonymous `/api/game/status` does not prove these paths work.
-
-The alert endpoint requires a default incident.io HTTP source, a working route,
-and Worker secrets `INCIDENT_IO_ALERT_EVENTS_URL` and, for header authentication,
-`INCIDENT_IO_ALERT_EVENTS_TOKEN`; the source URL itself can contain a query
-token and must remain secret. The global limiter uses `INCIDENT_RATE_LIMIT`
-and migration v2. A failed upstream attempt still consumes budget and has a
-five-minute retry cooldown; a successful attempt has a six-hour cooldown. A
-provider acceptance does not prove a notification was delivered.
+sync, an authenticated Cloud roll, and recovery on a second device. An
+anonymous `/api/game/status` response is only a route check.
 
 Deploying the Worker or Firestore rules changes production and
 requires approval. Validate the target account, branch and project first; run

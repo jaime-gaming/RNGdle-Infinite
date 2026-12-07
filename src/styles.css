@@ -257,6 +257,19 @@ svg .cut-line {
   font-weight: 550;
   color: var(--secondary);
 }
+.header nav button.has-history-warning {
+  position: relative;
+}
+.nav-history-warning-dot {
+  position: absolute;
+  top: 7px;
+  right: -7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f97316;
+  box-shadow: 0 0 0 2px var(--bg);
+}
 .header nav button:hover {
   color: var(--text);
   background: var(--hover);
@@ -1339,6 +1352,42 @@ footer button:hover,
 .secondary-button:active:not(:disabled) {
   transform: translateY(1px);
 }
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.danger-button:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+}
+.danger-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.account-danger {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
 .about-actions .secondary-button,
 .profile-actions .secondary-button,
 .delete-actions .secondary-button,
@@ -2316,63 +2365,119 @@ footer button:hover,
   }
 }
 
-/* Blocked-play page. It replaces the game content, so it carries the same
-   centred column and weight as the loading and error screens around it. */
 .play-gate {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  max-width: 520px;
+  gap: 12px;
+  width: min(100%, 560px);
+  max-width: 560px;
   margin: 0 auto;
-  padding: 42px 24px 56px;
+  padding: 40px 34px 32px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--green) 8%, transparent),
+      transparent 58%
+    ),
+    var(--surface);
+  box-shadow: var(--shadow);
   text-align: center;
+}
+.play-gate::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--green) 68%, var(--border)),
+    transparent
+  );
+  content: "";
 }
 .play-gate-mark {
   display: grid;
   place-items: center;
   width: 68px;
   height: 68px;
-  margin-bottom: 6px;
-  border: 1px solid var(--border);
+  margin-bottom: 2px;
+  border: 1px solid color-mix(in srgb, var(--green) 30%, var(--border));
   border-radius: 20px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
   color: var(--green);
 }
-.play-gate h1 {
+.play-gate > .eyebrow {
   margin: 0;
-  font-size: 24px;
+  color: var(--green);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+.play-gate h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-size: 27px;
   line-height: 1.2;
 }
 .play-gate-detail {
   max-width: 42ch;
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--secondary);
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 .play-gate-message {
   max-width: 46ch;
-  margin: 2px 0 6px;
+  margin: 0;
   color: var(--text);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .play-gate-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 9px;
+  width: 100%;
   margin-top: 4px;
 }
 .play-gate-actions button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
 }
 .play-gate-note {
   max-width: 44ch;
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .play-gate {
+    gap: 10px;
+    padding: 30px 20px 26px;
+    border-radius: 16px;
+  }
+  .play-gate-mark {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+  }
+  .play-gate h1 {
+    font-size: 23px;
+  }
+  .play-gate-actions {
+    flex-direction: column;
+  }
+  .play-gate-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
 }

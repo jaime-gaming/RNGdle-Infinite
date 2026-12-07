@@ -31,6 +31,7 @@ import {
   requestScoringStatus,
   scoringTablesReady,
   restoreRoll,
+  generateRoll,
 } from "../roll-client";
 import BadgeBreakdown from "./BadgeBreakdown";
 import RankSummary from "./RankSummary";
@@ -200,10 +201,8 @@ export default function RollExperience({
   arrivalPet = null,
   onRefreshAccess = null,
   onPlayLocally = null,
-  // True when this visitor cannot roll yet (no account, or no local profile).
-  // The page still renders so they can look around; pressing Roll is what
-  // raises the gate, instead of the gate replacing the page up front.
   rollGated = false,
+  rollGateReason = "",
   onRequestAccount = null,
 }) {
   const settings = rollSettings(session.owned);
@@ -301,6 +300,7 @@ export default function RollExperience({
   const reducedMotion = useMotionPreference();
   const activeCompanion = petById.get(session.activePet) ?? null;
   const finishedRun = useRef(null);
+  const previewSequence = useRef(0);
   const rankAlertRun = useRef(null);
   const rankAlertSent = useRef(null);
   const shareButton = useRef(null);
@@ -341,6 +341,16 @@ export default function RollExperience({
     !!run &&
     (session.receipts.includes(run.id) ||
       session.history.some((e) => e.type === "roll" && e.id === run.id));
+  useEffect(() => {
+    if (rollGated || !run?.preview) return;
+    finishedRun.current = null;
+    localCooldown.current = 0;
+    setCooldown(0);
+    setLocalCooldownUntil(0);
+    setElapsed(0);
+    setInstantCompletion(false);
+    setRun(null);
+  }, [rollGated, run?.id]);
   const awaitingSettlement =
     !!run && session.pendingRoll?.id === run.id && !runSettled;
   const busy = !!run && elapsed < timeline.end;
@@ -647,19 +657,25 @@ export default function RollExperience({
       setInstantCompletion(instant);
       setElapsed(timeline.end);
       const until = run.startedAt + run.rollMS + run.cooldownMS;
-      localCooldown.current = until;
-      setLocalCooldownUntil(until);
-      setCooldown(
-        displayedCooldownSeconds(
-          session.cooldownWindow ?? parseCooldownWindow(null, until, run),
-          until,
-          gameNow(),
-        ),
-      );
-      creditCallback.current(run.result, run.id, until).then((outcome) => {
-        if (mounted.current && activeRun.current === run.id)
-          recordSettlementError(outcome);
-      });
+      if (run.preview) {
+        localCooldown.current = 0;
+        setLocalCooldownUntil(0);
+        setCooldown(0);
+      } else {
+        localCooldown.current = until;
+        setLocalCooldownUntil(until);
+        setCooldown(
+          displayedCooldownSeconds(
+            session.cooldownWindow ?? parseCooldownWindow(null, until, run),
+            until,
+            gameNow(),
+          ),
+        );
+        creditCallback.current(run.result, run.id, until).then((outcome) => {
+          if (mounted.current && activeRun.current === run.id)
+            recordSettlementError(outcome);
+        });
+      }
     };
     if (reducedMotion || alreadyElapsed >= timeline.end) finish(reducedMotion);
     else {
@@ -737,7 +753,8 @@ export default function RollExperience({
   }
 
   async function generate() {
-    if (rollGated) {
+    const accountPreview = rollGated && rollGateReason === "account-required";
+    if (rollGated && !accountPreview) {
       onRequestAccount?.();
       return;
     }
@@ -755,6 +772,28 @@ export default function RollExperience({
     setDrawing(true);
     clearRollError();
     try {
+      if (accountPreview) {
+        const result = await generateRoll();
+        if (!mounted.current) return;
+        const startedAt = gameNow();
+        begin({
+          id: `guest-preview-${startedAt}-${++previewSequence.current}`,
+          result,
+          startedAt,
+          rollMS: settings.rollMS,
+          cooldownMS: 0,
+          preview: true,
+          skills: [],
+          picks: [],
+          draws: [],
+        });
+        notify({
+          kind: "warning",
+          text: "Hey! You need an account to keep this progress.",
+          action: { label: "Create account", onSelect: openSignup },
+        });
+        return;
+      }
       const outcome = await onDraw();
       if (!outcome.ok) {
         if (
@@ -784,7 +823,9 @@ export default function RollExperience({
     const minimumRank = preferences.notifyRank;
     const rolledRank = committed.result?.tier;
     const rankAlertEnabled =
-      preferences.notifyRankEnabled && notificationPermission() === "granted";
+      !committed.preview &&
+      preferences.notifyRankEnabled &&
+      notificationPermission() === "granted";
     const rankMatched =
       rankAlertEnabled && rankMeetsMinimum(rolledRank, minimumRank);
     const draws = committed.draws ?? [];
@@ -1149,6 +1190,11 @@ export default function RollExperience({
             className="active-roll"
             aria-label="Your roll"
           >
+            {run.preview && (
+              <p className="guest-roll-preview" role="status">
+                Hey! You need an account to keep this progress.
+              </p>
+            )}
             {splitOpen && (
               <DrawStage
                 key={`draw-${run.id}`}

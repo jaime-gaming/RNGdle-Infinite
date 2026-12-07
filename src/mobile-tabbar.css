@@ -70,6 +70,10 @@
     box-shadow: 0 0 0 2px var(--surface);
     animation: tabbar-dot-pulse 2.2s ease-in-out infinite;
   }
+  .mobile-tabbar-dot.is-history-warning {
+    background: #f97316;
+    animation: none;
+  }
   .mobile-tabbar-label {
     max-width: 100%;
     overflow: hidden;
@@ -142,12 +146,16 @@
     color: var(--green);
     background: var(--green-bg);
   }
-  .mobile-more-ready {
+  .mobile-more-ready,
+  .mobile-more-warning {
     width: 7px;
     height: 7px;
     margin-left: auto;
     border-radius: 50%;
     background: var(--green);
+  }
+  .mobile-more-warning {
+    background: #f97316;
   }
 }
 @keyframes mobile-more-in {

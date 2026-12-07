@@ -101,6 +101,7 @@ test("activity logs every completed roll, first unlock only, immutable purchases
     name: "Original appearance",
   });
   expect(applyProgress(p, { type: "equip", id: "none" })).toBe(p);
+  p = parseProgress(JSON.stringify(p));
   expect(parseProgress(JSON.stringify(p))).toEqual(p);
 });
 

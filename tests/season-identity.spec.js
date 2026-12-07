@@ -210,38 +210,31 @@ test("each Battle Pass season accepts its own scheduled duration", () => {
   ).toBe(start + 21 * day);
 });
 
-test("the live pass offers its own temporary theme only while it runs", async ({
+test("the RNGmas 2026 pass theme is removed, including saved selections", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("rng-theme", "season-2-pass");
+  });
   await pauseClockAt(page, new Date(BATTLE_PASS_FIRST_START - 1));
   await page.goto("/");
   await waitForApp(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-pass-theme");
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  // The retired First Light theme is gone for good.
   await expect(
     page.getByRole("menuitemradio", { name: "First Light theme", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("menuitemradio", { name: "RNGmas 2026 theme", exact: true }),
   ).toHaveCount(0);
 
   await pauseClockAt(page, new Date(BATTLE_PASS_FIRST_START));
   await page.clock.runFor(30_000);
-  const passTheme = page.getByRole("menuitemradio", {
-    name: "RNGmas 2026 theme",
-    exact: true,
-  });
-  await expect(passTheme).toBeVisible();
-  await passTheme.click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-pass-theme",
-    "season-2-pass",
-  );
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-
-  await pauseClockAt(page, new Date(BATTLE_PASS_FIRST_START - 1));
-  await page.reload();
-  await waitForApp(page);
+  await expect(
+    page.getByRole("menuitemradio", { name: "RNGmas 2026 theme", exact: true }),
+  ).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-pass-theme");
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(passTheme).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("the pass page shows its season name, milestones and past seasons", async ({

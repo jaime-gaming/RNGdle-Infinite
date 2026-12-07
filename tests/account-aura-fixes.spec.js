@@ -74,6 +74,43 @@ test("Cloud Account opens from its scrollable Settings section and the top Profi
   await expect(page).toHaveURL(/\/profile\/Lucky$/);
 });
 
+test("profile deletion controls keep their danger-button styling without Activity history", async ({
+  page,
+}) => {
+  await seedProgress(page, {
+    profile: { id: "p", username: "Lucky", createdAt: 1 },
+  });
+  await page.goto("/profile/Lucky");
+  await waitForApp(page);
+  const trigger = page.getByRole("button", {
+    name: "Delete profile & game save",
+  });
+  const buttonStyle = await trigger.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return {
+      display: style.display,
+      borderStyle: style.borderTopStyle,
+      background: style.backgroundColor,
+      color: style.color,
+    };
+  });
+  expect(buttonStyle.display).toBe("inline-flex");
+  expect(buttonStyle.borderStyle).toBe("solid");
+  expect(buttonStyle.background).not.toBe("rgba(0, 0, 0, 0)");
+  expect(buttonStyle.color).not.toBe("rgb(0, 0, 0)");
+  await trigger.click();
+  const confirm = page.locator(".delete-confirm");
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(
+    confirm.getByRole("button", { name: "Permanently delete game save" }),
+  ).toBeDisabled();
+  const actions = await confirm
+    .locator(".delete-actions")
+    .evaluate((element) => getComputedStyle(element).display);
+  expect(actions).toBe("flex");
+});
+
 test("aura reveals distinguish moving digits by brightness only", async ({
   page,
 }) => {

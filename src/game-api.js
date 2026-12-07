@@ -32,8 +32,6 @@ export const GAME_FAULTS = Object.freeze({
   save: "cloud-game-save-unavailable",
   plan: "cloud-game-plan-unavailable",
   roll: "cloud-game-roll-unavailable",
-  dependency: "cloud-game-dependency-unavailable",
-  route: "unknown-api-route",
 });
 
 // A coarse, non-sensitive class for the browser. It names the kind of failure
@@ -57,7 +55,6 @@ const HINT_BY_FAULT = Object.freeze({
   [GAME_FAULTS.restriction]: FAULT_HINTS.dependency,
   [GAME_FAULTS.roll]: FAULT_HINTS.dependency,
   [GAME_FAULTS.save]: FAULT_HINTS.save,
-  [GAME_FAULTS.dependency]: FAULT_HINTS.deployment,
 });
 
 // Every binding the Cloud-roll path needs, in one place, so the deployment
@@ -103,174 +100,6 @@ export function isGamePath(pathname) {
   return typeof pathname === "string" && pathname.startsWith(GAME_PREFIX);
 }
 
-// A secret can be present and still be unusable: pasted as a whole JSON file,
-// wrapped in quotes, truncated, or carrying a key that Firebase rotated away.
-// Only a local, credential-free reading can say that without reaching Google,
-// so the anonymous status route can name the exact problem instead of leaving a
-// generic "dependency" hint. Nothing here is ever returned to the browser: the
-// full diagnosis is written to the Worker log beside the fault tag.
-export function diagnoseServiceAccount(value) {
-  if (typeof value !== "string" || !value.trim())
-    return {
-      problem: "empty",
-      reason: "FIREBASE_SERVICE_ACCOUNT_JSON is empty",
-    };
-  // A Wrangler secret is JSON.stringify'd by the deploy tool: the quotes and
-  // escapes of the key file are literal characters until they are unwrapped.
-  let text = value.trim().replace(/^\uFEFF/, "");
-  let wrapped = 0;
-  while (typeof text === "string" && wrapped < 3) {
-    const trimmed = text.trim();
-    if (!(trimmed.startsWith('"') && trimmed.endsWith('"'))) break;
-    try {
-      const unwrapped = JSON.parse(trimmed);
-      if (typeof unwrapped !== "string") break;
-      text = unwrapped;
-      wrapped += 1;
-    } catch {
-      break;
-    }
-  }
-  const attempts = [text];
-  const quoted =
-    text.length > 1 &&
-    (text.startsWith('"') || text.startsWith("'") || text.startsWith("`")) &&
-    text.endsWith(text[0]);
-  if (quoted)
-    attempts.push(
-      text.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\"),
-    );
-  let parsed = null;
-  for (const attempt of attempts) {
-    try {
-      parsed = JSON.parse(attempt);
-    } catch {
-      continue;
-    }
-    // A secret pasted through a JSON-aware panel can arrive as a string, even
-    // twice, that still contains the key file. One more reading saves the
-    // deployment instead of sending the player to a retry that cannot work.
-    for (let depth = 0; typeof parsed === "string" && depth < 2; depth += 1) {
-      try {
-        parsed = JSON.parse(parsed.trim().replace(/^\uFEFF/, ""));
-      } catch {
-        return {
-          problem: "not-json",
-          reason:
-            "FIREBASE_SERVICE_ACCOUNT_JSON is a quoted string that is not service-account JSON",
-        };
-      }
-    }
-    break;
-  }
-  if (!parsed)
-    return {
-      problem: "not-json",
-      reason: "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON",
-    };
-  if (typeof parsed !== "object" || Array.isArray(parsed))
-    return {
-      problem: "not-object",
-      reason: "FIREBASE_SERVICE_ACCOUNT_JSON is not an object",
-    };
-  return { problem: "", reason: "", account: parsed };
-}
-
-// The format is checked without the private-key body: a key that is present
-// but wrong is named by the signing step in the Worker log, while a key that is
-// missing or cut in half is a paste problem the deployment can fix here. The
-// project is optional because a key file without it still signs; the Worker has
-// FIREBASE_PROJECT_ID for the database it reads.
-export function serviceAccountProblem(value, { strict = false } = {}) {
-  const read = diagnoseServiceAccount(value);
-  if (read.problem) return read.problem;
-  const account = read.account;
-  if (
-    account.type !== "service_account" ||
-    typeof account.client_email !== "string" ||
-    !account.client_email.includes("@") ||
-    typeof account.private_key !== "string" ||
-    !account.private_key.trim()
-  )
-    return "not-a-service-account";
-  if (
-    strict &&
-    (typeof account.project_id !== "string" || !account.project_id.trim())
-  )
-    return "not-a-service-account";
-  return "";
-}
-
-// Checked on the anonymous status route only. The route proves, on every
-// request and with no stored flag, that the deployment can sign its Google
-// requests and reach the token endpoint. When the service account cannot sign,
-// the check stops there (the token endpoint would only repeat the failure), so
-// a free plan is not charged for a request that cannot succeed. A full roll
-// still validates the save read, the Durable Object and Firestore itself.
-export async function checkCloudDependencies({
-  serviceAccountJson,
-  projectId,
-  fetcher = fetch,
-  getAdminAccessToken,
-}) {
-  // An anonymous probe is answered with 401 and never reaches Firestore. A key
-  // without project_id can still prove the deployment can sign, so the probe
-  // accepts it; a real Cloud save read fails on its own if it cannot.
-  const problem = serviceAccountProblem(serviceAccountJson, { strict: false });
-  if (problem)
-    return { ok: false, setupIssue: "service-account-missing", problem };
-  try {
-    await getAdminAccessToken(serviceAccountJson);
-  } catch (error) {
-    const reason = String(error?.reason ?? error?.message ?? "");
-    if (
-      /private key|not a service-account|not valid JSON|not JSON|empty/i.test(
-        reason,
-      )
-    )
-      return {
-        ok: false,
-        setupIssue: "service-account-missing",
-        problem: "signing",
-        reason,
-      };
-    return {
-      ok: false,
-      setupIssue: "token-unavailable",
-      problem: "token",
-      reason,
-    };
-  }
-  let response;
-  try {
-    response = await fetcher(
-      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${await getAdminAccessToken(serviceAccountJson)}`,
-          Accept: "application/json",
-        },
-        signal: AbortSignal.timeout(5_000),
-      },
-    );
-  } catch (error) {
-    return {
-      ok: false,
-      setupIssue: "firestore-unreachable",
-      problem: "firestore",
-      reason: String(error?.message ?? error),
-    };
-  }
-  if (!response.ok)
-    return {
-      ok: false,
-      setupIssue: "firestore-unreachable",
-      problem: "firestore",
-      reason: `Firestore answered ${response.status}`,
-    };
-  return { ok: true };
-}
-
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
     status,
@@ -287,7 +116,7 @@ function jsonResponse(status, body) {
 export function logCloudFault(fault, detail = "", setup = "") {
   try {
     console.error(
-      `[RNGdle Worker] Cloud roll verification unavailable: ${fault}${detail ? ` (${detail})` : ""}.${setup ? ` Fix: ${setup}` : ""}`,
+      `[RNGdle Worker] Cloud roll request failed: ${fault}${detail ? ` (${detail})` : ""}.${setup ? ` Fix: ${setup}` : ""}`,
     );
   } catch {}
 }
@@ -499,58 +328,15 @@ export function createGameEndpoint({
 
     const projectId = String(env.FIREBASE_PROJECT_ID ?? "").trim();
     const token = bearerToken(request);
-    // The deployment check runs before the token check: a Worker that was never
-    // given its secret cannot verify anything, and reporting "sign in again"
-    // for it would send the player after a cause that is not theirs.
-    const problem = gameConfigProblem(env);
-    if (problem)
-      return serviceUnavailable(problem.fault, problem.detail, problem.setup);
-    // The anonymous status probe is a deployment diagnostic: it proves that the
-    // route, the bindings and the Google credentials work without asking a
-    // signed-in player for anything. The client uses it (with `checkSave=1`) as
-    // its recovery probe, so a store check never reads an account without a
-    // token. The answer leaks nothing: it names a setup step, not a credential.
-    if (isStatus && !token) {
-      const checkSave = url.searchParams.get("checkSave") === "1";
-      const check = await checkCloudDependencies({
-        serviceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON,
-        projectId,
-        fetcher,
-        getAdminAccessToken,
-      });
-      if (!check.ok) {
-        logCloudFault(
-          GAME_FAULTS.dependency,
-          `the deployment self-check failed: ${check.reason ?? check.problem ?? "unknown reason"}`,
-          check.setupIssue === "service-account-missing"
-            ? `${GAME_BINDINGS.serviceAccount} must hold the service-account JSON (type, client_email, private_key and project_id) for the deployed project.`
-            : check.setupIssue === "token-unavailable"
-              ? "Check the service-account key in Google Cloud: it may be disabled, deleted or missing the token-creation permission."
-              : "Check that the service account can reach Firestore in the deployed project.",
-        );
-        return jsonResponse(503, {
-          ok: false,
-          code: "game-security-unavailable",
-          hint: FAULT_HINTS.deployment,
-          setupIssue: check.setupIssue,
-          message:
-            "Cloud rolls cannot be verified right now. Your saved progress is safe; try again later or continue locally.",
-        });
-      }
-      return jsonResponse(401, {
-        ok: false,
-        code: "sign-in-required",
-        storeChecked: true,
-        ...(checkSave ? { saveChecked: false } : {}),
-        message: "Sign in again before rolling with a Cloud profile.",
-      });
-    }
     if (!token)
       return jsonResponse(401, {
         ok: false,
         code: "sign-in-required",
         message: "Sign in again before rolling with a Cloud profile.",
       });
+    const problem = gameConfigProblem(env);
+    if (problem)
+      return serviceUnavailable(problem.fault, problem.detail, problem.setup);
 
     let claims;
     try {

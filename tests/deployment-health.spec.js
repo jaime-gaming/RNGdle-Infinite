@@ -12,58 +12,34 @@ function respond(status, body) {
     });
 }
 
-test("a deploy check reads the custom domain from the Worker config", () => {
+test("a route check reads the custom domain from the Worker config", () => {
   expect(workerDomain()).toBe("https://rngdle-infinite.jaime-gaming.com");
 });
 
-test("a 401 only passes the preliminary binding check, not end-to-end verification", async () => {
+test("a sign-in-required response confirms the route only", async () => {
   const health = await checkDeploymentHealth(
     "https://game.example",
     respond(401, { ok: false, code: "sign-in-required" }),
   );
   expect(health.healthy).toBe(true);
-  expect(health.message).toContain("401");
-  expect(health.message).toContain("not yet verified");
-  expect(health.setup).toContain("authenticated");
+  expect(health.message).toContain("401 sign-in-required");
+  expect(health.message).toContain(
+    "does not verify Cloud credentials or rolls",
+  );
+  expect(health.setup).toContain("authenticated Cloud roll and sync");
 });
 
-test("a deployment missing a binding fails the check and names the setup step", async () => {
+test("an unexpected response is not treated as a healthy route", async () => {
   const health = await checkDeploymentHealth(
     "https://game.example",
     respond(503, { ok: false, code: "game-security-unavailable" }),
   );
   expect(health.healthy).toBe(false);
-  expect(health.message).toContain("game-security-unavailable");
-  expect(health.message).toContain("NT605");
-  expect(health.setup).toContain("AGENTS.md");
+  expect(health.message).toContain("503");
+  expect(health.setup).toContain("Worker route");
 });
 
-test("a 503 health check uses the coarse stage hint without exposing Worker tags", async () => {
-  const deployment = await checkDeploymentHealth(
-    "https://game.example",
-    respond(503, {
-      ok: false,
-      code: "game-security-unavailable",
-      hint: "deployment",
-    }),
-  );
-  expect(deployment.message).toContain("CL316");
-  expect(deployment.setup).toContain("Worker variables");
-  expect(deployment.message).not.toContain("cloud-game-");
-
-  const save = await checkDeploymentHealth(
-    "https://game.example",
-    respond(503, {
-      ok: false,
-      code: "cloud-save-unavailable",
-      hint: "save",
-    }),
-  );
-  expect(save.message).toContain("CL317");
-  expect(save.setup).toContain("Firestore rules");
-});
-
-test("an unreachable or unexpected answer is a failed deploy check, not a pass", async () => {
+test("an unreachable or unexpected answer is a failed route check", async () => {
   const offline = await checkDeploymentHealth(
     "https://game.example",
     async () => {

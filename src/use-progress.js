@@ -56,7 +56,6 @@ import {
   pauseCloudForQuota,
 } from "./cloud-quota.js";
 import { cloudGameAccess } from "./auth-gate.js";
-import { reportIncident } from "./incident-report.js";
 import { localSaveUsableForCloudFallback } from "./local-fallback.js";
 import { getStatusIssue, maintenanceActiveFor } from "./use-status-issue.js";
 import {
@@ -503,7 +502,6 @@ export function useProgress({
         delete withoutReference.reference;
         next = withoutReference;
       }
-      if (next.error) reportIncident({ code: reference, source: "ui-notice" });
     } else if (next.reference) {
       const withoutReference = { ...next };
       delete withoutReference.reference;
@@ -2177,17 +2175,12 @@ export function useProgress({
               const details = describeCloudVerificationFailure(error);
               if (details)
                 console.warn(
-                  `[RNGdle] Cloud roll verification unavailable: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}${details.setupIssue ? `; ${details.setupIssue}` : ""}.`,
+                  `[RNGdle] Cloud roll request failed: ${details.reference || details.code || "no reference"}; ${details.where}; reason ${details.reason || "unknown"}${details.hint ? `; ${details.hint}` : ""}${details.setupIssue ? `; ${details.setupIssue}` : ""}.`,
                 );
               if (!allowsLocalFallback(error)) throw error;
               fallbackReference = isErrorReference(error.reference)
                 ? error.reference
                 : "NT605";
-              if (error.status >= 500 && error.status <= 599)
-                reportIncident({
-                  code: error.reference || "NT605",
-                  source: "ui-notice",
-                });
               serverRoll = null;
             }
             if (serverRoll) {
