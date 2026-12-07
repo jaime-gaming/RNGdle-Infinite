@@ -119,9 +119,10 @@ export function tallyEntries(entries = []) {
         }
     } else if (
       entry.type === "rngween-exchange" ||
-      entry.type === "pass-upgrade"
+      entry.type === "pass-upgrade" ||
+      entry.type === "chest-open"
     ) {
-      tally.spent += entry.ep ?? 0;
+      tally.spent += entry.price ?? entry.ep ?? 0;
     } else if (entry.type === "purchase") {
       tally.spent += entry.ep ?? 0;
       if (petById.has(entry.productId)) pets.add(entry.productId);

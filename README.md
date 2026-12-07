@@ -1,133 +1,70 @@
 # RNGdle Infinite
 
-**Roll one number. Discover what makes it special.**
+Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six-slot rarity chests, collect companions, level your Battle Pass, and climb through upgrades and rebirths — with no ads and no real-money purchases.
 
-RNGdle Infinite is a free browser game about surprising numbers, collectible badges, and building a run at your own pace.
+**[Play RNGdle Infinite](https://rngdle-infinite.jaime-gaming.com/)**
 
-<p align="center">
-  <a href="https://rngdle-infinite.jaime-gaming.com/"><strong>▶ Play now</strong></a>
-</p>
+[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Chests](#chests) · [Battle Pass](#battle-pass) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Docs](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
 
-[How to play](#how-to-play) · [What you can discover](#what-you-can-discover) · [Battle Pass](#battle-pass) · [RNGmas 2026](#rngmas-2026) · [Keep your progress](#keep-your-progress) · [FAQ](#faq) · [Privacy & contact](#privacy--contact) · [Run locally](#run-locally) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](#credits)
-
-![The game, ready for a roll](media/roll.png)
+![Rolling a number in RNGdle Infinite](media/roll.png)
 
 ## How to play
 
-1. **Roll** a number from 0 to 1,000,000.
-2. **Discover** the patterns and curiosities that make it stand out.
-3. **Collect EP** and spend it on upgrades, skills, companions, and auras.
-4. **Keep going:** tasks, badges, and fresh starts give every run something to chase.
+1. Press **Roll** to draw a random number between `0` and `1,000,000`.
+2. Every number earns **EP** based on its rarity tier — from **Trash** up to **GODLY** — plus matching property badges.
+3. Spend EP in the **Shop** on faster roll cadence, charged **Skills**, **Auras**, **Chests**, **Offline Roller**, and automation tools.
+4. Complete daily, weekly, and season **Tasks** for bonus EP and Battle Pass experience (**BPEP**).
+5. Push past milestones with **Rebirth**, **Prestige**, **Rollback**, and **Fresh Start**.
 
-![A number revealed with its badges](media/result.png)
+![A scored roll result with badges](media/result.png)
 
 ## What you can discover
 
-- **Badges** for patterns, famous numbers, and mathematical curiosities.
-- **Companions** that boost the EP you earn.
-- **Skills and upgrades** that change the pace of a run, never the odds. Wallet-skill bonuses add together instead of multiplying each other; draw skills share a six-draw limit.
-- **Daily and weekly tasks**, a long-term badge collection, and new milestones.
-- **Auras** to change the look of your game, plus a history of your rolls. Keep up to 25 bookmarks; profiles show the first ten with an option to show all.
+- **150+ property badges** spanning primes, palindromes, Kaprekar numbers, narcissistics, perfect numbers, factorions, emirps, patterns, and rare coincidences.
+- **16 illustrated companions** with distinct portraits and signature effects.
+- **Permanent auras** across permanent shop families plus limited collections in **Special & Limiteds**.
+- **25 pinned bookmarks** to keep favorite rolls from trimming out of your `12,500`-entry activity history.
 
-![The shop and its upgrades](media/shop.png)
+![The EP shop and shelves](media/shop.png)
 
-![The Rebirth ladder](media/rebirth.png)
+## Chests
+
+Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **GODLY**.
+
+- Purchasing a chest opens a dedicated full-screen vault styled to match your active theme and the chest's rarity.
+- Click each of the **6 rectangular slots** individually to roll a real number at or above the chest's rarity tier.
+- Chests display **numbers and rarity only** — badges, skills, and companions never apply or unlock from chests, and your main roll stats and cooldowns remain unchanged.
+- Each slot grants a balanced random reward scaled to its rolled tier: EP, Battle Pass BPEP (or EP off-season), banked boosts, unowned companions, or five permanent vault auras. Pending chests save after every slot so reloading never rerolls or loses progress.
 
 ## Battle Pass
 
-Each Battle Pass season has its own published dates. The live season is
-**RNGmas 2026**, from December 1, 2026 to January 2, 2027 at 00:00 UTC. Every pass mission — daily, weekly and season
-milestones — lives on
-the **Tasks** page and pays **BPEP**, which only moves the pass; EP remains your
-shop wallet. The Pass page shows the vertical reward track across 30 levels.
-Levels 5, 15 and 25 grant consumable boosts: **Spark Injector** banks ×1.5 EP
-for 15 minutes, **Surge Capacitor** ×2 for 10 minutes, and **Overdrive Cell**
-×2.5 for 5 minutes. One
-charge per day can also be bought for 250,000 EP. A matching charge extends a
-running window without multiplying the bonus a second time. The optional
-premium track costs EP, never real money. Earned rewards are kept; unclaimed earned rewards
-arrive when the season closes. Rebirth never resets the pass, and the cosmetics
-you claim are yours forever.
+**Season 3 · Quiet Frost** runs from **January 2, 2027 to February 1, 2027 at 00:00 UTC**.
 
-## RNGmas 2026
+- **30 levels** (`1,500 BPEP` each) earned from online rolls and pass missions (daily, weekly, and season).
+- Optional **EP-only premium track** (`2,000,000 EP`, zero real money).
+- Permanent Season 3 auras: **Zero Mark** (Free 10), **Silver Thread** (Premium 20), and **Horizon Crown** (Premium 30).
+- Past level 30, every `500 BPEP` banks into `50,000 EP` overflow.
+- Earned auras, companion skins, keepsakes, and archive rows from retired seasons (**First Light**, **RNGmas 2026**) stay permanently on your save.
 
-**The November 28 update is a preview; play starts December 1 at 00:00 UTC.** Browse the event in Tasks and Shop beforehand, with claims and Christmas mode locked until opening. Shared countdowns show exactly when each window opens or closes..
-
-From **December 1, 2026 to January 2, 2027 (UTC)**, RNGdle Infinite runs RNGmas: an advent calendar and five weekly activities. Frostfall and the RNGmas pass also open on December 1 and last until January 2. During December 1–January 2 UTC only, toggle decorations independently of your color theme with **Christmas mode**, under **TEMPORAL** in Appearance. Outside that season the switch is disabled and decorations cannot activate. Snow, lights and scenery adapt to phones, tablets and desktops; reduced-motion preferences are respected.
-
-Find all event missions, live gatherings and weekly chapters in **Tasks → RNGmas**. The shop contains the Advent calendar, reward gallery, Gift Cabin, market and exchange. The festival now includes **8 event auras and 5 companion skins**, plus the **3 winter-pass cosmetics**. Alongside the five weekly zones, a festival board gives you three season-long tasks, eleven scheduled gatherings and eight rotating commissions with personal progress—not invented global player counts.
-
-**Special tasks.** Settle 150 primary online rolls for Lantern Moth; find 25 numbers containing a 7 for two Spark charges; collect all ten final digits for one Surge charge. Claim during RNGmas for the reward and 15/20/25 Snowcoins respectively. Auto-Roll counts; offline and extra skill results do not.
-
-**Live gatherings (UTC, end exclusive).** These activities must be completed and claimed within their window:
-
-| Activity              | Window                        | Goal                                          | Exclusive aura            |
-| --------------------- | ----------------------------- | --------------------------------------------- | ------------------------- |
-| Meteor watch          | Dec 4, 18:00 – Dec 7, 00:00   | 30 even primary online rolls                  | Starfall Snow             |
-| Bell relay            | Dec 11, 18:00 – Dec 14, 00:00 | Eight distinct final digits                   | Carol Circuit             |
-| Northbound gift drive | Dec 18, 18:00 – Dec 21, 00:00 | Four in-game parcels costing 5 Snowcoins each | Parcel Kit + 10 Snowcoins |
-| Midnight wishes       | Dec 31, 18:00 – Jan 1, 02:00  | Ten primary online rolls of at least 500,000  | Midnight Wish             |
-
-**More gatherings.** Light the village tree (Dec 1–4), deliver odd-numbered sleigh post (Dec 7–11), collect four ingredients in the Gingerbread kitchen (Dec 14–18), match adjacent digits in the Ribbon workshop (Dec 21–24), roll for the Christmas feast (Dec 24–27), find zeroes on the Lantern walk (Dec 27–31), and welcome the First sunrise (Jan 1–2). Exact UTC windows and rewards are shown in Tasks. The kitchen uses the final digit modulo four, not a new paid draw.
-
-**Rotating commissions.** A new four-day commission opens on Dec 1, 5, 9, 13, 17, 21, 25 and 29. Goals rotate between rolls, even/odd deliveries, multiples of three, ingredients, matching digits, zeroes and distinct final digits. Each pays 6 Snowcoins and one Spark Injector charge once. No daily streaks or escalating attendance bonus. Use **Now & next** for a short list or **Full calendar** to plan ahead; complete and claim inside the stated window.
-
-**Better-value bundles.** Three Surge charges now cost 40 Snowcoins; three Overdrive charges cost 55. Older purchase receipts remain intact. Boosts are banked for later activation; no event reward changes roll odds or cooldowns.
-
-![Timed gatherings and the village kitchen](media/rngmas-live.png)
-
-![Four-day village commissions](media/rngmas-commissions.png)
-
-The market offers **Polar Axolotl (100 Snowcoins)** once. The reward gallery previews eight auras and five companion skins. Previously earned auras stay yours. Skins need their base companion and do not change stats or odds.
-
-**Advent calendar.** A new door opens every day from December 1. Claim it on that UTC day or lose it; there is no catch-up. The first six doors pay 10,000–22,500 EP, rising through December. The last door holds the Gingerbread aura,
-and the RNGmas Star is claimable only on Christmas Day.
-
-**Weekly activities.** Golem Smash (December 1–8), Christmas market (December 8–15), Snowcoin exchange (December 15–22), Gift workshop (December 22–29) and Midnight countdown (December 29–January 2). The four later chapters each have a roll-based challenge: even rolls, rolls ending in 5, adjacent matching digits, and rolls of at least 750,000. Previously completed legacy challenges still count toward the same one-time reward. Each chapter is an expandable zone in Tasks → RNGmas → Weekly chapters; the live one opens by default. Claim during its week for a permanent aura, Snowcoins and a themed boost bundle:
-
-| Chapter            | Extra rewards alongside the permanent aura            |
-| ------------------ | ----------------------------------------------------- |
-| Golem Smash        | 50 Snowcoins + 2 Overdrive Cell charges               |
-| Christmas market   | 15 Snowcoins + 2 Spark Injector charges               |
-| Snowcoin exchange  | 25 Snowcoins + 2 Surge Capacitor charges              |
-| Gift workshop      | 35 Snowcoins + 2 Surge Capacitor charges + 150,000 EP |
-| Midnight countdown | 50 Snowcoins + 3 Overdrive Cell charges + 200,000 EP  |
-
-The winter trail combines RNGween-style missions and aura previews with Black Friday-style offer cards and a stall-visit passport. Previously claimed rewards remain yours; the redesigned bundles cannot be claimed again on old completion receipts.
-
-**Snowcoins.** Earn one per primary online roll, including Auto-Roll; offline and extra skill results do not count. The market opens December 1, with additional one-time offers unlocking throughout the event and remaining available until it closes. It sells five boost offers (10–55 Snowcoins) and the permanent Polar Axolotl skin (100 Snowcoins); buy from any three stalls by December 15 for Emberlight. From December 15, exchange 10,000 EP per Snowcoin, up to 200 coins across the event; exchange 100 during that week for Frostbound. Both services stay open until January 2, but weekly aura claims expire with their chapter. There is no EP cash-out. Wallets and purchase receipts survive resets; unspent coins stop being usable after the event.
-
-**Gift Cabin.** Visit the full-screen wooden cabin from the event shop. Three individually saved presents can be opened once per profile from December 25 until January 2 at 00:00 UTC: 100,000 EP, 25 Snowcoins and one Surge Capacitor charge. You can choose presents in the scene or use the accessible buttons. An earlier cabin bundle receipt remains honored.
-
-**Golem Smash, December 1–8.** Roll a strike directly in Tasks for 100,000 EP. Your normal online number deals that much damage to the 25,000,000-HP golem: 0–1,000,000 per strike, averaging 500,000. No multipliers, no extra skill hits and no offline damage. A prepared strike survives reloads. Expect about 50 strikes (5,000,000 EP); no fixed maximum is promised.
-
-Nothing here changes roll odds, scoring tables, badge values or cooldowns; earned auras stay in your collection forever.
-
-![The RNGmas festival board with special tasks and timed activities](media/rngmas.png)
-
-![Winter collection and event rewards](media/rngmas-collection.png)
-
-_Seasonal preview with a synthetic local profile, December 17 UTC. Captures illustrate this development branch, not proof of a live deployment._
+![Rebirth ladder and progression milestones](media/rebirth.png)
 
 ## Keep your progress
 
-Open **Profile → Continue locally**, then give your local profile a name to keep your progress on this device. A Cloud Account is optional if you want to continue on another device. If you play offline, progress is saved locally and a Cloud Account syncs again when you reconnect.
+- **Online accounts** sign in with email/password via Firebase Auth, verify roll cooldowns against the edge service, and sync automatically across devices.
+- **Local profiles** work fully offline in your browser. You can export and import compact encrypted-format save strings (`rngvault3:`) anytime.
+- **Safety backups:** When a reconciliation, import, or conflict switches saves, the replaced copy is kept inside **Settings → Restore save** so you can always recover it.
 
-When two devices hold different progress for the same profile, the copy with more progress is kept automatically and the other copy stays safe here; you are asked when the copies belong to different game profiles. You choose whether to share a public profile: **Make profile public** either publishes the summary or explains what stopped it, and a name that belongs to another Cloud account is reported instead of failing quietly. A profile logo appears only when that profile is shared. To go back to an earlier saved copy, open **Settings → Restore save**; you can check the copy's progress before choosing it.
-
-![Choose a saved copy to restore](media/save-recovery.png)
-
-Your progress is saved in this browser. Keep the site data on this device; if saving stops, check that the device has available storage.
+![Save recovery backups in Settings](media/save-recovery.png)
 
 ## FAQ
 
-**Does anything change the odds?** No. Every number has the same chance, and companions or upgrades never improve your luck.
+**Does anything change normal roll odds?** No. Every integer from `0` to `1,000,000` has the exact same chance on normal rolls; companions and upgrades never alter luck. Chests explicitly roll uniformly within `tier >= chest rarity` using the same scoring table.
 
 **Can I choose a number?** No. Each roll is random; repeats are part of the game.
 
-**Can I play offline?** Yes. Your named local profile keeps progress on this device; cloud progress syncs after you reconnect. Offline Roller earns while the game is closed, not when an open tab is in the background. Rewards are shown on their own full-screen summary when you return, and stay readable until you close it.
+**Can I play offline?** Yes. A named local profile keeps progress on your device, and cloud accounts sync once reconnected. Offline Roller earns while the game is closed and displays a full-screen return summary.
 
-**What happens to old event rewards?** Rewards already earned remain in your collection and activity history.
+**What happened to RNGmas 2026 and older events?** RNGmas 2026, New Year's Eve 2026, Black Friday, and RNGween are retired. Every aura, companion skin, Frostfall keepsake theme (if earned), activity log row, and participation marker remains preserved in your save.
 
 **Is this the original RNGdle?** No. This is an independent game inspired by the original.
 
@@ -137,12 +74,9 @@ Read [Privacy & Rights](https://rngdle-infinite.jaime-gaming.com/privacy) and th
 
 ## License and project policies
 
-RNGdle Infinite's original code and other original project material are licensed
-under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE)
-(CC BY-NC 4.0). Attribution is required and licensed reuse is limited to
-noncommercial purposes. Third-party artwork, fonts and packages retain their own
-licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+RNGdle Infinite's original code and other original project material are licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE) (CC BY-NC 4.0). Attribution is required and licensed reuse is limited to noncommercial purposes. Third-party artwork, fonts, and packages retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+- [Documentation index](docs/README.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Private security reporting](SECURITY.md)
 - [Release history and development notes](CHANGELOG.md)
@@ -152,6 +86,6 @@ licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - The original [RNGdle](https://www.rngdle.com/) by Cam / sparrowpatch.
 - Badge references from [RNGdle Tools](https://rng.cubityfir.st/).
 - Badge artwork by [Twemoji](https://github.com/jdecked/twemoji), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Fonts: Inter and Space Mono. Icons: [Lucide](https://lucide.dev/).
+- Fonts: Inter, Plus Jakarta Sans, and Space Mono. Icons: [Lucide](https://lucide.dev/).
 
-_Documentation reviewed November 22, 2026._
+_Documentation updated December 7, 2026._

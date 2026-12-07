@@ -1,5 +1,19 @@
 export const CHANGELOG = [
   {
+    version: "v0.7",
+    date: "2026-12-07",
+    title: "chests, season 3 quiet frost and retirement of rngmas",
+    body: [
+      "new in shop → chests: five rarity vaults (Common, Rare, Epic, Mythic and GODLY) bought with EP.",
+      "buying a chest opens a full-screen vault view themed to your active look and chest rarity, with six clickable slots.",
+      "each slot rolls a real number at or above the chest's rarity — numbers and rarity only, with no badges, skills or companions applied.",
+      "balanced random rewards scale by rolled rarity: EP, Battle Pass BPEP (or EP off-season), banked boosts, unowned companions and five permanent vault auras. Pending chests save after every slot.",
+      "RNGmas 2026 and New Year's Eve 2026 are retired while keeping every earned aura, companion skin, Frostfall keepsake theme, history entry and internal participation record intact.",
+      "Battle Pass Season 3 (Quiet Frost) opens January 2–February 1, 2027 UTC with three permanent auras: Zero Mark, Silver Thread and Horizon Crown; Season 2 earned auras remain yours forever.",
+      "fixed CL302 cloud sync write-cooldown races, restored Frostfall keepsake selection in Appearance, hardened save-key decoding, device IDs and 429 Retry-After forwarding, and reorganized documentation.",
+    ],
+  },
+  {
     version: "v0.6.1",
     date: "2026-11-28",
     title: "rngmas: the winter village",

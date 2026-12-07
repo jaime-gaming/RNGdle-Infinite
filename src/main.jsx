@@ -1,8 +1,7 @@
-import {
-  frostfallAvailable,
-  rngmasThemeActive,
-  winterReadyCount,
-} from "./rngmas.js";
+import { FROSTFALL_KEEPSAKE_THEME, frostfallAvailable } from "./rngmas.js";
+import "./frostfall-keepsake.css";
+import { CHEST_SLOT_COUNT, buildChestSlots, chestById } from "./chests.js";
+import ChestOpening from "./components/ChestOpening.jsx";
 import React, {
   Suspense,
   lazy,
@@ -44,7 +43,7 @@ import { POPULATION, chanceLabels } from "./probability";
 import Rebirth from "./components/Rebirth";
 const Shop = lazy(() => import("./components/Shop"));
 import { useProgress } from "./use-progress";
-import { prepareRolls } from "./roll-client.js";
+import { generateChestRolls, prepareRolls } from "./roll-client.js";
 import LoadingScreen, { LoadingEmblem } from "./components/LoadingScreen.jsx";
 import { shouldShowLoadingScreen } from "./loading-gate.js";
 import "./shop.css";
@@ -81,14 +80,11 @@ import {
   passMissionReadyCount,
   passReadyCount,
 } from "./battle-pass.js";
-import { RNGMAS_TEMPORARY_THEMES } from "./rngmas.js";
-import { useRngmasStatus } from "./use-rngmas.js";
 import { infiniteBadges } from "./infinite-badges.js";
 import { taskSummary } from "./tasks.js";
 import { useGameClock } from "./use-game-clock.js";
 import FreshStartDialog, { FreshStartFlag } from "./components/FreshStart.jsx";
 import AppearanceMenu from "./components/AppearanceMenu.jsx";
-import RngmasDecor from "./components/RngmasDecor.jsx";
 import { freshRareBadges, newlyReady } from "./notice-rules.js";
 import { badgeMetadata } from "./roll-data.js";
 import { HISTORY_LIMIT, HISTORY_WARNING } from "./history-log.js";
@@ -137,7 +133,6 @@ import RebirthNav from "./components/RebirthNav";
 import MobileTabBar from "./components/MobileTabBar";
 import InstallApp from "./components/InstallApp";
 import StatusBanner from "./components/StatusBanner.jsx";
-import NewYearBanner from "./components/NewYearBanner.jsx";
 import StatusIndicator from "./components/StatusIndicator.jsx";
 import { maintenanceActiveFor, useStatusIssue } from "./use-status-issue.js";
 import { useTwoFactor } from "./use-two-factor.js";
@@ -174,9 +169,7 @@ function shopSectionFromLocation(target) {
   if (pageFromLocation(target) !== "shop") return "";
 
   const named = (name) =>
-    SHOP_SECTIONS.some((section) => section.id === name) || name === "rngmas"
-      ? name
-      : "";
+    SHOP_SECTIONS.some((section) => section.id === name) ? name : "";
   const hash = String(target.hash || "").replace(/^#/, "");
   return named(hash) || named(subpageFromLocation(target));
 }
@@ -250,7 +243,8 @@ function App() {
   const [pickingGoal, setPickingGoal] = useState(false);
   const taskNow = useGameClock();
   const passSeason = battlePassSeason(taskNow);
-  const rngmas = useRngmasStatus();
+  const [openingChestId, setOpeningChestId] = useState(null);
+  const [completingChest, setCompletingChest] = useState(false);
   const [modal, setModal] = useState(null);
   const [freshStartOpen, setFreshStartOpen] = useState(false);
   const openFreshStart = useCallback(() => setFreshStartOpen(true), []);
@@ -537,8 +531,7 @@ function App() {
 
   const readyTasks =
     taskSummary(session.tasks, taskNow).ready +
-    passMissionReadyCount(session.battlePass, taskNow) +
-    winterReadyCount(session.rngmas, taskNow);
+    passMissionReadyCount(session.battlePass, taskNow);
   const readyPass = passReadyCount(session.battlePass, taskNow);
   const lastReadyTasks = useRef(readyTasks);
   useEffect(() => {
@@ -628,10 +621,7 @@ function App() {
     );
   };
   const openShelf = (id, focus = null) => {
-    const section =
-      id === "rngmas" || SHOP_SECTIONS.some((entry) => entry.id === id)
-        ? id
-        : "";
+    const section = SHOP_SECTIONS.some((entry) => entry.id === id) ? id : "";
     setShopFocus(focus);
     setShopSection(section);
     setShopFamily("");
@@ -719,17 +709,15 @@ function App() {
     const passTheme = BATTLE_PASS_TEMPORARY_THEMES.find(
       (entry) => entry.id === theme,
     );
-    const rngmasTheme = RNGMAS_TEMPORARY_THEMES.find(
-      (entry) => entry.id === theme,
-    );
+    const isFrostfallSelected = theme === FROSTFALL_KEEPSAKE_THEME.id;
     const isPassTheme = passSeason.active && Boolean(passTheme);
     const isRngmasTheme =
-      frostfallAvailable(session.rngmas, rngmas.now) && Boolean(rngmasTheme);
+      frostfallAvailable(session.rngmas) && isFrostfallSelected;
     const update = () => {
       const resolved =
-        passTheme || rngmasTheme
+        isPassTheme || isRngmasTheme
           ? "dark"
-          : theme === "system"
+          : theme === "system" || isFrostfallSelected || passTheme
             ? media.matches
               ? "dark"
               : "light"
@@ -739,12 +727,10 @@ function App() {
       else delete document.documentElement.dataset.rngmasTheme;
       if (isPassTheme) document.documentElement.dataset.passTheme = theme;
       else delete document.documentElement.dataset.passTheme;
-      // Both seasonal skins read this one accent, so Frostfall and the RNGmas
-      // pass cannot disagree about the colour of the same season.
       if (isRngmasTheme) {
         document.documentElement.style.setProperty(
           "--season-accent",
-          rngmasTheme.accent,
+          FROSTFALL_KEEPSAKE_THEME.accent,
         );
       } else if (isPassTheme) {
         document.documentElement.style.setProperty(
@@ -767,8 +753,7 @@ function App() {
     passSeason.index,
     passSeason.active,
     passSeason.accent,
-    rngmas.active,
-    rngmas.now,
+    session.rngmas?.frostfallKeepsake,
   ]);
   useEffect(
     () => () => {
@@ -860,6 +845,7 @@ function App() {
       (!isAuthReadyForCloud(auth) && !localSessionAvailable) ||
       (!cloud.ready && !localSessionAvailable) ||
       !!session.pendingRoll ||
+      !!session.pendingChest ||
       !!session.offline?.batch,
   });
   const rebirthVisible = rebirthUnlocked(session);
@@ -900,6 +886,56 @@ function App() {
           : 0,
     );
 
+  const handleOpenChest = async (chestId) => {
+    if (openingChestId || session.pendingChest) return;
+    const chest = chestById.get(chestId);
+    if (!chest) return;
+    if (!session.profile) {
+      navigate("profile");
+      return;
+    }
+    if (session.balance < chest.price) {
+      notify({
+        tone: "warn",
+        title: "Not enough EP",
+        text: `You need ${chest.price.toLocaleString("en-US")} EP for a ${chest.name}.`,
+      });
+      return;
+    }
+    setOpeningChestId(chestId);
+    try {
+      const at = Math.ceil(gameNow());
+      const rawRolls = await generateChestRolls(
+        chest.minTier,
+        CHEST_SLOT_COUNT,
+      );
+      const slots = buildChestSlots(chest.id, rawRolls, {
+        owned: session.owned ?? [],
+        pets: session.pets ?? [],
+        passActive: battlePassSeason(at).active,
+      });
+      const suffix =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID().slice(0, 8)
+          : Math.floor(randomUnit() * 1e9).toString(36);
+      dispatch({
+        type: "chest-buy",
+        id: `chest:${at}:${suffix}`,
+        chestId: chest.id,
+        at,
+        slots,
+      });
+    } catch (error) {
+      notify({
+        tone: "error",
+        title: "Could not open chest",
+        text: error?.message || "Please try again.",
+      });
+    } finally {
+      setOpeningChestId(null);
+    }
+  };
+
   const loading = shouldShowLoadingScreen({
     gameDataReady,
     cloudStatus: cloud.status,
@@ -907,10 +943,55 @@ function App() {
     hasAccount: Boolean(auth.user),
   });
 
+  if (!loading && session.pendingChest) {
+    return (
+      <>
+        <main className="chest-fullscreen-root">
+          <ChestOpening
+            pendingChest={session.pendingChest}
+            onRevealSlot={(index) => {
+              try {
+                dispatch({
+                  type: "chest-reveal-slot",
+                  index,
+                  at: Math.ceil(gameNow()),
+                });
+              } catch (error) {
+                notify({
+                  tone: "error",
+                  title: "Slot reveal failed",
+                  text: error?.message || "Please try again.",
+                });
+              }
+            }}
+            completing={completingChest}
+            onComplete={() => {
+              if (completingChest) return;
+              setCompletingChest(true);
+              try {
+                dispatch({
+                  type: "chest-complete",
+                  at: Math.ceil(gameNow()),
+                });
+              } catch (error) {
+                notify({
+                  tone: "error",
+                  title: "Could not close chest",
+                  text: error?.message || "Please try again.",
+                });
+              } finally {
+                setCompletingChest(false);
+              }
+            }}
+          />
+        </main>
+        <Toasts items={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
   return (
     <>
-      <RngmasDecor />
-      <NewYearBanner />
       <header className="header">
         <div className="header-left">
           {/* The wordmark and its Discord mark share one group so the logo sits
@@ -1027,7 +1108,6 @@ function App() {
             theme={theme}
             onTheme={setTheme}
             passActive={passSeason.active}
-            rngmasActive={rngmasThemeActive(rngmas.now)}
             frostfallKeepsake={session.rngmas?.frostfallKeepsake === true}
           />
           <button
@@ -1820,6 +1900,8 @@ function App() {
                 openSignup={() =>
                   session.profile ? openAuth() : navigate("profile")
                 }
+                onOpenChest={handleOpenChest}
+                openingChestId={openingChestId}
                 navigate={navigate}
                 notify={notify}
                 pickingGoal={pickingGoal}

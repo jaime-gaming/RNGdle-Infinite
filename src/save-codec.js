@@ -116,12 +116,18 @@ function fromBase85(text) {
   return output.subarray(0, byteLength);
 }
 
-function remapSaveKeys(value, direction) {
+const FORBIDDEN_SAVE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_REMAP_DEPTH = 32;
+
+function remapSaveKeys(value, direction, depth = 0) {
+  if (depth > MAX_REMAP_DEPTH)
+    throw new Error("Save file nesting exceeds the supported limit.");
   if (Array.isArray(value))
-    return value.map((entry) => remapSaveKeys(entry, direction));
+    return value.map((entry) => remapSaveKeys(entry, direction, depth + 1));
   if (!value || typeof value !== "object") return value;
-  const remapped = {};
+  const remapped = Object.create(null);
   for (const [key, entry] of Object.entries(value)) {
+    if (FORBIDDEN_SAVE_KEYS.has(key)) continue;
     let nextKey;
     if (direction === "compact")
       nextKey =
@@ -132,7 +138,8 @@ function remapSaveKeys(value, direction) {
     else if (key.startsWith(`${COMPACT_KEY_PREFIX}${COMPACT_KEY_PREFIX}`))
       nextKey = key.slice(COMPACT_KEY_PREFIX.length);
     else nextKey = saveNameByCompactKey.get(key) ?? key;
-    remapped[nextKey] = remapSaveKeys(entry, direction);
+    if (FORBIDDEN_SAVE_KEYS.has(nextKey)) continue;
+    remapped[nextKey] = remapSaveKeys(entry, direction, depth + 1);
   }
   return remapped;
 }

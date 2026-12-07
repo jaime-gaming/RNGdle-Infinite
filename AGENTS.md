@@ -569,7 +569,7 @@ rather than guessing.
   verify Cloudflare settings, DNS, Firebase authorized domains, or a production
   deployment.
 - `src/app-update.js` tracks the internal label for the reload-until-updated
-  flow. The current label is exactly `v0.6.1fix6`; do not change it
+  flow. The current label is exactly `v0.7fix0`; do not change it
   until the next session or an explicit user request. Public release notes
   live in `src/changelog.js` and keep historical entries.
 - Work on the session branch; do not push to `main` directly. Do not open a PR
@@ -606,37 +606,17 @@ rather than guessing.
 
 - **Bug fixes never rewrite release notes.** Preserve all existing `src/changelog.js` entries verbatim during a bug fix. Record implementation/QA notes separately. Presentation-only capitalization is fine; add release notes only for an explicitly requested new release.
 
-Christmas decorations respect the persisted `christmasMode` setting in Themes.
-Weekly activities use the retired RNGween main-roll tally rules and mission card
-layout recovered from commit `d131975`. Legacy `golems` IDs remain save receipts;
-new `count`, `armed`, and `lastNumber` fields are parsed defensively. Only the
-December 1–8 chapter is Golem Smash. Prepare a strike for 100,000 EP; the next
-online committed result deals its numeric value as damage, once. Offline and
-extra skill rolls do not add progress. Weekly claims grant their permanent aura,
-modest EP (the last two weeks), Snowcoins and chapter-specific boost bundles. RNGmas 2026 is pass
-season 2, December 1–January 2 UTC. The local dev preview is December 17 UTC.
+## v0.7 status summary
 
-Pass reward definitions are resolved through `passRewardsFor`, which returns the
-live season only. Every claim, receipt repair, rollover delivery and the Pass page
-must go through it. RNGmas uses Snowglobe (free 10), Midnight Carillon (premium 20) and Polar Crown (premium 30), with a smaller EP budget than the retired
-schedule.
-
-First Light (season 1) is removed: no season record, name, theme, track or reward
-table for it exists, and its two auras plus the "first-light-pass" theme are
-deleted. Only history stays readable — earned cosmetics in `owned`, `pass-reward`
-rows in `history`, and archive entries. `RETIRED_SEASON_ENDS` keeps
-`seasonEndFor(1)` returning 1 December so the Frostfall handover date and old
-archive labels still resolve; do not delete it. `seasonLabel("season-1")`
-degrades to "Season 1" with no invented name, and `passRewardsFor` never pays a
-retired table even if an old save still says `seasonId: "season-1"`.
-The Cloud verification outage fixes from upstream `d513747` are integrated;
-the event branch retains version `v0.6.1` rather than the main patch label.
+- **Chests (`src/chests.js`, `src/components/ChestOpening.jsx`, `src/components/ChestsShelf.jsx`, `src/components/ChestArt.jsx`, `src/chests.css`):** Five compact rarity vaults (`chest-common`, `chest-rare`, `chest-epic`, `chest-mythic`, `chest-godly`) bought with EP in **Shop → Chests** (`/shop/chests`). Buying a chest opens the dedicated full-screen vault view (hiding `<header>`, `<footer>`, and `<MobileTabBar>`) with six individually clickable rectangular slots showing numbers and rarity only (no badges, skills, or companions applied). `pendingChest` commits atomically across reloads (`chest-buy`, idempotent `chest-reveal-slot`, `chest-complete`); payouts never pad `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly in `spent`.
+- **RNGmas 2026 & NYE 2026 retirement (`src/rngmas.js`, `src/frostfall-keepsake.css`):** Active gameplay, decorations, sandboxes, New Year's Eve multiplier, and unused `three` package are removed. Parse-only `src/rngmas.js` preserves earned permanent auras, companion skins (`src/winter-companions.js`), `Frostfall (keepsake)` theme, legacy winter history rows, and internal-only `events["rngmas-2026"]`. New rolls do not stamp `events["rngmas-2026"]`.
+- **Battle Pass Season 3 (_Quiet Frost_, `src/battle-pass.js`):** Active `2027-01-02` → `2027-02-01` UTC (`#a5b4fc`) with `pass-zero-mark` (free 10), `pass-silver-thread` (premium 20), and `pass-horizon-crown` (premium 30). Seasons 1 (_First Light_) and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`), keeping earned cosmetics, history, and archive labels readable. `passRewardsFor` always resolves to the live season; `parseAndRepairProgress` guards receipt repair by `seasonId`.
+- **Docs (`docs/`):** Structured technical documentation lives in `docs/README.md`, `docs/architecture.md`, `docs/gameplay-and-economy.md`, `docs/cloud-and-security.md`, and `docs/releasing.md`.
 
 ## Integrated Cloud fallback patch
 
-Upstream `3b8d4fa` (bug fix 5) is integrated without changing the event's
-`v0.6.1` label. Vite reads `currentInternalVersion()` rather than a separate
-hard-coded label. `release:check` supports both the release label and fixN labels.
+Vite reads `currentInternalVersion()` rather than a separate hard-coded label.
+`release:check` supports both the release label and `fixN` labels.
 No deployment is implied by a successful local build or a pushed branch.
 
 Transient Cloud outages may use normal local rolls automatically. The allowlist

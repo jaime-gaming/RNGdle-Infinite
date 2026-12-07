@@ -1,6 +1,6 @@
 {
   "name": "rngdle-infinite",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "license": "CC-BY-NC-4.0",
   "private": true,
   "type": "module",
@@ -19,14 +19,11 @@
     "prepare:data": "node tools/prepare-game-data.mjs",
     "vendor:emoji": "node tools/vendor-emoji.mjs",
     "audit:economy": "node tools/audit-economy.mjs",
-    "audit:winter": "node tools/audit-winter.mjs",
     "verify:cloud": "node tools/cloud-sync-sim/run.mjs && node tools/cloud-sync-sim/public-profile.mjs",
     "test:render": "node tools/render-sim/run.mjs",
     "release:check": "node tools/release-version.mjs --check",
     "release:bump": "node tools/release-version.mjs --bump",
     "verify:release": "prettier --check src tests tools *.js *.json *.jsonc public/*.webmanifest index.html README.md AGENTS.md && node tools/release-version.mjs --check",
-    "sandbox:winter": "node tools/winter-sandbox.mjs",
-    "preview:newyear": "node tools/newyear-preview.mjs",
     "check:service-account": "node tools/check-service-account.mjs"
   },
   "dependencies": {
@@ -37,8 +34,7 @@
     "firebase": "^12.19.0",
     "lucide-react": "^0.468.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "three": "^0.180.0"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

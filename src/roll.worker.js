@@ -1,14 +1,10 @@
 import manifest from "./data/game-index.json" with { type: "json" };
-import { createGameIndex } from "./game-index.js";
+import { createGameIndex, createScoreTable } from "./game-index.js";
 import { randomNumber } from "./random.js";
 
 import { readIndex } from "./load-index.js";
 
-// Both tables are downloaded once. The scoring table is smaller on the wire and
-// is the one the first screen waits for, so it is requested first and on its
-// own; the badge grid keeps downloading beside it and is joined before a roll
-// is scored.
-let epBytes, badgeBytes, indexPromise;
+let epBytes, scoreTablePromise, badgeBytes, indexPromise;
 function loadEp() {
   if (!epBytes)
     epBytes = readIndex(manifest.files.ep, import.meta.env.BASE_URL).catch(
@@ -18,6 +14,16 @@ function loadEp() {
       },
     );
   return epBytes;
+}
+function loadScoreTable() {
+  if (!scoreTablePromise)
+    scoreTablePromise = loadEp()
+      .then((ep) => createScoreTable(ep))
+      .catch((error) => {
+        scoreTablePromise = null;
+        throw error;
+      });
+  return scoreTablePromise;
 }
 function loadBadges() {
   if (!badgeBytes)
@@ -74,6 +80,7 @@ self.onmessage = async ({ data }) => {
         "init",
         "status",
         "roll",
+        "roll-chest",
         "restore",
         "roll-many",
         "restore-many",
@@ -82,14 +89,15 @@ self.onmessage = async ({ data }) => {
       throw new Error("Unknown request");
     let result = null;
     if (type === "init") {
-      // The screen opens on the scoring table alone; the badge grid downloads
-      // beside it and the first roll waits for it.
       await loadEp();
       void load().catch(() => {});
       result = { scoringReady: false };
     } else if (type === "status") {
       const ready = !!indexPromise && (await settled(indexPromise));
       result = { scoringReady: ready };
+    } else if (type === "roll-chest") {
+      const table = await loadScoreTable();
+      result = table.drawForMinTier(data.minTier, data.count ?? 6);
     } else {
       const index = await load();
       if (type === "roll") result = index.evaluate(randomNumber());

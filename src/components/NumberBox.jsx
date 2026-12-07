@@ -1,4 +1,4 @@
-import { WINTER_EXCLUSIVES } from "../winter-festival.js";
+import { WINTER_EXCLUSIVES } from "../rngmas.js";
 import React from "react";
 import "../number-box.css";
 import "../number-box-palettes.css";
@@ -63,12 +63,20 @@ const cosmetics = new Set([
   "rngmas-gingerbread",
   "rngmas-star",
   "rngmas-golden-ticket",
+  "pass-zero-mark",
+  "pass-silver-thread",
+  "pass-horizon-crown",
   "pass-snowglobe",
   "pass-carillon",
   "pass-polar-crown",
   "pass-signal",
   "pass-prism",
   "pass-firstlight",
+  "chest-brass",
+  "chest-sapphire",
+  "chest-amethyst",
+  "chest-sunfire",
+  "chest-sovereign",
 ]);
 
 const stars = [

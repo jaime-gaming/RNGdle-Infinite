@@ -9,9 +9,8 @@ import {
   Sunrise,
 } from "lucide-react";
 import { BATTLE_PASS_TEMPORARY_THEMES } from "../battle-pass.js";
-import { RNGMAS_TEMPORARY_THEMES } from "../rngmas.js";
+import { FROSTFALL_KEEPSAKE_THEME } from "../rngmas.js";
 import "../appearance.css";
-import { useSettings } from "../use-settings.jsx";
 
 const THEMES = [
   ["light", "Light", Sun],
@@ -19,47 +18,39 @@ const THEMES = [
   ["dark", "Dark", Moon],
 ];
 
-const ALL_TEMPORARY_THEME_IDS = new Set([
-  ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
-  ...RNGMAS_TEMPORARY_THEMES.map((entry) => entry.id),
-]);
+const ALL_TEMPORARY_THEME_IDS = new Set(
+  BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
+);
 
 export default function AppearanceMenu({
   theme,
   onTheme,
   passActive = false,
-  rngmasActive = false,
   frostfallKeepsake = false,
 }) {
-  const { settings, update } = useSettings();
   const [open, setOpen] = useState(false);
   const host = useRef(null);
   const trigger = useRef(null);
   const menu = useRef(null);
   const id = useId();
-  const temporaryOptions = [
-    ...(passActive
-      ? BATTLE_PASS_TEMPORARY_THEMES.map((entry) => [
-          entry.id,
-          entry.label,
-          Sunrise,
-        ])
-      : []),
-    ...(rngmasActive
-      ? RNGMAS_TEMPORARY_THEMES.map((entry) => [
-          entry.id,
-          entry.label,
+  const temporaryOptions = passActive
+    ? BATTLE_PASS_TEMPORARY_THEMES.map((entry) => [
+        entry.id,
+        entry.label,
+        Sunrise,
+      ])
+    : [];
+  const permanentOptions = frostfallKeepsake
+    ? [
+        ...THEMES,
+        [
+          FROSTFALL_KEEPSAKE_THEME.id,
+          `${FROSTFALL_KEEPSAKE_THEME.label} (keepsake)`,
           Snowflake,
-        ])
-      : []),
-  ];
-  // Lighting the whole tree keeps Frostfall after the season ends. It joins
-  // the permanent themes instead of TEMPORAL, which disappears with RNGmas.
-  const keepsakeTheme =
-    frostfallKeepsake && !rngmasActive
-      ? [["rngmas-frost", "Frostfall (keepsake)", Snowflake]]
-      : [];
-  const options = [...THEMES, ...keepsakeTheme, ...temporaryOptions];
+        ],
+      ]
+    : THEMES;
+  const options = [...permanentOptions, ...temporaryOptions];
 
   const effective = options.some(([value]) => value === theme)
     ? theme
@@ -150,7 +141,7 @@ export default function AppearanceMenu({
           }}
         >
           <p className="appearance-heading">Color theme</p>
-          {THEMES.map(([value, name, ThemeIcon]) => (
+          {permanentOptions.map(([value, name, ThemeIcon]) => (
             <button
               key={value}
               type="button"
@@ -167,50 +158,30 @@ export default function AppearanceMenu({
               {effective === value && <Check size={14} aria-hidden="true" />}
             </button>
           ))}
-          <div role="group" aria-label="TEMPORAL">
-            <p className="appearance-temporary">TEMPORAL</p>
-            {temporaryOptions.map(([value, name, ThemeIcon]) => (
-              <button
-                key={value}
-                type="button"
-                role="menuitemradio"
-                aria-checked={effective === value}
-                className="appearance-option"
-                onClick={() => {
-                  onTheme(value);
-                  close(true);
-                }}
-              >
-                <ThemeIcon size={16} aria-hidden="true" />
-                <span>{name} theme</span>
-                {effective === value && <Check size={14} aria-hidden="true" />}
-              </button>
-            ))}
-            <button
-              type="button"
-              role="menuitemcheckbox"
-              aria-label="Frostfall mode"
-              aria-checked={rngmasActive && settings.christmasMode}
-              disabled={!rngmasActive}
-              className="appearance-option appearance-christmas"
-              onClick={() => {
-                if (rngmasActive)
-                  update({ christmasMode: !settings.christmasMode });
-              }}
-            >
-              <Snowflake size={16} aria-hidden="true" />
-              <span className="appearance-christmas-label">
-                <span>Frostfall mode</span>
-                <small>Dec 1, 2026 – Jan 2, 2027</small>
-              </span>
-              <span className="appearance-christmas-state" aria-hidden="true">
-                {rngmasActive && settings.christmasMode ? "On" : "Off"}
-              </span>
-              <span className="appearance-switch" aria-hidden="true">
-                <i />
-              </span>
-            </button>
-          </div>
+          {temporaryOptions.length > 0 && (
+            <div role="group" aria-label="TEMPORAL">
+              <p className="appearance-temporary">TEMPORAL</p>
+              {temporaryOptions.map(([value, name, ThemeIcon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={effective === value}
+                  className="appearance-option"
+                  onClick={() => {
+                    onTheme(value);
+                    close(true);
+                  }}
+                >
+                  <ThemeIcon size={16} aria-hidden="true" />
+                  <span>{name} theme</span>
+                  {effective === value && (
+                    <Check size={14} aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

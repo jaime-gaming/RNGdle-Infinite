@@ -19,7 +19,7 @@ material if the report cannot be reproduced with sanitized data.
 ## Maintenance scope
 
 Security fixes are prepared against the current development line, presently
-`v0.6.1`. There is no published long-term-support commitment for older builds.
+`v0.7`. There is no published long-term-support commitment for older builds.
 A development branch, generated Pages artifact or successful local check does
 not establish which version or security rules are deployed in production.
 

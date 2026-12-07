@@ -1,4 +1,4 @@
-import { WINTER_EXCLUSIVES } from "../winter-festival.js";
+import { WINTER_EXCLUSIVES } from "../rngmas.js";
 import React from "react";
 import {
   BellMark,

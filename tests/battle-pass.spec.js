@@ -119,10 +119,10 @@ test("the live season is manually scheduled and never advertises a successor", (
   // First Light is retired: before RNGmas opens, the winter pass is upcoming
   // rather than a First Light track running.
   expect(battlePassSeason(BATTLE_PASS_FIRST_START - 1).upcoming).toBe(true);
-  expect(battlePassSeason(BATTLE_PASS_FIRST_START).id).toBe("season-2");
+  expect(battlePassSeason(BATTLE_PASS_FIRST_START).id).toBe("season-3");
   expect(battlePassSeason(BATTLE_PASS_FIRST_START).active).toBe(true);
   const live = battlePassSeason(BATTLE_PASS_FIRST_START);
-  expect(live.name).toBe("RNGmas 2026");
+  expect(live.name).toBe("Quiet Frost");
   expect(battlePassSeason(Date.UTC(2027, 0, 2)).active).toBe(false);
   expect(live).not.toHaveProperty("nextName");
 
@@ -135,7 +135,7 @@ test("the live season is manually scheduled and never advertises a successor", (
       type: "initialize-pass-season",
       at: BATTLE_PASS_FIRST_START,
     }).battlePass.seasonId,
-  ).toBe("season-2");
+  ).toBe("season-3");
 
   const pass = readyPass();
   pass.xp = 750;
@@ -161,7 +161,7 @@ test("online rolls advance Tasks and the pass together; offline rolls do neither
     roll("online", at),
   );
   expect(online.tasks.daily.counts.rolls).toBe(1);
-  expect(online.battlePass.seasonId).toBe("season-2");
+  expect(online.battlePass.seasonId).toBe("season-3");
   expect(online.battlePass.missions.daily.counts.rolls).toBe(1);
   expect(online.battlePass.missions.season.counts.rolls).toBe(1);
 
@@ -352,7 +352,7 @@ test("the pass does not roll into an unannounced season automatically", () => {
   const state = { ...emptyProgress(), profile: testProfile, battlePass: pass };
   const afterWindow = Date.UTC(2027, 0, 2) + 1000;
   const settled = applyProgress(state, roll("after-season", afterWindow));
-  expect(settled.battlePass.seasonId).toBe("season-2");
+  expect(settled.battlePass.seasonId).toBe("season-3");
   expect(settled.battlePass.xp).toBe(pass.xp);
   expect(settled.battlePass.archive).toEqual([]);
   expect(settled.owned).not.toContain("pass-signal");
@@ -409,7 +409,7 @@ test("rebirth and fresh start keep the pass, and cloud comparison sees pass prog
   const premiumLocal = {
     ...emptyProgress(),
     profile: testProfile,
-    battlePass: { ...emptyBattlePass(), seasonId: "season-2", premium: true },
+    battlePass: { ...emptyBattlePass(), seasonId: "season-3", premium: true },
   };
   const premiumCloud = { ...emptyProgress(), profile: testProfile };
   expect(compareSaveRichness(premiumLocal, premiumCloud)).toBe("local");
@@ -423,7 +423,7 @@ test("malformed pass saves repair without losing the rest of the profile", () =>
     balance: 123,
     totalEarned: 123,
     battlePass: {
-      seasonId: "season-2",
+      seasonId: "season-3",
       xp: "lots",
       premium: "yes",
       claimed: "free-1",
@@ -434,7 +434,7 @@ test("malformed pass saves repair without losing the rest of the profile", () =>
   expect(repaired.progress.balance).toBe(123);
   expect(repaired.progress.battlePass).toEqual({
     ...emptyBattlePass(),
-    seasonId: "season-2",
+    seasonId: "season-3",
     overflow: 0,
   });
   expect(repaired.repairs.join(" ")).toMatch(/battle pass/i);
@@ -650,7 +650,7 @@ test("the premium variant is permanent, cosmetic, and never a shop or drop compa
 });
 
 test("a daily pass mission swaps once and the replacement starts from its own baseline", () => {
-  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-3" };
   const before = activePassMissionIds(pass, "daily", at);
   const state = { ...emptyProgress(), profile: testProfile, battlePass: pass };
   const swapped = applyProgress(state, {
@@ -718,7 +718,7 @@ test("a daily pass mission can be swapped once on the Tasks page", async ({
   page,
 }) => {
   // A fresh pass has no counts, so every daily mission is still open.
-  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-3" };
   await seedProgress(page, { battlePass: pass });
   await pauseClockAt(page, new Date(at));
   await page.goto("/tasks");
@@ -882,7 +882,7 @@ test("a pass boost multiplies banked EP only while its window runs", () => {
 });
 
 test("a boost charge can also be bought with EP, once a day", () => {
-  const pass = { ...emptyBattlePass(), seasonId: "season-2" };
+  const pass = { ...emptyBattlePass(), seasonId: "season-3" };
   const rich = {
     ...emptyProgress(),
     profile: testProfile,
@@ -1066,7 +1066,7 @@ test("before the first season the pass shows its opening date and locks Shop pur
     page.getByRole("heading", { name: "The pass opens soon" }),
   ).toBeVisible();
   await expect(page.locator(".pass-hero")).toContainText(
-    "RNGmas 2026 starts Dec 1, 2026 UTC",
+    "Quiet Frost starts Jan 2, 2027 UTC",
   );
   await expect(
     page.getByRole("button", { name: /Unlock in Shop/ }),

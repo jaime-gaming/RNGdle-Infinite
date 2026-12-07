@@ -13,13 +13,11 @@ to November 18, 2026; Playwright supplies its own clock. Do not put real account
 information or player saves in fixtures or screenshots.
 
 Use a dedicated test Firebase project if you need to test Cloud integrations.
-See the README's Cloud setup and `AGENTS.md`. Local
-simulations do not certify production bindings, credentials or deployed rules.
+See [docs/cloud-and-security.md](docs/cloud-and-security.md) and `AGENTS.md`.
+Local simulations do not certify production bindings, credentials or deployed rules.
 
-### Winter sandbox
-
-See [docs/winter-sandbox.md](docs/winter-sandbox.md) for isolated seasonal
-previews and their limitations.
+See [docs/README.md](docs/README.md) for architecture, economy, security, and
+release guides.
 
 ## Changes and validation
 
@@ -51,10 +49,8 @@ overlay. `verify:cloud` is required for changes to `cloud-save.js`,
 `use-progress.js` or Firestore rules. Run `npm run audit:economy` for economy
 changes. Hosting changes also need `npm run test:worker`.
 Generated tables and bundles should come from their tools, not hand edits.
-
-The event capture tool is `node tools/screenshot-rngmas.mjs`; it also captures
-the collection gallery. Use only synthetic local profiles. Production ignores
-the game preview clock.
+Capture updated screenshots with `npm run screenshots` using only synthetic
+local profiles.
 
 ## Pull requests and releases
 

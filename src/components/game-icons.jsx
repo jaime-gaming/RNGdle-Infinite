@@ -22,6 +22,16 @@ function Mark({ children, size = 20, className = "", title, ...rest }) {
   );
 }
 
+export const ChestMark = (props) => (
+  <Mark {...props}>
+    <path d="M3.5 9.5 5.2 5.2h13.6l1.7 4.3" className="tone" />
+    <rect x="3.5" y="9.5" width="17" height="10" rx="1.6" />
+    <path d="M3.5 12.2h6.3m4.4 0h6.3" />
+    <rect x="9.8" y="10.2" width="4.4" height="4.2" rx=".9" />
+    <path d="M7.5 5.2v14.3M16.5 5.2v14.3" opacity="0.45" />
+  </Mark>
+);
+
 export const RollMark = (props) => (
   <Mark {...props}>
     <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.6" />

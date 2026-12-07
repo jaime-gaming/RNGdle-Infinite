@@ -34,14 +34,14 @@ function mount(element) {
   return { root, host };
 }
 
-const RNGMAS = Date.UTC(2026, 11, 10, 12);
+const SEASON_3_DAY = Date.UTC(2027, 0, 10, 12);
 const profile = { id: "p1", username: "LuckyTester", createdAt: 1 };
 
 export async function run() {
-  const season = battlePassSeason(RNGMAS);
+  const season = battlePassSeason(SEASON_3_DAY);
   check(
-    season.id === "season-2" && season.active,
-    "December 10 is in season 2",
+    season.id === "season-3" && season.active,
+    "January 10, 2027 is in season 3",
   );
 
   const pass = {
@@ -59,7 +59,7 @@ export async function run() {
         balance: 5_000_000,
         totalEarned: 5_000_000,
       }}
-      now={RNGMAS}
+      now={SEASON_3_DAY}
       onAction={(next) => {
         action = next;
       }}
@@ -70,8 +70,9 @@ export async function run() {
   await settle();
 
   const text = host.textContent ?? "";
-  check(/RNGmas 2026/i.test(text), "the pass page names the RNGmas season");
-  check(!/First Light/i.test(text), "the retired season name is absent");
+  check(/Quiet Frost/i.test(text), "the pass page names Season 3 Quiet Frost");
+  check(!/First Light/i.test(text), "retired Season 1 name is absent");
+  check(!/RNGmas 2026/i.test(text), "retired Season 2 name is absent");
 
   const claim = [...host.querySelectorAll("button")].find((button) =>
     /^Claim( |$)/i.test(button.textContent?.trim() ?? ""),
@@ -95,7 +96,7 @@ export async function run() {
       try {
         applyProgress(
           { ...emptyProgress(), profile, battlePass: pass },
-          { ...next, at: RNGMAS },
+          { ...next, at: SEASON_3_DAY },
         );
         return "";
       } catch (error) {
@@ -127,7 +128,7 @@ export async function run() {
         balance: 5_000_000,
         totalEarned: 5_000_000,
       }}
-      now={RNGMAS}
+      now={SEASON_3_DAY}
       onAction={() => {}}
       notify={() => {}}
       navigate={() => {}}
@@ -172,7 +173,7 @@ export async function run() {
         balance: 5_000_000,
         totalEarned: 5_000_000,
       }}
-      now={RNGMAS}
+      now={SEASON_3_DAY}
       onAction={() => {}}
       notify={() => {}}
       navigate={() => {}}

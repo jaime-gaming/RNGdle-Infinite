@@ -1,12 +1,11 @@
-// Render-level checks that need no browser download: npm run test:render
 import { installDom } from "./boot.mjs";
 import { buildAndRun } from "./build.mjs";
 
 installDom();
 const suites = [
   new URL("./app-shell.mjs", import.meta.url).pathname,
-  new URL("./rngmas.mjs", import.meta.url).pathname,
-  new URL("./new-year.mjs", import.meta.url).pathname,
+  new URL("./chests.mjs", import.meta.url).pathname,
+  new URL("./rngmas-retired.mjs", import.meta.url).pathname,
   new URL("./battle-pass.mjs", import.meta.url).pathname,
   new URL("./wardrobe.mjs", import.meta.url).pathname,
   new URL("./pass-season-switch.mjs", import.meta.url).pathname,

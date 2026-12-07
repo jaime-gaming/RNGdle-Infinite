@@ -305,8 +305,8 @@ export function nextRebirthSkill(rebirths = 0) {
 }
 
 function commitmentBlocker(progress, now) {
-  if (progress.pendingRoll || progress.offline?.batch)
-    return "Finish your committed rolls before rebirthing.";
+  if (progress.pendingRoll || progress.pendingChest || progress.offline?.batch)
+    return "Finish your committed rolls and open chests before rebirthing.";
   if (now < progress.cooldownUntil) {
     const secs = Math.max(0, Math.ceil((progress.cooldownUntil - now) / 1000));
     const stamp = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;

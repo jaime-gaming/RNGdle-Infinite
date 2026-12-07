@@ -5,7 +5,6 @@ import {
   parseProgress,
 } from "../src/progress.js";
 import {
-  BATTLE_PASS_REWARDS,
   passRewardsFor,
   emptyBattlePass,
   BATTLE_PASS_MAX_XP,
@@ -13,8 +12,7 @@ import {
 import { seedProgress, testProfile } from "./helpers/progress.js";
 import { waitForApp } from "./helpers/app.js";
 
-const winterAt = Date.UTC(2026, 11, 17, 12);
-const dawnAt = Date.UTC(2026, 10, 25, 12);
+const season3At = Date.UTC(2027, 0, 10, 12);
 const ready = (seasonId) => ({
   ...emptyProgress(),
   profile: testProfile,
@@ -31,19 +29,18 @@ const cosmetics = (id) =>
     .filter((reward) => reward.kind !== "ep")
     .map((reward) => reward.id);
 
-test("the live pass has the winter cosmetics and a non-empty EP budget", () => {
-  expect(cosmetics("season-2")).toEqual([
-    "pass-snowglobe",
-    "pass-carillon",
-    "pass-polar-crown",
+test("the live Season 3 pass has Quiet Frost cosmetics and a non-empty EP budget", () => {
+  expect(cosmetics("season-3")).toEqual([
+    "pass-zero-mark",
+    "pass-silver-thread",
+    "pass-horizon-crown",
   ]);
-  // First Light is retired, so its cosmetics are not part of the live set.
-  expect(cosmetics("season-2")).not.toContain("pass-firstlight");
-  expect(cosmetics("season-2")).not.toContain("pass-signal");
-  // A retired season id resolves to the live track rather than a dead table.
-  expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-2"));
+  expect(cosmetics("season-3")).not.toContain("pass-snowglobe");
+  expect(cosmetics("season-3")).not.toContain("pass-firstlight");
+  expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-3"));
+  expect(passRewardsFor("season-2")).toBe(passRewardsFor("season-3"));
   for (const track of ["free", "premium"]) {
-    const total = passRewardsFor("season-2").reduce(
+    const total = passRewardsFor("season-3").reduce(
       (sum, row) => sum + (row[track].ep ?? 0),
       0,
     );
@@ -51,8 +48,8 @@ test("the live pass has the winter cosmetics and a non-empty EP budget", () => {
   }
 });
 
-test("claims and receipt repair use the saved season, not the current calendar", () => {
-  let state = ready("season-2");
+test("claims and receipt repair restore the live season without leaking Season 3 auras to Season 2 saves", () => {
+  let state = ready("season-3");
   for (const [level, track] of [
     [10, "free"],
     [20, "premium"],
@@ -62,71 +59,73 @@ test("claims and receipt repair use the saved season, not the current calendar",
       type: "claim-pass-reward",
       level,
       track,
-      at: winterAt,
+      at: season3At,
     });
     expect(() =>
       applyProgress(state, {
         type: "claim-pass-reward",
         level,
         track,
-        at: winterAt,
+        at: season3At,
       }),
     ).toThrow(/not ready/);
   }
-  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
-  // Wiping the owned list must not matter: saved receipts bring the cosmetics
-  // back, and only the live season's own cosmetics come back.
+  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
-  expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
+  expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
+
+  const s2Save = {
+    ...ready("season-2"),
+    battlePass: {
+      ...emptyBattlePass(),
+      seasonId: "season-2",
+      xp: BATTLE_PASS_MAX_XP,
+      premium: true,
+      claimed: ["free-10", "premium-20", "premium-30"],
+    },
+    owned: [],
+  };
+  const repairedS2 = parseProgress(JSON.stringify(s2Save));
+  expect(repairedS2.owned).toEqual(
+    expect.arrayContaining([
+      "pass-snowglobe",
+      "pass-carillon",
+      "pass-polar-crown",
+    ]),
+  );
+  expect(repairedS2.owned).not.toContain("pass-zero-mark");
+  expect(repairedS2.owned).not.toContain("pass-silver-thread");
+  expect(repairedS2.owned).not.toContain("pass-horizon-crown");
 });
 
-test("the rollover opens RNGmas without paying a retired track", () => {
-  const state = applyProgress(ready("season-1"), {
+test("the rollover opens Season 3 and archives Season 2", () => {
+  const state = applyProgress(ready("season-2"), {
     type: "initialize-pass-season",
-    at: winterAt,
+    at: season3At,
   });
-  expect(state.battlePass.seasonId).toBe("season-2");
-  // The finished save paid out before the switch, so the cosmetics are owned.
-  expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-2")));
-  // Claim keys belong to the season that paid them, so the new track starts
-  // with an empty list and every RNGmas reward is earnable again.
+  expect(state.battlePass.seasonId).toBe("season-3");
   expect(state.battlePass.claimed).toEqual([]);
   expect(state.battlePass.archive.at(-1)).toMatchObject({
-    seasonId: "season-1",
+    seasonId: "season-2",
   });
 });
 
-test("RNGmas pass shows only winter cosmetics and renders their ornaments", async ({
-  page,
-}) => {
-  await seedProgress(page, ready("season-2"));
-  await pauseClockAt(page, winterAt);
+test("Quiet Frost pass displays Season 3 cosmetics only", async ({ page }) => {
+  await seedProgress(page, ready("season-3"));
+  await pauseClockAt(page, season3At);
   await page.goto("/pass");
   await waitForApp(page);
   await expect(
-    page.getByText("Snowglobe", { exact: true }).first(),
+    page.getByText("Zero Mark", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Midnight Carillon", { exact: true }).first(),
+    page.getByText("Silver Thread", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Polar Crown", { exact: true }).first(),
+    page.getByText("Horizon Crown", { exact: true }).first(),
   ).toBeVisible();
+  await expect(page.getByText("Snowglobe", { exact: true })).toHaveCount(0);
   await expect(
     page.getByText("First Light Crown", { exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByText("Prism Axolotl", { exact: true })).toHaveCount(0);
-  for (const [level, track, id] of [
-    [10, "free", "pass-snowglobe"],
-    [20, "premium", "pass-carillon"],
-    [30, "premium", "pass-polar-crown"],
-  ]) {
-    await page
-      .getByRole("button", { name: `Inspect level ${level} ${track} reward` })
-      .click();
-    await expect(
-      page.locator(`[data-cosmetic="${id}"] .rngmas-aura`).first(),
-    ).toBeAttached();
-    await page.getByRole("button", { name: "Close reward details" }).click();
-  }
 });

@@ -1,21 +1,20 @@
 import {
-  playWinterGame,
-  winterChapterReady,
-  WINTER_GAME_ROUNDS,
-} from "./winter-games.js";
-import {
   winterCompanionSkin,
   WINTER_COMPANION_SKINS,
 } from "./winter-companions.js";
-import {
-  WINTER_SPECIAL_TASKS,
-  WINTER_LIVE_EVENTS,
-  emptyWinterFestival,
-  winterFestivalCount,
-} from "./winter-festival.js";
-import { gameNow } from "./game-clock.js";
-import { newYearMultiplier } from "./new-year.js";
 import { unpackVaultSave } from "./save-codec.js";
+import {
+  CHEST_SLOT_COUNT,
+  chestAuraById,
+  chestById,
+  chestHistorySummary,
+  emptyChestStats,
+  parseChestStats,
+  parseGranted,
+  parsePendingChest,
+  tierAtLeast,
+  validRewardForTier,
+} from "./chests.js";
 
 import { reaperAct } from "./rngween-legacy.js";
 import { allTimeTally } from "./profile-stats.js";
@@ -128,9 +127,12 @@ import {
   parseRngweenLimited,
 } from "./rngween-limited.js";
 import {
+  BATTLE_PASS_COSMETICS,
+  BATTLE_PASS_CURRENT_SEASON,
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_XP,
   BATTLE_PASS_PREMIUM_PRICE,
+  BATTLE_PASS_VARIANT,
   BPEP_PER_ROLL,
   passRewardsFor,
   battlePassSeason,
@@ -163,38 +165,20 @@ import {
   parseBlackFriday,
 } from "./black-friday.js";
 import {
-  SNOWCOIN_CAP,
+  LEGACY_ADVENT_FINALE,
+  LEGACY_CABIN_GIFT_IDS,
+  LEGACY_RNGMAS_WEEKS,
+  LEGACY_WINTER_MARKET,
+  LEGACY_WINTER_MISSIONS,
+  RNGMAS_ID,
   SNOWCOIN_EXCHANGE_CAP,
   SNOWCOIN_EXCHANGE_EP,
-  WINTER_MARKET,
-  winterChapterCount,
-  winterMarketUnlockWeek,
-  WINTER_CABIN_OPENS,
-  WINTER_CABIN_GIFT,
-  WINTER_CABIN_GIFTS,
-  RNGMAS_END,
-  ADVENT_FINALE,
-  GOLDEN_TICKET_ID,
-  GOLEM_SMASH_COST,
-  ORNAMENT_MILESTONES,
-  ornamentMilestoneFor,
-  RNGMAS_COSMETICS_BY_ID,
-  RNGMAS_ID,
-  RNGMAS_WEEKS,
-  adventDoorAt,
-  adventFinaleAt,
-  adventRewardFor,
+  earliestRngmasHistoryAt,
   emptyRngmas,
-  recordWinterRoll,
+  legacyAdventReward,
   parseRngmas,
   rngmasRewardIds,
-  rngmasWeekAt,
 } from "./rngmas.js";
-import {
-  WINTER_DAILY_POOL,
-  winterDailyTasks,
-  winterDailyProgress,
-} from "./winter-daily.js";
 export { HISTORY_LIMIT, HISTORY_WARNING };
 export const PROGRESS_KEY = "rng-infinite-progress-v1";
 export const PROFILE_DESCRIPTION_LIMIT = 200;
@@ -290,6 +274,8 @@ export function emptyProgress() {
     removedTotals: [],
     cycleEarnedEP: 0,
     pendingRoll: null,
+    pendingChest: null,
+    chests: emptyChestStats(),
     offline: null,
     flywheelCharge: 0,
     goalId: null,
@@ -575,7 +561,7 @@ export function parseAndRepairProgress(raw) {
     owned.push(BLACK_FRIDAY_SKIN.id);
     note("your limited Black Friday 2026 skin was restored from its stamps.");
   }
-  const rngmas = parseRngmas(p.rngmas, { owned });
+  const rngmas = parseRngmas(p.rngmas, { owned, history, events: p.events });
   if (
     p.rngmas != null &&
     (typeof p.rngmas !== "object" || Array.isArray(p.rngmas))
@@ -583,6 +569,11 @@ export function parseAndRepairProgress(raw) {
     note("the RNGmas record was unreadable, so it was reset.");
   for (const id of rngmasRewardIds(rngmas))
     if (!owned.includes(id)) owned.push(id);
+  const events = parseEvents(p.events);
+  if (rngmas.participant && !events[RNGMAS_ID]) {
+    const earliest = earliestRngmasHistoryAt(history);
+    if (earliest != null) events[RNGMAS_ID] = { at: earliest };
+  }
   const passRead = parseBattlePass(p.battlePass);
   if (p.battlePass != null && passRead.repaired)
     note("battle pass progress was unreadable, so it was reset.");
@@ -609,21 +600,50 @@ export function parseAndRepairProgress(raw) {
     };
     note("a claimed pass milestone was restored from your activity history.");
   }
-  for (const reward of passRewardsFor(battlePass.seasonId)) {
-    for (const track of ["free", "premium"]) {
-      const definition = reward[track];
-      if (
-        definition.kind !== "ep" &&
-        battlePass.claimed.includes(rewardKey(track, reward.level)) &&
-        !owned.includes(definition.id)
-      ) {
-        owned.push(definition.id);
-        note("a claimed battle pass reward was restored from its receipt.");
+  if (battlePass.seasonId === BATTLE_PASS_CURRENT_SEASON.id) {
+    for (const reward of passRewardsFor(battlePass.seasonId)) {
+      for (const track of ["free", "premium"]) {
+        const definition = reward[track];
+        if (
+          definition.kind !== "ep" &&
+          battlePass.claimed.includes(rewardKey(track, reward.level)) &&
+          !owned.includes(definition.id)
+        ) {
+          owned.push(definition.id);
+          note("a claimed battle pass reward was restored from its receipt.");
+        }
+      }
+    }
+  }
+  const passCosmeticIds = new Set([
+    ...BATTLE_PASS_COSMETICS.map((item) => item.id),
+    BATTLE_PASS_VARIANT.id,
+  ]);
+  for (const entry of history) {
+    if (
+      entry.type === "pass-reward" &&
+      entry.productId &&
+      passCosmeticIds.has(entry.productId) &&
+      !owned.includes(entry.productId)
+    ) {
+      owned.push(entry.productId);
+      note("a battle pass cosmetic was restored from your activity history.");
+    }
+  }
+  if (battlePass.seasonId === "season-2") {
+    for (const [key, auraId] of [
+      [rewardKey("free", 10), "pass-snowglobe"],
+      [rewardKey("premium", 20), "pass-carillon"],
+      [rewardKey("premium", 30), "pass-polar-crown"],
+    ]) {
+      if (battlePass.claimed.includes(key) && !owned.includes(auraId)) {
+        owned.push(auraId);
+        note("an earlier Season 2 pass aura was restored from its receipt.");
       }
     }
   }
   if (
-    battlePass.seasonId !== "season-2" &&
+    battlePass.seasonId === "season-1" &&
     battlePass.claimed.includes(rewardKey("premium", 30)) &&
     !owned.includes("pass-firstlight") &&
     !owned.includes("pass-prism")
@@ -754,6 +774,12 @@ export function parseAndRepairProgress(raw) {
         "saved offline rewards were unreadable, so they were discarded — wallet and history are untouched.",
       );
   }
+  const pendingChestRead = parsePendingChest(p.pendingChest);
+  if (p.pendingChest != null && pendingChestRead.repaired)
+    note("an unreadable pending chest was cleared.");
+  const chestStatsRead = parseChestStats(p.chests);
+  if (p.chests != null && chestStatsRead.repaired)
+    note("chest summary counters were repaired.");
   const progress = {
     version: 1,
     history,
@@ -763,6 +789,8 @@ export function parseAndRepairProgress(raw) {
       ...(cycleOverride != null ? { cycleEarnedEP: cycleOverride } : {}),
     }),
     pendingRoll,
+    pendingChest: pendingChestRead.pendingChest,
+    chests: chestStatsRead.chests,
     cooldownWindow: parseCooldownWindow(
       p.cooldownWindow,
       cooldownUntil,
@@ -792,7 +820,7 @@ export function parseAndRepairProgress(raw) {
     equippedSkills,
     loadouts: parseLoadouts(p.loadouts),
     bookmarks: parseBookmarks(p.bookmarks, history),
-    events: parseEvents(p.events),
+    events,
     tasks: tasksRead.tasks,
     rngweenLimited,
     blackFriday,
@@ -831,13 +859,50 @@ export function preservePermanentCosmetics(previous, next) {
     const item = productById.get(id);
     return item?.kind === "aura" || item?.passReward || item?.winterReward;
   });
+  const prevRngmas = previous.rngmas ?? emptyRngmas();
+  const nextRngmas = next.rngmas ?? emptyRngmas();
+  const mergedRngmasAuras = [
+    ...new Set([...(prevRngmas.auras ?? []), ...(nextRngmas.auras ?? [])]),
+  ];
+  const mergedRngmasSkins = [
+    ...new Set([...(prevRngmas.skins ?? []), ...(nextRngmas.skins ?? [])]),
+  ];
+  const mergedFrostfall = Boolean(
+    prevRngmas.frostfallKeepsake || nextRngmas.frostfallKeepsake,
+  );
+  const mergedParticipant = Boolean(
+    prevRngmas.participant || nextRngmas.participant,
+  );
+  const rngmasNeedsUpdate =
+    mergedFrostfall !== Boolean(nextRngmas.frostfallKeepsake) ||
+    mergedParticipant !== Boolean(nextRngmas.participant) ||
+    mergedRngmasAuras.length !== (nextRngmas.auras ?? []).length ||
+    mergedRngmasSkins.length !== (nextRngmas.skins ?? []).length;
+
+  const prevEvents = previous.events ?? {};
+  const nextEvents = next.events ?? {};
+  let eventsNeedsUpdate = false;
+  const mergedEvents = { ...nextEvents };
+  for (const id of Object.keys(prevEvents)) {
+    const prevAt = prevEvents[id]?.at;
+    const nextAt = nextEvents[id]?.at;
+    if (
+      validAmount(prevAt) &&
+      prevAt > 0 &&
+      (!validAmount(nextAt) || prevAt < nextAt)
+    ) {
+      mergedEvents[id] = { at: prevAt };
+      eventsNeedsUpdate = true;
+    }
+  }
+
   const missing = known.filter(
     (id) =>
       !next.owned.includes(id) ||
       (rngweenPermanent.has(id) &&
         !limitedRewardIds(next.rngweenLimited).includes(id)),
   );
-  if (!missing.length) return next;
+  if (!missing.length && !rngmasNeedsUpdate && !eventsNeedsUpdate) return next;
   const limited = next.rngweenLimited;
   return {
     ...next,
@@ -856,6 +921,18 @@ export function preservePermanentCosmetics(previous, next) {
       finaleEarned:
         limited.finaleEarned || known.includes(RNGWEEN_FINALE_SKIN.id),
     },
+    ...(rngmasNeedsUpdate
+      ? {
+          rngmas: {
+            ...nextRngmas,
+            participant: mergedParticipant,
+            frostfallKeepsake: mergedFrostfall,
+            auras: mergedRngmasAuras,
+            skins: mergedRngmasSkins,
+          },
+        }
+      : {}),
+    ...(eventsNeedsUpdate ? { events: mergedEvents } : {}),
   };
 }
 
@@ -1181,48 +1258,9 @@ function ensurePassSeason(state, at) {
   return next;
 }
 
-const RNGMAS_PARTICIPATION_ACTIONS = new Set([
-  "complete",
-  "claim-advent",
-  "winter-special-claim",
-  "winter-parcel",
-  "winter-exchange",
-  "winter-market-buy",
-  "golem-smash",
-  "winter-game-play",
-  "winter-cabin-gift",
-  "claim-winter-week",
-  "claim-winter-daily",
-  "claim-ornament-milestone",
-]);
-
-function rngmasParticipationAt(action) {
-  if (
-    !RNGMAS_PARTICIPATION_ACTIONS.has(action?.type) ||
-    (action.type === "complete" && action.source === "offline")
-  )
-    return null;
-  const at =
-    action.at ?? Math.ceil(action.type === "complete" ? Date.now() : gameNow());
-  return validAmount(at) && at > 0 && rngmasWeekAt(at) ? at : null;
-}
-
-function recordRngmasParticipation(progress, at) {
-  const previous = progress.events?.[RNGMAS_ID]?.at;
-  if (validAmount(previous) && previous > 0 && previous <= 8640000000000000)
-    return progress;
-  return {
-    ...progress,
-    events: { ...(progress.events ?? {}), [RNGMAS_ID]: { at } },
-  };
-}
-
 export function applyProgress(state, action) {
   let next = applyEvent(state, action);
   if (next === state || !Array.isArray(next.history)) return next;
-  const participatedAt = rngmasParticipationAt(action);
-  if (participatedAt !== null)
-    next = recordRngmasParticipation(next, participatedAt);
   if (next.history.length <= HISTORY_LIMIT) return next;
 
   const cut = capHistory(next.history, next.bookmarks);
@@ -1377,8 +1415,8 @@ function applyEvent(state, action) {
   if (action.type === "fresh-start") {
     if (!freshStartEligible(state))
       throw new Error("A fresh start opens after three prestiges.");
-    if (state.pendingRoll)
-      throw new Error("Finish the roll in progress first.");
+    if (state.pendingRoll || state.pendingChest)
+      throw new Error("Finish your current roll or open chest first.");
     const now = action.at ?? Math.ceil(Date.now());
     if (!validAmount(now) || now > 8640000000000000)
       throw new Error("Invalid fresh start time");
@@ -1414,6 +1452,7 @@ function applyEvent(state, action) {
       blackFriday: state.blackFriday ?? emptyBlackFriday(),
       rngmas: state.rngmas ?? emptyRngmas(),
       battlePass: state.battlePass ?? emptyBattlePass(),
+      chests: state.chests ?? emptyChestStats(),
       loadouts: state.loadouts ?? [],
       goalId: state.goalId ?? null,
       events: state.events ?? {},
@@ -1429,564 +1468,213 @@ function applyEvent(state, action) {
       );
     return state.goalId === action.id ? state : { ...state, goalId: action.id };
   }
-  if (action.type === "winter-cabin-gift") {
-    const at = action.at ?? Math.ceil(gameNow());
-    if (!validAmount(at) || at < WINTER_CABIN_OPENS || at >= RNGMAS_END)
+
+  if (action.type === "chest-buy") {
+    if (!state.profile)
+      throw new Error("Create a profile before opening a chest.");
+    if (state.pendingChest)
+      throw new Error("Finish opening your current chest first.");
+    const chest = chestById.get(action.chestId);
+    if (!chest) throw new Error("Choose a valid chest.");
+    if (state.balance < chest.price)
       throw new Error(
-        "The cabin gifts open December 25 through January 1 UTC.",
+        `You need ${chest.price.toLocaleString("en-US")} EP for a ${chest.name}.`,
       );
-    const rngmas = state.rngmas ?? emptyRngmas();
-    if (rngmas.cabinGift)
-      throw new Error("You already opened the cabin gifts.");
-    const gift = WINTER_CABIN_GIFTS.find((item) => item.id === action.giftId);
-    if (!gift) throw new Error("Choose a present to open.");
-    const claimed = rngmas.cabinGifts ?? [];
-    if (claimed.includes(gift.id))
-      throw new Error("You already opened this present.");
-    const ep = gift.id === "ep" ? WINTER_CABIN_GIFT.ep : 0;
-    const coins = gift.id === "coins" ? WINTER_CABIN_GIFT.coins : 0;
-    const { boost, charges } = WINTER_CABIN_GIFT;
+    const at = action.at ?? Math.ceil(Date.now());
+    if (!validAmount(at) || at > 8640000000000000)
+      throw new Error("Invalid chest purchase time.");
+    const id = typeof action.id === "string" ? action.id.trim() : "";
+    if (!id || id.length > 100) throw new Error("Invalid chest receipt id.");
+    if ((state.history ?? []).some((e) => e.id === id)) return state;
     if (
-      gift.id === "boost" &&
-      boostCharges(state.battlePass?.boosts, boost) + charges > 99
+      !Array.isArray(action.slots) ||
+      action.slots.length !== CHEST_SLOT_COUNT
     )
-      throw new Error(
-        "Use a Surge charge before opening this gift; the 99-charge storage is full.",
-      );
-    if (
-      !validAmount(state.balance + ep) ||
-      !validAmount(state.totalEarned + ep) ||
-      (rngmas.snowcoins ?? 0) + coins > SNOWCOIN_CAP ||
-      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - coins
-    )
-      throw new Error("Wallet limit reached.");
-    const cabinGifts = [...claimed, gift.id];
+      throw new Error("Invalid chest roll payload.");
+    const slots = action.slots.map((slot, index) => {
+      if (!slot || typeof slot !== "object" || Array.isArray(slot))
+        throw new Error("Invalid chest slot.");
+      if (
+        !Number.isInteger(slot.number) ||
+        slot.number < 0 ||
+        slot.number > 1_000_000 ||
+        !tierAtLeast(slot.tier, chest.minTier) ||
+        !validRewardForTier(slot.tier, slot.reward)
+      )
+        throw new Error("Chest slot roll does not match its tier rules.");
+      return {
+        index,
+        number: slot.number,
+        tier: slot.tier,
+        revealed: false,
+        reward: slot.reward,
+        granted: null,
+      };
+    });
     return {
       ...state,
-      balance: state.balance + ep,
-      totalEarned: state.totalEarned + ep,
-      rngmas: {
-        ...rngmas,
-        cabinGifts,
-        cabinGift: cabinGifts.length === WINTER_CABIN_GIFTS.length,
-        snowcoins: (rngmas.snowcoins ?? 0) + coins,
-        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + coins,
+      balance: state.balance - chest.price,
+      pendingChest: {
+        id,
+        chestId: chest.id,
+        price: chest.price,
+        openedAt: at,
+        slots,
       },
-      battlePass:
-        gift.id === "boost"
-          ? {
-              ...state.battlePass,
-              boosts: grantBoost(state.battlePass?.boosts, boost, charges, at),
-            }
-          : state.battlePass,
-      history: appendHistory(state.history, [
-        {
-          id: `winter-cabin:${gift.id}`,
-          type: "winter-cabin",
-          at,
-          giftId: gift.id,
-        },
-      ]),
     };
   }
 
-  if (action.type === "claim-advent") {
-    const at = action.at ?? Math.ceil(gameNow());
+  if (action.type === "chest-reveal-slot") {
+    const pending = state.pendingChest;
+    if (!pending) throw new Error("No chest is currently open.");
+    const index = action.index;
+    if (!Number.isInteger(index) || index < 0 || index >= pending.slots.length)
+      throw new Error("Choose a valid chest slot.");
+    const slot = pending.slots[index];
+    if (slot.revealed) return state;
+    const at = action.at ?? Math.ceil(Date.now());
     if (!validAmount(at) || at > 8640000000000000)
-      throw new Error("Invalid advent claim time");
-    const rngmas = state.rngmas ?? emptyRngmas();
-    const day = action.day;
-    if (day === ADVENT_FINALE.day) {
-      if (!adventFinaleAt(at).openNow)
-        throw new Error("The RNGmas star is not open yet.");
-      if (rngmas.finale)
-        throw new Error("You already claimed the RNGmas star.");
-      const aura = RNGMAS_COSMETICS_BY_ID.get(ADVENT_FINALE.aura);
-      return {
-        ...state,
-        rngmas: { ...rngmas, finale: true },
-        owned: state.owned.includes(aura.id)
-          ? state.owned
-          : [...state.owned, aura.id],
-        history: appendHistory(state.history, [
-          {
-            id: action.eventId ?? `advent:${ADVENT_FINALE.day}:${at}`,
-            type: "advent-claim",
-            at,
-            day: ADVENT_FINALE.day,
-            productId: aura.id,
-            name: aura.name,
-          },
-        ]),
-      };
-    }
-    const reward = adventRewardFor(day);
-    if (!reward) throw new Error("That advent door does not exist.");
-    if (!adventDoorAt(day, at).openNow)
-      throw new Error("That advent door is not open.");
-    if (rngmas.claimed.includes(day))
-      throw new Error("You already opened that advent door.");
-    const claimed = [...rngmas.claimed, day].sort((a, b) => a - b);
-    const row = {
-      id: action.eventId ?? `advent:${day}:${at}`,
-      type: "advent-claim",
-      at,
-      day,
-      ...(reward.ep ? { ep: reward.ep } : {}),
-      ...(reward.aura
-        ? { productId: reward.aura, name: reward.item.name }
-        : {}),
-    };
-    if (reward.ep) {
-      const balance = state.balance + reward.ep;
-      const totalEarned = state.totalEarned + reward.ep;
-      if (!validAmount(balance) || !validAmount(totalEarned))
-        throw new Error("EP balance limit reached.");
-      return {
-        ...state,
-        balance,
-        totalEarned,
-        rngmas: { ...rngmas, claimed },
-        history: appendHistory(state.history, [row]),
-      };
-    }
-    return {
-      ...state,
-      rngmas: { ...rngmas, claimed },
-      owned: state.owned.includes(reward.aura)
-        ? state.owned
-        : [...state.owned, reward.aura],
-      history: appendHistory(state.history, [row]),
-    };
-  }
-  if (action.type === "claim-winter-daily") {
-    const at = action.at ?? Math.ceil(gameNow());
-    if (!validAmount(at) || !rngmasWeekAt(at))
-      throw new Error("The winter festival is closed.");
-    const rngmas = state.rngmas ?? emptyRngmas();
-    const festival = rngmas.festival ?? emptyWinterFestival();
-    const tasks = winterDailyTasks(at);
-    const task = tasks.find((entry) => entry.id === action.id);
-    if (!task) throw new Error("That daily task is not open today.");
-    if ((festival.daily?.claimed ?? []).includes(task.id))
-      throw new Error("This daily task was already collected.");
-    if (winterDailyProgress(festival.daily, task) < task.goal)
-      throw new Error("Finish this daily task first.");
-    const balance = state.balance + task.ep;
-    const totalEarned = state.totalEarned + task.ep;
-    if (!validAmount(balance) || !validAmount(totalEarned))
-      throw new Error("EP balance limit reached.");
-    if (
-      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - task.coins ||
-      (rngmas.snowcoins ?? 0) + task.coins > SNOWCOIN_CAP
-    )
-      throw new Error("Snowcoin limit reached.");
-    return {
-      ...state,
-      balance,
-      totalEarned,
-      rngmas: {
-        ...rngmas,
-        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + task.coins),
-        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + task.coins,
-        festival: {
-          ...festival,
-          daily: {
-            ...festival.daily,
-            claimed: [...(festival.daily?.claimed ?? []), task.id],
-          },
-        },
-      },
-      history: appendHistory(state.history, [
-        {
-          id:
-            action.eventId ?? `winter-daily:${festival.daily?.day}:${task.id}`,
-          type: "winter-daily",
+      throw new Error("Invalid reveal time.");
+
+    let balance = state.balance;
+    let totalEarned = state.totalEarned;
+    let owned = state.owned;
+    let pets = state.pets;
+    let battlePass = state.battlePass ?? emptyBattlePass();
+    let granted = null;
+    const reward = slot.reward;
+
+    if (reward.kind === "ep") {
+      balance += reward.ep;
+      totalEarned += reward.ep;
+      granted = { kind: "ep", ep: reward.ep };
+    } else if (reward.kind === "bpep") {
+      const season = battlePassSeason(at);
+      if (season.active) {
+        const synced = ensurePassSeason(state, at).battlePass;
+        const nextXp = Math.min(BATTLE_PASS_MAX_XP, synced.xp + reward.bpep);
+        const overflow = passOverflowAfter(synced, reward.bpep);
+        const overflowSteps =
+          overflow.claimed - (synced.overflow?.claimed ?? 0);
+        const bonusEP = overflowSteps > 0 ? passOverflowEP(overflowSteps) : 0;
+        balance += bonusEP;
+        totalEarned += bonusEP;
+        battlePass = { ...synced, xp: nextXp, overflow };
+        granted = {
+          kind: "bpep",
+          bpep: reward.bpep,
+          ...(bonusEP > 0 ? { overflowEP: bonusEP } : {}),
+        };
+      } else {
+        const fallbackEP = reward.bpep * 100;
+        balance += fallbackEP;
+        totalEarned += fallbackEP;
+        granted = { kind: "ep", ep: fallbackEP };
+      }
+    } else if (reward.kind === "boost") {
+      const boost = passBoostById(reward.boostId);
+      battlePass = {
+        ...battlePass,
+        boosts: grantBoost(
+          battlePass.boosts,
+          reward.boostId,
+          reward.charges,
           at,
-          missionId: task.id,
-          ep: task.ep,
-          coins: task.coins,
-          name: task.title,
-        },
-      ]),
-    };
-  }
-  if (action.type === "claim-ornament-milestone") {
-    const at = action.at ?? Math.ceil(gameNow());
-    if (!validAmount(at) || !rngmasWeekAt(at))
-      throw new Error("The winter festival is closed.");
-    const rngmas = state.rngmas ?? emptyRngmas();
-    const milestone = ornamentMilestoneFor(action.id);
-    if (!milestone) throw new Error("Unknown ornament milestone.");
-    const claimed = rngmas.ornaments?.claimed ?? [];
-    if (claimed.includes(milestone.id))
-      throw new Error("This ornament milestone was already collected.");
-    if ((rngmas.claimed?.length ?? 0) < milestone.at)
-      throw new Error("Light more ornaments first.");
-    const balance = state.balance + (milestone.ep ?? 0);
-    const totalEarned = state.totalEarned + (milestone.ep ?? 0);
+        ),
+      };
+      granted = {
+        kind: "boost",
+        boostId: reward.boostId,
+        name: boost?.name ?? reward.boostId,
+        charges: reward.charges,
+      };
+    } else if (reward.kind === "pet") {
+      const pet = petById.get(reward.petId);
+      if (pet && !pets.includes(pet.id)) {
+        const nextPets = [...pets, pet.id];
+        pets = PET_IDS.filter((id) => nextPets.includes(id));
+        granted = { kind: "pet", petId: pet.id, name: pet.name };
+      } else {
+        balance += reward.duplicateEP;
+        totalEarned += reward.duplicateEP;
+        granted = {
+          kind: "ep",
+          ep: reward.duplicateEP,
+          duplicateOf: pet?.name ?? "Companion",
+        };
+      }
+    } else if (reward.kind === "aura") {
+      const aura = chestAuraById.get(reward.auraId);
+      if (aura && !owned.includes(aura.id)) {
+        owned = [...owned, aura.id];
+        granted = { kind: "aura", auraId: aura.id, name: aura.name };
+      } else {
+        balance += reward.duplicateEP;
+        totalEarned += reward.duplicateEP;
+        granted = {
+          kind: "ep",
+          ep: reward.duplicateEP,
+          duplicateOf: aura?.name ?? "Aura",
+        };
+      }
+    } else {
+      throw new Error("Unsupported chest reward.");
+    }
+
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
-    const coins = milestone.coins ?? 0;
-    if (
-      (rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - coins ||
-      (rngmas.snowcoins ?? 0) + coins > SNOWCOIN_CAP
-    )
-      throw new Error("Snowcoin limit reached.");
-    if (
-      milestone.boost &&
-      boostCharges(state.battlePass?.boosts, milestone.boost) +
-        milestone.charges >
-        99
-    )
-      throw new Error(
-        `Use a ${passBoostById(milestone.boost)?.name ?? "boost"} charge before collecting; the 99-charge storage is full.`,
-      );
-    const owned = [...new Set(state.owned ?? [])];
-    if (milestone.ticket && !owned.includes(GOLDEN_TICKET_ID))
-      owned.push(GOLDEN_TICKET_ID);
+
+    const nextSlots = pending.slots.map((item, i) =>
+      i === index ? { ...item, revealed: true, granted } : item,
+    );
     return {
       ...state,
       balance,
       totalEarned,
       owned,
-      battlePass: milestone.boost
-        ? {
-            ...state.battlePass,
-            boosts: grantBoost(
-              state.battlePass?.boosts,
-              milestone.boost,
-              milestone.charges,
-              at,
-            ),
-          }
-        : state.battlePass,
-      rngmas: {
-        ...rngmas,
-        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + coins),
-        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + coins,
-        ornaments: { claimed: [...claimed, milestone.id] },
-        frostfallKeepsake:
-          rngmas.frostfallKeepsake === true || milestone.id === "ornaments-24",
-      },
-      history: appendHistory(state.history, [
-        {
-          id: action.eventId ?? `ornament-milestone:${milestone.id}`,
-          type: "winter-ornament",
-          at,
-          milestoneId: milestone.id,
-          ep: milestone.ep ?? 0,
-          coins,
-        },
-      ]),
+      pets,
+      battlePass,
+      pendingChest: { ...pending, slots: nextSlots },
     };
   }
-  if (
-    action.type === "winter-special-claim" ||
-    action.type === "winter-parcel"
-  ) {
-    const at = action.at ?? Math.ceil(gameNow());
-    if (!validAmount(at) || !rngmasWeekAt(at))
-      throw new Error("The winter festival is closed.");
-    const record = state.rngmas ?? emptyRngmas();
-    const festival = record.festival ?? emptyWinterFestival();
-    const mission = [...WINTER_SPECIAL_TASKS, ...WINTER_LIVE_EVENTS].find(
-      (item) => item.id === action.id,
-    );
-    if (!mission) throw new Error("Unknown winter activity.");
-    if (mission.start && (at < mission.start || at >= mission.end))
-      throw new Error("This live window is closed.");
-    const claimed = mission.start
-      ? festival.live[mission.id].claimed
-      : festival.claimed.includes(mission.id);
-    if (claimed) throw new Error("Reward already collected.");
-    if (action.type === "winter-parcel") {
-      if (mission.metric !== "donations")
-        throw new Error("This activity does not take parcels.");
-      const entry = festival.live[mission.id];
-      if (entry.count >= mission.goal)
-        throw new Error("All parcels are already sent.");
-      if ((record.snowcoins ?? 0) < 5) throw new Error("Not enough Snowcoins.");
-      return {
-        ...state,
-        rngmas: {
-          ...record,
-          snowcoins: record.snowcoins - 5,
-          festival: {
-            ...festival,
-            live: {
-              ...festival.live,
-              [mission.id]: { ...entry, count: entry.count + 1 },
-            },
-          },
-        },
-      };
-    }
-    if (winterFestivalCount(record, mission) < mission.goal)
-      throw new Error("Complete this activity first.");
-    if ((record.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - mission.coins)
-      throw new Error("Snowcoin limit reached.");
-    return {
-      ...state,
-      owned: mission.reward
-        ? [...new Set([...state.owned, mission.reward])]
-        : state.owned,
-      battlePass: mission.boost
-        ? {
-            ...state.battlePass,
-            boosts: grantBoost(
-              state.battlePass?.boosts,
-              mission.boost,
-              mission.charges,
-              at,
-            ),
-          }
-        : state.battlePass,
-      rngmas: {
-        ...record,
-        snowcoins: Math.min(
-          SNOWCOIN_CAP,
-          (record.snowcoins ?? 0) + mission.coins,
-        ),
-        snowcoinsEarned: (record.snowcoinsEarned ?? 0) + mission.coins,
-        festival: mission.start
-          ? {
-              ...festival,
-              rewardClaims: [...(festival.rewardClaims ?? []), mission.id],
-              live: {
-                ...festival.live,
-                [mission.id]: { ...festival.live[mission.id], claimed: true },
-              },
-            }
-          : {
-              ...festival,
-              rewardClaims: [...(festival.rewardClaims ?? []), mission.id],
-              claimed: [...festival.claimed, mission.id],
-            },
-      },
-      history: appendHistory(state.history, [
-        {
-          id: `winter-special:${mission.id}`,
-          type: "winter-reward",
-          at,
-          missionId: mission.id,
-          productId: mission.reward,
-          name: mission.reward
-            ? RNGMAS_COSMETICS_BY_ID.get(mission.reward).name
-            : mission.name,
-        },
-      ]),
-    };
-  }
-  if (
-    action.type === "winter-exchange" ||
-    action.type === "winter-market-buy"
-  ) {
-    const at = action.at ?? Math.ceil(gameNow());
+
+  if (action.type === "chest-complete") {
+    const pending = state.pendingChest;
+    if (!pending) return state;
+    if (!pending.slots.every((slot) => slot.revealed && slot.granted))
+      throw new Error("Open all six slots before closing the chest.");
+    const chest = chestById.get(pending.chestId);
+    const at = action.at ?? Math.ceil(Date.now());
     if (!validAmount(at) || at > 8640000000000000)
-      throw new Error("Invalid winter transaction time.");
-    const week = rngmasWeekAt(at);
-    const record = state.rngmas ?? emptyRngmas();
-    if (action.type === "winter-exchange") {
-      if (!week || week.index < 3)
-        throw new Error("The Snowcoin exchange is closed.");
-      const amount = action.amount;
-      if (
-        !Number.isSafeInteger(amount) ||
-        amount < 1 ||
-        amount > SNOWCOIN_EXCHANGE_CAP
-      )
-        throw new Error("Choose a whole number from 1 to 200.");
-      const exchanged = record.snowcoinsExchanged ?? 0;
-      if (exchanged + amount > SNOWCOIN_EXCHANGE_CAP)
-        throw new Error("The seasonal exchange limit is 200 Snowcoins.");
-      const cost = amount * SNOWCOIN_EXCHANGE_EP;
-      if (state.balance < cost)
-        throw new Error("Not enough EP for this exchange.");
-      if (
-        (record.snowcoins ?? 0) + amount > SNOWCOIN_CAP ||
-        (record.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - amount
-      )
-        throw new Error("Snowcoin limit reached.");
-      return {
-        ...state,
-        balance: state.balance - cost,
-        rngmas: {
-          ...record,
-          snowcoins: (record.snowcoins ?? 0) + amount,
-          snowcoinsEarned: (record.snowcoinsEarned ?? 0) + amount,
-          snowcoinsExchanged: exchanged + amount,
-        },
-        history: appendHistory(state.history, [
-          {
-            id: action.eventId ?? `winter-exchange:${at}:${exchanged}`,
-            type: "winter-exchange",
-            at,
-            ep: cost,
-            coins: amount,
-          },
-        ]),
-      };
-    }
-    if (!week) throw new Error("The Christmas market is closed.");
-    const item = WINTER_MARKET.find((item) => item.id === action.id);
-    if (!item || item.retired) throw new Error("Unknown winter stall.");
-    if (week.index < winterMarketUnlockWeek(item))
-      throw new Error("This stall has not opened yet.");
-    if ((record.marketPurchases ?? []).includes(item.id))
-      throw new Error("This stall reward was already bought.");
-    if ((record.snowcoins ?? 0) < item.price)
-      throw new Error("Not enough Snowcoins.");
-    return {
-      ...state,
-      rngmas: {
-        ...record,
-        snowcoins: record.snowcoins - item.price,
-        marketPurchases: [...(record.marketPurchases ?? []), item.id],
-      },
-      owned:
-        item.aura || item.cosmetic
-          ? [...new Set([...state.owned, item.aura || item.cosmetic])]
-          : state.owned,
-      battlePass:
-        item.aura || item.cosmetic
-          ? state.battlePass
-          : {
-              ...state.battlePass,
-              boosts: grantBoost(
-                state.battlePass?.boosts,
-                item.boost,
-                item.charges ?? 1,
-                at,
-              ),
-            },
-      history: appendHistory(state.history, [
-        {
-          id: `winter-market:${item.id}`,
-          type: "winter-market",
-          at,
-          itemId: item.id,
-          coins: item.price,
-        },
-      ]),
+      throw new Error("Invalid completion time.");
+    const prevStats = state.chests ?? emptyChestStats();
+    const tierKey = chest?.tier ?? "common";
+    const summary = chestHistorySummary(pending.slots);
+    const entry = {
+      id: pending.id,
+      type: "chest-open",
+      at,
+      chestId: pending.chestId,
+      price: pending.price,
+      totalEP: summary.totalEP,
+      slots: pending.slots.map((slot) => ({
+        number: slot.number,
+        tier: slot.tier,
+        granted: slot.granted,
+      })),
     };
-  }
-  if (
-    ["golem-smash", "claim-winter-week", "winter-game-play"].includes(
-      action.type,
-    )
-  ) {
-    const at = action.at ?? Math.ceil(gameNow());
-    if (!validAmount(at) || at > 8640000000000000)
-      throw new Error("Invalid activity time");
-    const week = rngmasWeekAt(at);
-    if (!week) throw new Error("No winter activity is open.");
-    const rngmas = state.rngmas ?? emptyRngmas();
-    const record = rngmas.golems[week.id];
-    if (record.defeated) throw new Error("Reward already collected.");
-    if (action.type === "winter-game-play") {
-      if (action.weekId !== week.id || week.metric === "damage")
-        throw new Error("This chapter is not open.");
-      if ((record.gameRounds ?? 0) >= WINTER_GAME_ROUNDS)
-        throw new Error("This game is already complete.");
-      if (action.turn !== (record.gameTurns ?? 0))
-        throw new Error("This move is no longer available.");
-      if ((record.gameTurns ?? 0) >= Number.MAX_SAFE_INTEGER)
-        throw new Error("Game turn limit reached.");
-      const move = playWinterGame(
-        week.id,
-        record.game,
-        action.choice,
-        action.entropy,
-      );
-      return {
-        ...state,
-        rngmas: {
-          ...rngmas,
-          golems: {
-            ...rngmas.golems,
-            [week.id]: {
-              ...record,
-              game: move.state,
-              gameTurns: (record.gameTurns ?? 0) + 1,
-              gameRounds: Math.min(
-                WINTER_GAME_ROUNDS,
-                (record.gameRounds ?? 0) + move.points,
-              ),
-            },
-          },
-        },
-      };
-    }
-    if (action.type === "golem-smash") {
-      if (week.metric !== "damage")
-        throw new Error("Golem Smash is not open this week.");
-      if (record.armed)
-        throw new Error("Roll to land your prepared strike first.");
-      if (record.damage >= week.hp)
-        throw new Error("The golem is defeated. Collect your reward.");
-      if (state.pendingRoll) throw new Error("Finish your current roll first.");
-      const quantity = action.quantity ?? 1;
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10)
-        throw new Error("Choose between one and ten strikes.");
-      if (state.balance < GOLEM_SMASH_COST * quantity)
-        throw new Error("Not enough EP to prepare a strike.");
-      return {
-        ...state,
-        balance: state.balance - GOLEM_SMASH_COST * quantity,
-        rngmas: {
-          ...rngmas,
-          golems: {
-            ...rngmas.golems,
-            [week.id]: { ...record, armed: true, queued: quantity },
-          },
-        },
-      };
-    }
-    const count = winterChapterCount(rngmas, week);
-    if (count < week.goal && !winterChapterReady(rngmas, week))
-      throw new Error("Complete this week's activity first.");
-    if (
-      !validAmount(state.balance + week.ep) ||
-      !validAmount(state.totalEarned + week.ep)
-    )
-      throw new Error("EP balance limit reached.");
-    if ((rngmas.snowcoinsEarned ?? 0) > Number.MAX_SAFE_INTEGER - week.coins)
-      throw new Error("Snowcoin limit reached.");
-    const aura = RNGMAS_COSMETICS_BY_ID.get(week.reward);
     return {
       ...state,
-      balance: state.balance + week.ep,
-      totalEarned: state.totalEarned + week.ep,
-      battlePass: {
-        ...state.battlePass,
-        boosts: grantBoost(
-          state.battlePass?.boosts,
-          week.boost,
-          week.charges,
-          at,
-        ),
-      },
-      owned: [...new Set([...state.owned, week.reward])],
-      rngmas: {
-        ...rngmas,
-        snowcoins: Math.min(SNOWCOIN_CAP, (rngmas.snowcoins ?? 0) + week.coins),
-        snowcoinsEarned: (rngmas.snowcoinsEarned ?? 0) + week.coins,
-        golems: {
-          ...rngmas.golems,
-          [week.id]: { ...record, defeated: true, armed: false, queued: 0 },
+      pendingChest: null,
+      chests: {
+        opened: prevStats.opened + 1,
+        spent: prevStats.spent + pending.price,
+        byTier: {
+          ...prevStats.byTier,
+          [tierKey]: (prevStats.byTier?.[tierKey] ?? 0) + 1,
         },
       },
-      history: appendHistory(state.history, [
-        {
-          id: `golem-reward:${week.id}`,
-          type: "golem-reward",
-          at,
-          golemId: week.id,
-          productId: aura.id,
-          name: aura.name,
-        },
-      ]),
+      history: appendHistory(state.history, [entry]),
     };
   }
 
@@ -2367,18 +2055,9 @@ function applyEvent(state, action) {
       rollbackMultiplier(state.rollbacks ?? 0) *
       surplusMultiplier(state.surplusBanked ?? 0);
     const skillMultiplier = skillWalletMultiplier(fired);
-    // A running pass boost multiplies what this roll banks. It is counted
-    // separately so the activity log can show it honestly.
     const boostFactor = boostMultiplier(
       state.battlePass?.boosts,
       action.at ?? Date.now(),
-    );
-    // New Year's Eve adds a world multiplier on 31 December UTC, one step per
-    // hour. It is free (no charge is spent) and stacks with the player's own
-    // boosts, so the day reads as an event rather than a purchase.
-    const eventFactor = newYearMultiplier(
-      action.at ?? Date.now(),
-      action.rolledAt ?? action.at ?? Date.now(),
     );
 
     const pending =
@@ -2399,7 +2078,6 @@ function applyEvent(state, action) {
         baseMultiplier *
         skillMultiplier *
         boostFactor *
-        eventFactor *
         (key === 0 ? reaperMultiplier : 1);
       const credit =
         multiplier === 1
@@ -2578,27 +2256,9 @@ function applyEvent(state, action) {
         productId: droppedPet,
         name: petById.get(droppedPet).name,
       });
-    const previousRngmas = state.rngmas ?? emptyRngmas();
-    const nextRngmas =
-      action.source === "offline"
-        ? state.rngmas
-        : recordWinterRoll(previousRngmas, committed.scored, at);
-    const week = action.source === "offline" ? null : rngmasWeekAt(at);
-    const previousGolem =
-      week?.metric === "damage" && previousRngmas.golems[week.id];
-    const nextGolem = week?.metric === "damage" && nextRngmas?.golems[week.id];
-    const refund =
-      previousGolem?.armed &&
-      previousGolem.damage < week.hp &&
-      nextGolem?.damage >= week.hp
-        ? Math.max(0, (previousGolem.queued ?? 1) - 1) * GOLEM_SMASH_COST
-        : 0;
-    if (!validAmount(balance + refund))
-      throw new Error("EP balance limit reached.");
     return {
       ...state,
       history: appendHistory(state.history, events),
-      rngmas: nextRngmas,
       tasks,
       battlePass,
       pendingRoll: null,
@@ -2609,7 +2269,7 @@ function applyEvent(state, action) {
         skillChargeFactor(fired),
       ),
       skillCharge: chargeAfterSettlement(state, id, action.source),
-      balance: balance + refund,
+      balance,
       totalEarned,
       cycleEarnedEP: cycleEP,
       discovered: [...discovered],
@@ -3287,12 +2947,40 @@ function parseHistory(value) {
       )
         return [];
       next = { ...base, seasonId: e.seasonId, name: e.name, ep: e.ep };
-    } else if (e.type === "winter-cabin") {
+    } else if (e.type === "chest-open") {
+      const chest = chestById.get(e.chestId);
       if (
-        e.giftId != null &&
-        !WINTER_CABIN_GIFTS.some((gift) => gift.id === e.giftId)
+        !chest ||
+        !validAmount(e.price) ||
+        !Array.isArray(e.slots) ||
+        e.slots.length !== CHEST_SLOT_COUNT
       )
         return [];
+      const slots = [];
+      for (const s of e.slots) {
+        if (
+          !s ||
+          typeof s !== "object" ||
+          Array.isArray(s) ||
+          !Number.isInteger(s.number) ||
+          s.number < 0 ||
+          s.number > 1_000_000 ||
+          typeof s.tier !== "string"
+        )
+          return [];
+        const granted = parseGranted(s.granted);
+        if (!granted) return [];
+        slots.push({ number: s.number, tier: s.tier, granted });
+      }
+      next = {
+        ...base,
+        chestId: e.chestId,
+        price: e.price,
+        totalEP: validAmount(e.totalEP) ? e.totalEP : 0,
+        slots,
+      };
+    } else if (e.type === "winter-cabin") {
+      if (e.giftId != null && !LEGACY_CABIN_GIFT_IDS.has(e.giftId)) return [];
       next = { ...base, ...(e.giftId ? { giftId: e.giftId } : {}) };
     } else if (e.type === "winter-exchange") {
       if (
@@ -3304,7 +2992,7 @@ function parseHistory(value) {
         return [];
       next = { ...base, coins: e.coins, ep: e.ep };
     } else if (e.type === "winter-reward") {
-      const mission = [...WINTER_SPECIAL_TASKS, ...WINTER_LIVE_EVENTS].find(
+      const mission = LEGACY_WINTER_MISSIONS.find(
         (item) => item.id === e.missionId,
       );
       if (
@@ -3321,7 +3009,7 @@ function parseHistory(value) {
         name: e.name,
       };
     } else if (e.type === "winter-market") {
-      const item = WINTER_MARKET.find((item) => item.id === e.itemId);
+      const item = LEGACY_WINTER_MARKET.find((item) => item.id === e.itemId);
       if (
         !item ||
         !Number.isSafeInteger(e.coins) ||
@@ -3330,21 +3018,45 @@ function parseHistory(value) {
       )
         return [];
       next = { ...base, itemId: item.id, coins: e.coins };
-    } else if (e.type === "advent-claim") {
-      if (!Number.isInteger(e.day) || e.day < 1 || e.day > ADVENT_FINALE.day)
+    } else if (e.type === "winter-daily") {
+      if (
+        typeof e.missionId !== "string" ||
+        !e.missionId ||
+        e.missionId.length > 80 ||
+        typeof e.name !== "string" ||
+        e.name.length > 120
+      )
         return [];
-      const reward = adventRewardFor(e.day);
+      next = {
+        ...base,
+        missionId: e.missionId,
+        name: e.name,
+        ...(validAmount(e.coins) ? { coins: e.coins } : {}),
+        ...(validAmount(e.ep) ? { ep: e.ep } : {}),
+      };
+    } else if (e.type === "winter-ornament") {
+      if (
+        typeof e.milestoneId !== "string" ||
+        !e.milestoneId ||
+        e.milestoneId.length > 60
+      )
+        return [];
+      next = {
+        ...base,
+        milestoneId: e.milestoneId,
+        ...(validAmount(e.ep) ? { ep: e.ep } : {}),
+        ...(validAmount(e.coins) ? { coins: e.coins } : {}),
+      };
+    } else if (e.type === "advent-claim") {
+      if (
+        !Number.isInteger(e.day) ||
+        e.day < 1 ||
+        e.day > LEGACY_ADVENT_FINALE.day
+      )
+        return [];
+      const reward = legacyAdventReward(e.day);
       if (!reward) return [];
-      if (e.day === ADVENT_FINALE.day) {
-        if (typeof e.name !== "string" || !e.name || e.name.length > 100)
-          return [];
-        next = {
-          ...base,
-          day: e.day,
-          productId: ADVENT_FINALE.aura,
-          name: e.name,
-        };
-      } else if (reward.ep) {
+      if (reward.ep) {
         if (!validAmount(e.ep) || e.ep < 1) return [];
         next = { ...base, day: e.day, ep: e.ep };
       } else {
@@ -3358,7 +3070,7 @@ function parseHistory(value) {
         };
       }
     } else if (e.type === "golem-smash") {
-      const week = RNGMAS_WEEKS.find((entry) => entry.id === e.golemId);
+      const week = LEGACY_RNGMAS_WEEKS.find((entry) => entry.id === e.golemId);
       if (
         !week ||
         !validAmount(e.damage) ||
@@ -3380,7 +3092,7 @@ function parseHistory(value) {
         ep: e.ep,
       };
     } else if (e.type === "golem-reward") {
-      const week = RNGMAS_WEEKS.find((entry) => entry.id === e.golemId);
+      const week = LEGACY_RNGMAS_WEEKS.find((entry) => entry.id === e.golemId);
       if (
         !week ||
         e.productId !== week.reward ||

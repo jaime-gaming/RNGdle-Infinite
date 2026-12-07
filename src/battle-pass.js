@@ -1,29 +1,28 @@
 import { gameNow } from "./game-clock.js";
-import { RNGMAS_END, RNGMAS_START } from "./rngmas.js";
+import { RNGMAS_END } from "./rngmas.js";
 
-// Only the live pass is listed. First Light is retired: its name, track, theme
-// and rewards are gone, while everything it granted (owned cosmetics, pass
-// history and archive rows) stays in the save and stays readable.
+// RETIREMENT: First Light (season 1) and RNGmas 2026 (season 2) are retired.
+// Only the live season is listed here; earned cosmetics, pass history and
+// archive rows from earlier seasons stay readable in the save.
 export const BATTLE_PASS_SEASONS = [
-  // The winter pass opens and closes with the RNGmas event itself. Both bounds
-  // come from the event, so a schedule change can never leave the track running
-  // after the festival it rewards, or close it while claims are still opening.
   {
-    index: 2,
-    id: "season-2",
-    start: RNGMAS_START,
-    end: RNGMAS_END,
-    name: "RNGmas 2026",
-    theme: "Frostfall settles over the winter reward track.",
+    index: 3,
+    id: "season-3",
+    start: RNGMAS_END,
+    end: Date.UTC(2027, 1, 1, 0, 0, 0),
+    name: "Quiet Frost",
+    theme: "A clean white start. The year opens at zero.",
     themeAvailable: false,
-    accent: "#7dd3fc",
+    accent: "#a5b4fc",
   },
 ];
 export const BATTLE_PASS_CURRENT_SEASON = BATTLE_PASS_SEASONS.at(-1);
 export const BATTLE_PASS_FIRST_START = BATTLE_PASS_SEASONS[0].start;
-// Retired season 1 still anchors the Festival handover and old save rows, so its
-// start/end stay as data even though no pass runs there any more.
-const RETIRED_SEASON_ENDS = { 1: Date.UTC(2026, 11, 1, 0, 0, 0) };
+// RETIREMENT: keep end timestamps for archived seasons 1 and 2.
+const RETIRED_SEASON_ENDS = {
+  1: Date.UTC(2026, 11, 1, 0, 0, 0),
+  2: RNGMAS_END,
+};
 // Compatibility fallback for legacy records without an explicit season end.
 // Live seasons should declare their own `end` or `durationMs` in the table.
 export const BATTLE_PASS_SEASON_MS = 28 * 24 * 60 * 60 * 1000;
@@ -173,6 +172,42 @@ export const BATTLE_PASS_VARIANT = {
 
 export const BATTLE_PASS_COSMETICS = [
   {
+    id: "pass-zero-mark",
+    kind: "aura",
+    name: "Zero Mark",
+    family: "battle-pass",
+    eventOnly: true,
+    passReward: true,
+    swatch: ["#1e1b4b", "#a5b4fc"],
+    icon: "orbit",
+    description:
+      "Quiet Frost free track: crisp indigo rings marking the reset at zero. Permanent and cosmetic only.",
+  },
+  {
+    id: "pass-silver-thread",
+    kind: "aura",
+    name: "Silver Thread",
+    family: "battle-pass",
+    eventOnly: true,
+    passReward: true,
+    swatch: ["#0f172a", "#cbd5e1"],
+    icon: "circuit",
+    description:
+      "Quiet Frost premium track: fine silver tracery woven over slate glass. Permanent and cosmetic only.",
+  },
+  {
+    id: "pass-horizon-crown",
+    kind: "aura",
+    name: "Horizon Crown",
+    family: "battle-pass",
+    eventOnly: true,
+    passReward: true,
+    swatch: ["#1e1b4b", "#e0e7ff"],
+    icon: "solstice",
+    description:
+      "Quiet Frost premium finale: a pale periwinkle halo over midnight steel. Permanent and cosmetic only.",
+  },
+  {
     id: "pass-snowglobe",
     kind: "aura",
     name: "Snowglobe",
@@ -181,8 +216,7 @@ export const BATTLE_PASS_COSMETICS = [
     passReward: true,
     swatch: ["#164e63", "#cffafe"],
     icon: "frost",
-    description:
-      "RNGmas 2026 free track: an icy seal and drifting snow. Permanent and cosmetic only.",
+    description: "A permanent aura preserved from Season 2. Cosmetic only.",
   },
   {
     id: "pass-carillon",
@@ -193,8 +227,7 @@ export const BATTLE_PASS_COSMETICS = [
     passReward: true,
     swatch: ["#312e81", "#c4b5fd"],
     icon: "bell",
-    description:
-      "RNGmas 2026 premium track: silver bells in a violet winter sky. Permanent and cosmetic only.",
+    description: "A permanent aura preserved from Season 2. Cosmetic only.",
   },
   {
     id: "pass-polar-crown",
@@ -205,8 +238,7 @@ export const BATTLE_PASS_COSMETICS = [
     passReward: true,
     swatch: ["#064e3b", "#a7f3d0"],
     icon: "spark",
-    description:
-      "RNGmas 2026 premium finale: a winter star above an emerald frost crown. Permanent and cosmetic only.",
+    description: "A permanent aura preserved from Season 2. Cosmetic only.",
   },
   {
     id: "pass-prism",
@@ -353,16 +385,16 @@ export const BATTLE_PASS_REWARDS = Array.from(
   },
 );
 
-export const RNGMAS_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
+export const SEASON_3_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
   ({ level, free, premium }) => {
-    const winter = (reward, track) => {
+    const seasonal = (reward, track) => {
       const special =
         track === "free" && level === 10
-          ? "pass-snowglobe"
+          ? "pass-zero-mark"
           : track === "premium" && level === 20
-            ? "pass-carillon"
+            ? "pass-silver-thread"
             : track === "premium" && level === 30
-              ? "pass-polar-crown"
+              ? "pass-horizon-crown"
               : null;
       if (special) {
         const cosmetic = BATTLE_PASS_COSMETICS.find(
@@ -377,23 +409,20 @@ export const RNGMAS_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
       }
       return {
         ...reward,
-        ep: Math.round((reward.ep * 0.85) / 1000) * 1000,
+        ep: Math.round((reward.ep * 0.9) / 1000) * 1000,
         ...(reward.boost ? { boost: { ...reward.boost } } : {}),
       };
     };
     return {
       level,
-      free: winter(free, "free"),
-      premium: winter(premium, "premium"),
+      free: seasonal(free, "free"),
+      premium: seasonal(premium, "premium"),
     };
   },
 );
 
-// First Light (season 1) has no live track any more, so every lookup resolves
-// to the season that is actually running. A stale save can never be paid from a
-// retired table.
 export function passRewardsFor() {
-  return RNGMAS_PASS_REWARDS;
+  return SEASON_3_PASS_REWARDS;
 }
 
 export const PASS_METRICS = [

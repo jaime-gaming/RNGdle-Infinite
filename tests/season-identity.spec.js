@@ -166,23 +166,23 @@ test("the month palette stays valid while only configured seasons are exposed", 
   expect(before).not.toHaveProperty("daysLong");
 
   const active = battlePassSeason(BATTLE_PASS_FIRST_START);
-  expect(active.index).toBe(2);
-  expect(active.id).toBe("season-2");
+  expect(active.index).toBe(3);
+  expect(active.id).toBe("season-3");
   expect(active.active).toBe(true);
-  expect(active.name).toBe("RNGmas 2026");
-  expect(active.name).toBe(passSeasonName(2));
+  expect(active.name).toBe("Quiet Frost");
+  expect(active.name).toBe(passSeasonName(3));
   expect(active).not.toHaveProperty("nextName");
-  expect(seasonNumber(active.id)).toBe(2);
-  expect(seasonLabel(active.id)).toBe(`Season 2 ${"\u00b7"} ${active.name}`);
-  // The retired season keeps a neutral label instead of a missing one.
+  expect(seasonNumber(active.id)).toBe(3);
+  expect(seasonLabel(active.id)).toBe(`Season 3 ${"\u00b7"} ${active.name}`);
   expect(seasonLabel("season-1")).toBe("Season 1");
+  expect(seasonLabel("season-2")).toBe("Season 2");
 
   const closed = battlePassSeason(
     BATTLE_PASS_FIRST_START + BATTLE_PASS_SEASON_MS,
   );
-  expect(closed.id).toBe("season-2");
-  expect(closed.active).toBe(true);
-  expect(closed.name).toBe("RNGmas 2026");
+  expect(closed.id).toBe("season-3");
+  expect(closed.active).toBe(false);
+  expect(closed.name).toBe("Quiet Frost");
 
   expect(passSeasonIdentity(1).lap).toBe(1);
   expect(passSeasonIdentity(13).lap).toBe(2);

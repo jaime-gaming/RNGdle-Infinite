@@ -100,13 +100,14 @@ export function isGamePath(pathname) {
   return typeof pathname === "string" && pathname.startsWith(GAME_PREFIX);
 }
 
-function jsonResponse(status, body) {
+function jsonResponse(status, body, extraHeaders = null) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
+      ...(extraHeaders ?? {}),
     },
   });
 }
@@ -556,6 +557,24 @@ export function createGameEndpoint({
       }
     }
 
-    return jsonResponse(rollResponse.status, result);
+    const extraHeaders = {};
+    if (rollResponse.status === 429) {
+      const upstreamRetryAfter = rollResponse.headers?.get?.("Retry-After");
+      if (upstreamRetryAfter) {
+        extraHeaders["Retry-After"] = upstreamRetryAfter;
+      } else if (
+        Number.isFinite(result?.retryAfterMs) &&
+        result.retryAfterMs > 0
+      ) {
+        extraHeaders["Retry-After"] = String(
+          Math.max(1, Math.ceil(result.retryAfterMs / 1000)),
+        );
+      } else if (Number.isFinite(result?.retryAfter) && result.retryAfter > 0) {
+        extraHeaders["Retry-After"] = String(
+          Math.max(1, Math.ceil(result.retryAfter)),
+        );
+      }
+    }
+    return jsonResponse(rollResponse.status, result, extraHeaders);
   };
 }

@@ -106,7 +106,8 @@ test("the shop hub links match the shelf pages it renders", () => {
   const shop = fs.readFileSync("src/components/Shop.jsx", "utf8");
   const data = fs.readFileSync("src/shop-data.js", "utf8");
   const companion = fs.readFileSync("src/components/PetShelf.jsx", "utf8");
-  const source = `${shop}\n${companion}`;
+  const chests = fs.readFileSync("src/components/ChestsShelf.jsx", "utf8");
+  const source = `${shop}\n${companion}\n${chests}`;
 
   const ids = [
     ...data.matchAll(
@@ -131,6 +132,7 @@ test("the shop hub links match the shelf pages it renders", () => {
       "pace",
       "companions",
       "auras",
+      "chests",
       "offline",
       "tools",
       "more",

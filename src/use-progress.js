@@ -1,4 +1,3 @@
-import { winterGameEntropy } from "./winter-games.js";
 import { unpackVaultSave } from "./save-codec.js";
 import { packDeviceSave } from "./local-save.js";
 import { gameNow } from "./game-clock";
@@ -1094,36 +1093,38 @@ export function useProgress({
     });
 
     let active = true;
+    let flushing = false;
     let retryTimer = null;
+    const isStale = () =>
+      !active ||
+      cloudWriteVersion.current !== version ||
+      cloudGate.current.userId !== userId ||
+      !cloudGate.current.ready;
     const flush = async () => {
+      if (flushing || isStale()) return;
+      flushing = true;
       globalThis.removeEventListener?.("focus", flush);
       document.removeEventListener?.("visibilitychange", onFlushVisibility);
-      if (
-        !active ||
-        cloudWriteVersion.current !== version ||
-        cloudGate.current.userId !== userId ||
-        !cloudGate.current.ready
-      )
+      let cooldownMs = 0;
+      try {
+        cooldownMs = await cloudSaveWriteCooldownMs(userId);
+      } catch {
+        cooldownMs = 0;
+      }
+      if (isStale()) {
+        flushing = false;
         return;
-      // Evitar rate-limits: si el cooldown de escritura de Cloud no ha
-      // pasado, reprogramar el flush para después del cooldown en lugar de
-      // dejar que el servidor rechace la escritura.
-      const cooldownMs = await cloudSaveWriteCooldownMs(userId);
+      }
       if (cooldownMs > 0) {
-        const debounceTimer = setTimeout(() => {
+        flushing = false;
+        clearTimeout(cloudWriteDebounceTimer.current);
+        cloudWriteDebounceTimer.current = setTimeout(() => {
           void flush();
-        }, cooldownMs + 150);
-        cloudWriteDebounceTimer.current = debounceTimer;
+        }, cooldownMs + 250);
         return;
       }
       const task = enqueueSerial(cloudQueue, () => {
-        if (
-          !active ||
-          cloudWriteVersion.current !== version ||
-          cloudGate.current.userId !== userId ||
-          !cloudGate.current.ready
-        )
-          return null;
+        if (isStale()) return null;
         if (readCloudOwner() !== userId) {
           const error =
             "This device’s saved copy belongs to a different or unverified account. Reload progress before saving online.";
@@ -1142,6 +1143,9 @@ export function useProgress({
           localOwner: userId,
           storage: localStorage,
         });
+      });
+      task.finally(() => {
+        flushing = false;
       });
       task
         .then((result) => {
@@ -2351,8 +2355,6 @@ export function useProgress({
                       .toLowerCase(),
                   }
                 : action;
-          if (action.type === "winter-game-play")
-            progressAction.entropy = winterGameEntropy();
           next = applyProgress(previous, progressAction);
           if (action.type === "register-cloud" && auth.userId) {
             if (maintenance)

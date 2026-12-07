@@ -46,7 +46,7 @@ test("the hub is an index of shelf buttons, and each one is its own page", async
   await waitForApp(page);
   const hub = page.getByRole("navigation", { name: "Shop sections" });
   await expect(hub).toBeVisible();
-  await expect(hub.getByRole("link")).toHaveCount(7);
+  await expect(hub.getByRole("link")).toHaveCount(8);
 
   await expect(page.locator(".shop-card[data-product]")).toHaveCount(0);
   await expect(
@@ -58,6 +58,7 @@ test("the hub is an index of shelf buttons, and each one is its own page", async
     ["pace", "Pace"],
     ["companions", "Companions"],
     ["auras", "Auras"],
+    ["chests", "Chests"],
     ["offline", "Offline"],
     ["tools", "Tools"],
     ["more", "More"],

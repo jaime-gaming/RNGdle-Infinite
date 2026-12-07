@@ -41,7 +41,8 @@ function Probe() {
 }
 
 export async function run() {
-  const season = battlePassSeason(Date.now());
+  const seasonAt = Date.UTC(2027, 0, 10, 12);
+  const season = battlePassSeason(seasonAt);
   const stale = {
     ...emptyProgress(),
     profile: {
@@ -50,10 +51,9 @@ export async function run() {
       createdAt: 1,
       local: true,
     },
-    // A finished season-1 run, which is what a returning player has.
     battlePass: {
       ...emptyBattlePass(),
-      seasonId: "season-1",
+      seasonId: "season-2",
       xp: BATTLE_PASS_MAX_XP,
       premium: true,
     },
@@ -69,13 +69,12 @@ export async function run() {
 
   const before = latest.progress.battlePass.seasonId;
   check(
-    before === "season-1",
+    before === "season-2",
     `the stale save starts on its old season (${before})`,
   );
 
-  // This is exactly what the app effect does on first load.
   const result = await act(async () =>
-    latest.dispatch({ type: "initialize-pass-season" }),
+    latest.dispatch({ type: "initialize-pass-season", at: seasonAt }),
   );
   await settle();
   check(result?.ok !== false, "the season switch is accepted");
@@ -99,7 +98,7 @@ export async function run() {
   // Nothing was lost: the old run is archived with its level.
   const archive = latest.progress.battlePass.archive ?? [];
   check(
-    archive.some((entry) => entry.seasonId === "season-1"),
+    archive.some((entry) => entry.seasonId === "season-2"),
     "the finished season is archived, not discarded",
   );
 
@@ -123,18 +122,15 @@ export async function run() {
   // The device copy becomes unreadable while the tab stays open.
   localStorage.setItem(PROGRESS_KEY, "{not json");
   const unreadable = await act(async () =>
-    latest.dispatch({ type: "initialize-pass-season" }),
+    latest.dispatch({ type: "initialize-pass-season", at: seasonAt }),
   );
   await settle();
-  // Rewards must never be granted onto a copy that cannot be read back: that
-  // would overwrite the disk with stale state. Refusing is the safe answer, and
-  // the old season stays visible until the save can be opened again.
   check(
     unreadable?.ok === false,
     "an unreadable device copy refuses the switch instead of guessing",
   );
   check(
-    latest.progress.battlePass.seasonId === "season-1" &&
+    latest.progress.battlePass.seasonId === "season-2" &&
       latest.progress.battlePass.xp === BATTLE_PASS_MAX_XP,
     "a refused switch leaves the loaded save exactly as it was",
   );

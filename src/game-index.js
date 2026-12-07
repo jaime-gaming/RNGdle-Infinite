@@ -4,6 +4,59 @@ import { originalsByNumber } from "./infinite-badges.js";
 import { rankScore, lowerBound } from "./probability.js";
 import { findEquation, getContributors } from "./contributors.js";
 
+import { randomInt, randomNumber } from "./random.js";
+
+export function createScoreTable(epBuffer, { originals = true } = {}) {
+  if (epBuffer.byteLength !== manifest.files.ep.inflatedBytes)
+    throw new Error("Invalid scoring index size");
+  const view = new DataView(epBuffer);
+  const scores = new Uint32Array(manifest.population);
+  for (let i = 0; i < scores.length; i++)
+    scores[i] = view.getUint32(i * 4, true);
+  if (originals)
+    for (const [number, badges] of originalsByNumber) {
+      scores[number] += badges.reduce((sum, b) => sum + b.ep, 0);
+    }
+  const tierPools = new Map();
+  function tierOfScore(score) {
+    return manifest.tiers.findLast((t) => score >= t.minEP)?.id ?? "trash";
+  }
+  function drawForMinTier(minTier, count = 6, cryptoProvider) {
+    const floor = manifest.tiers.find((t) => t.id === minTier);
+    if (!floor) throw new RangeError("Unknown minimum tier");
+    if (!Number.isSafeInteger(count) || count < 1 || count > 24)
+      throw new RangeError("Invalid draw count");
+    const minEP = floor.minEP;
+    const dense = floor.count >= 50000;
+    const draws = [];
+    if (dense) {
+      for (let i = 0; i < count; i += 1) {
+        let number;
+        do {
+          number = randomNumber(cryptoProvider);
+        } while (scores[number] < minEP);
+        draws.push({ number, tier: tierOfScore(scores[number]) });
+      }
+      return draws;
+    }
+    let pool = tierPools.get(minTier);
+    if (!pool) {
+      const list = [];
+      for (let n = 0; n < scores.length; n += 1) {
+        if (scores[n] >= minEP) list.push(n);
+      }
+      pool = Uint32Array.from(list);
+      tierPools.set(minTier, pool);
+    }
+    for (let i = 0; i < count; i += 1) {
+      const number = pool[randomInt(pool.length, cryptoProvider)];
+      draws.push({ number, tier: tierOfScore(scores[number]) });
+    }
+    return draws;
+  }
+  return { scores, tierOfScore, drawForMinTier };
+}
+
 export function createGameIndex(
   epBuffer,
   badgeBuffer,

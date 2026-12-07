@@ -5,18 +5,33 @@ const ACCOUNT_SECURITY_COLLECTION = "account_security";
 const DEVICE_ID_KEY = "rng-infinite-device-id-v1";
 export const MAX_TRUSTED_DEVICES = 12;
 
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+
+function isValidDeviceId(value) {
+  return typeof value === "string" && DEVICE_ID_PATTERN.test(value);
+}
+
 function randomId() {
-  if (typeof crypto !== "undefined" && crypto.randomUUID)
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
     return crypto.randomUUID();
-  return `dev-${Date.now().toString(36)}-${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+      "",
+    );
+    return `dev-${hex}`;
+  }
+  throw new Error("Secure random generator is required for device IDs.");
 }
 
 export function deviceId(storage = globalThis.localStorage) {
   try {
     const existing = storage.getItem(DEVICE_ID_KEY);
-    if (typeof existing === "string" && existing) return existing;
+    if (isValidDeviceId(existing)) return existing;
     const next = randomId();
     storage.setItem(DEVICE_ID_KEY, next);
     return next;
@@ -27,7 +42,7 @@ export function deviceId(storage = globalThis.localStorage) {
 
 export function trustedDeviceIds(data) {
   const list = Array.isArray(data?.trusted_devices) ? data.trusted_devices : [];
-  return list.filter((id) => typeof id === "string" && id.length <= 128);
+  return list.filter(isValidDeviceId);
 }
 
 export function isTrustedDevice(data, id) {

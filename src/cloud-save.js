@@ -371,47 +371,15 @@ export function saveHasProgress(progress) {
   if (progress.rngweenLimited?.finaleEarned) return true;
   if (safeAmount(progress.blackFriday?.stamps) > 0) return true;
   if (progress.blackFriday?.skinEarned) return true;
-  if (uniqueIds(progress.rngmas?.claimed).size > 0) return true;
-  if (uniqueIds(progress.rngmas?.ornaments?.claimed).size > 0) return true;
   if (
-    progress.rngmas?.finale ||
-    progress.rngmas?.cabinGift ||
-    progress.rngmas?.cabinGifts?.length
+    progress.rngmas?.participant ||
+    progress.rngmas?.frostfallKeepsake ||
+    uniqueIds(progress.rngmas?.auras).size > 0 ||
+    uniqueIds(progress.rngmas?.skins).size > 0
   )
     return true;
-  if (
-    safeAmount(progress.rngmas?.snowcoinsEarned) > 0 ||
-    uniqueIds(progress.rngmas?.marketPurchases).size > 0
-  )
+  if (progress.pendingChest || safeAmount(progress.chests?.opened) > 0)
     return true;
-  if (
-    safeAmount(progress.rngmas?.festival?.rolls) > 0 ||
-    safeAmount(progress.rngmas?.festival?.seven) > 0 ||
-    (Array.isArray(progress.rngmas?.festival?.digits) &&
-      progress.rngmas.festival.digits.length > 0) ||
-    uniqueIds(progress.rngmas?.festival?.claimed).size > 0
-  )
-    return true;
-  if (
-    Object.values(progress.rngmas?.festival?.live ?? {}).some(
-      (entry) =>
-        safeAmount(entry?.count) > 0 ||
-        (Array.isArray(entry?.digits) && entry.digits.length > 0) ||
-        entry?.claimed,
-    )
-  )
-    return true;
-  for (const record of Object.values(progress.rngmas?.golems ?? {}))
-    if (
-      record?.defeated ||
-      safeAmount(record?.damage) > 0 ||
-      safeAmount(record?.count) > 0 ||
-      safeAmount(record?.gameRounds) > 0 ||
-      safeAmount(record?.gameTurns) > 0 ||
-      safeAmount(record?.rollMarks) > 0 ||
-      record?.armed === true
-    )
-      return true;
   if (passLifetimeXp(progress) > 0) return true;
   if (passLifetimeClaims(progress) > 0) return true;
   if (passLifetimePremium(progress) > 0) return true;
@@ -496,34 +464,16 @@ export function saveProgressScore(progress) {
   score += safeAmount(progress.surplusBanked) * 40;
   score += Math.round(Math.log10(safeAmount(tally.spent) + 1) * 80);
   score += safeAmount(progress.blackFriday?.stamps) * 40;
-  score += uniqueIds(progress.rngmas?.claimed).size * 25;
-  score += uniqueIds(progress.rngmas?.ornaments?.claimed).size * 75;
-  if (progress.rngmas?.finale) score += 100;
-  score += uniqueIds(progress.rngmas?.cabinGifts).size * 35;
-  if (progress.rngmas?.cabinGift) score += 100;
-  score += Math.min(1000, safeAmount(progress.rngmas?.snowcoinsEarned));
-  score +=
-    safeAmount(progress.rngmas?.festival?.rolls) +
-    safeAmount(progress.rngmas?.festival?.seven);
-  score += uniqueIds(progress.rngmas?.festival?.claimed).size * 50;
-  score +=
-    (Array.isArray(progress.rngmas?.festival?.digits)
-      ? progress.rngmas.festival.digits.length
-      : 0) * 3;
-  for (const entry of Object.values(progress.rngmas?.festival?.live ?? {}))
-    score +=
-      safeAmount(entry?.count) +
-      (entry?.claimed ? 50 : 0) +
-      (Array.isArray(entry?.digits) ? entry.digits.length : 0);
-
-  score += uniqueIds(progress.rngmas?.marketPurchases).size * 25;
-  for (const record of Object.values(progress.rngmas?.golems ?? {})) {
-    if (record?.defeated) score += 200;
-    score +=
-      safeAmount(record?.count) +
-      safeAmount(record?.gameRounds) +
-      safeAmount(record?.rollMarks);
-    score += Math.min(200, Math.round(safeAmount(record?.damage) / 10000));
+  if (progress.rngmas?.participant) score += 25;
+  if (progress.rngmas?.frostfallKeepsake) score += 150;
+  score += uniqueIds(progress.rngmas?.auras).size * 120;
+  score += uniqueIds(progress.rngmas?.skins).size * 120;
+  score += safeAmount(progress.chests?.opened) * 60;
+  if (progress.pendingChest) {
+    const revealed = Array.isArray(progress.pendingChest.slots)
+      ? progress.pendingChest.slots.filter((slot) => slot?.revealed).length
+      : 0;
+    score += 30 + revealed * 10;
   }
   score += Math.round(
     Math.log10(safeAmount(progress.blackFriday?.spent) + 1) * 60,
@@ -627,66 +577,34 @@ export function compareSaveRichness(local, cloud) {
   compareNumber(local.blackFriday?.stamps, cloud.blackFriday?.stamps);
   compareNumber(local.blackFriday?.spent, cloud.blackFriday?.spent);
   compareFlag(local.blackFriday?.skinEarned, cloud.blackFriday?.skinEarned);
-  compareNumber(
-    uniqueIds(local.rngmas?.claimed).size,
-    uniqueIds(cloud.rngmas?.claimed).size,
-  );
-  compareSet(
-    local.rngmas?.ornaments?.claimed,
-    cloud.rngmas?.ornaments?.claimed,
-  );
-  compareFlag(local.rngmas?.finale, cloud.rngmas?.finale);
-  compareFlag(local.rngmas?.cabinGift, cloud.rngmas?.cabinGift);
-  compareSet(local.rngmas?.cabinGifts, cloud.rngmas?.cabinGifts);
-  compareNumber(local.rngmas?.snowcoinsEarned, cloud.rngmas?.snowcoinsEarned);
-  compareNumber(
-    local.rngmas?.snowcoinsExchanged,
-    cloud.rngmas?.snowcoinsExchanged,
-  );
-  compareSet(local.rngmas?.marketPurchases, cloud.rngmas?.marketPurchases);
-  const lf = local.rngmas?.festival,
-    cf = cloud.rngmas?.festival;
-  compareNumber(lf?.rolls, cf?.rolls);
-  compareNumber(lf?.seven, cf?.seven);
-  compareSet(
-    Array.isArray(lf?.digits) ? lf.digits.map(String) : [],
-    Array.isArray(cf?.digits) ? cf.digits.map(String) : [],
-  );
-  compareSet(lf?.claimed, cf?.claimed);
-  compareSet(lf?.rewardClaims, cf?.rewardClaims);
-  for (const id of new Set([
-    ...Object.keys(lf?.live ?? {}),
-    ...Object.keys(cf?.live ?? {}),
-  ])) {
-    compareNumber(lf?.live?.[id]?.count, cf?.live?.[id]?.count);
-    compareFlag(lf?.live?.[id]?.claimed, cf?.live?.[id]?.claimed);
-    compareSet(
-      Array.isArray(lf?.live?.[id]?.digits)
-        ? lf.live[id].digits.map(String)
-        : [],
-      Array.isArray(cf?.live?.[id]?.digits)
-        ? cf.live[id].digits.map(String)
-        : [],
+  compareFlag(local.rngmas?.participant, cloud.rngmas?.participant);
+  compareFlag(local.rngmas?.frostfallKeepsake, cloud.rngmas?.frostfallKeepsake);
+  compareSet(local.rngmas?.auras, cloud.rngmas?.auras);
+  compareSet(local.rngmas?.skins, cloud.rngmas?.skins);
+  compareNumber(local.chests?.opened, cloud.chests?.opened);
+  compareNumber(local.chests?.spent, cloud.chests?.spent);
+  const localChest = local.pendingChest;
+  const cloudChest = cloud.pendingChest;
+  if (localChest && cloudChest) {
+    if (localChest.id === cloudChest.id) {
+      compareNumber(
+        (localChest.slots ?? []).filter((slot) => slot?.revealed).length,
+        (cloudChest.slots ?? []).filter((slot) => slot?.revealed).length,
+      );
+    } else {
+      localAhead = true;
+      cloudAhead = true;
+    }
+  } else if (localChest && !cloudChest) {
+    const settledInCloud = (cloud.history ?? []).some(
+      (entry) => entry?.type === "chest-open" && entry?.id === localChest.id,
     );
-  }
-  const localGolems = local.rngmas?.golems ?? {};
-  const cloudGolems = cloud.rngmas?.golems ?? {};
-  for (const id of new Set([
-    ...Object.keys(localGolems),
-    ...Object.keys(cloudGolems),
-  ])) {
-    compareNumber(localGolems[id]?.damage, cloudGolems[id]?.damage);
-    compareNumber(localGolems[id]?.count, cloudGolems[id]?.count);
-    compareNumber(localGolems[id]?.gameRounds, cloudGolems[id]?.gameRounds);
-    compareNumber(localGolems[id]?.gameTurns, cloudGolems[id]?.gameTurns);
-    compareNumber(localGolems[id]?.rollMarks, cloudGolems[id]?.rollMarks);
-    if (
-      !localGolems[id]?.defeated &&
-      !cloudGolems[id]?.defeated &&
-      localGolems[id]?.strikes === cloudGolems[id]?.strikes
-    )
-      compareNumber(localGolems[id]?.queued, cloudGolems[id]?.queued);
-    compareFlag(localGolems[id]?.defeated, cloudGolems[id]?.defeated);
+    if (!settledInCloud) localAhead = true;
+  } else if (cloudChest && !localChest) {
+    const settledInLocal = (local.history ?? []).some(
+      (entry) => entry?.type === "chest-open" && entry?.id === cloudChest.id,
+    );
+    if (!settledInLocal) cloudAhead = true;
   }
   compareNumber(passLifetimeXp(local), passLifetimeXp(cloud));
   compareNumber(passLifetimeClaims(local), passLifetimeClaims(cloud));
@@ -1105,6 +1023,34 @@ function cloudProfileSettingsDocument({
   };
 }
 
+const CLOUD_SAVE_WRITE_BUFFER_MS = 250;
+const lastLocalCloudWriteByUser = new Map();
+
+function monotonicNow() {
+  return typeof performance !== "undefined" &&
+    typeof performance.now === "function"
+    ? performance.now()
+    : Date.now();
+}
+
+function recordLocalCloudWrite(userId) {
+  if (!userId) return;
+  lastLocalCloudWriteByUser.set(userId, monotonicNow());
+}
+
+function localCloudWriteWaitMs(userId) {
+  if (!userId) return 0;
+  const previous = lastLocalCloudWriteByUser.get(userId);
+  if (previous == null) return 0;
+  const elapsed = monotonicNow() - previous;
+  return Math.max(
+    0,
+    Math.ceil(
+      CLOUD_SAVE_WRITE_INTERVAL_MS + CLOUD_SAVE_WRITE_BUFFER_MS - elapsed,
+    ),
+  );
+}
+
 function cloudSaveWriteLimitDocument() {
   return { last_write_at: serverTimestamp() };
 }
@@ -1116,14 +1062,20 @@ export function cloudSaveWriteWaitMs(limitData, now = Date.now()) {
     : Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
 }
 
-// Lee el documento de límite de escritura sin iniciar transacción y devuelve
-// los milisegundos restantes de espera (0 si se puede escribir ahora).
 export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
   if (!userId) return 0;
+  const localWait = localCloudWriteWaitMs(userId);
   const database = requireFirestore();
   const writeLimitReference = saveWriteLimitRef(database, userId);
   const snapshot = await getDoc(writeLimitReference);
-  return cloudSaveWriteWaitMs(snapshot.exists() ? snapshot.data() : null, now);
+  const serverWait = cloudSaveWriteWaitMs(
+    snapshot.exists() ? snapshot.data() : null,
+    now,
+  );
+  return Math.max(
+    localWait,
+    serverWait > 0 ? serverWait + CLOUD_SAVE_WRITE_BUFFER_MS : 0,
+  );
 }
 
 function isCloudWriteCooldownError(error) {
@@ -1132,16 +1084,22 @@ function isCloudWriteCooldownError(error) {
   );
 }
 
-async function runCloudTransaction(database, updateFunction) {
+async function runCloudTransaction(database, updateFunction, userId = "") {
   let retries = 0;
   while (true) {
     try {
-      return await runTransaction(database, updateFunction);
+      const result = await runTransaction(database, updateFunction);
+      if (userId) recordLocalCloudWrite(userId);
+      return result;
     } catch (error) {
-      if (!isCloudWriteCooldownError(error) || retries >= 2) throw error;
+      if (!isCloudWriteCooldownError(error) || retries >= 3) throw error;
       retries += 1;
       await new Promise((resolve) =>
-        setTimeout(resolve, CLOUD_SAVE_WRITE_INTERVAL_MS + 350),
+        setTimeout(
+          resolve,
+          CLOUD_SAVE_WRITE_INTERVAL_MS +
+            CLOUD_SAVE_WRITE_BUFFER_MS * (retries + 1),
+        ),
       );
     }
   }
@@ -1243,6 +1201,7 @@ export async function createCloudProfile(userId, progress) {
       public_profile_enabled: false,
     });
   });
+  recordLocalCloudWrite(userId);
 
   const settingsSnapshot = await getDoc(settingsReference);
   return {
@@ -1508,6 +1467,7 @@ export async function writeCloudSave(userId, progress) {
     });
     transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
   });
+  recordLocalCloudWrite(userId);
 
   try {
     await publishPublicProfile(userId, progress);
@@ -2767,6 +2727,7 @@ export async function reconcileCloudSave(
       notice,
     };
   });
+  if (outcome?.uploaded) recordLocalCloudWrite(userId);
 
   if (!outcome)
     throw new Error(
@@ -3139,6 +3100,7 @@ export async function restoreCloudSaveSnapshot(userId, snapshot) {
   }
 
   if (!restored) return { restored: false, conflict };
+  recordLocalCloudWrite(userId);
   if (!privateFallback && profileWasPublic)
     try {
       await publishPublicProfile(userId, progress, { enable: true });

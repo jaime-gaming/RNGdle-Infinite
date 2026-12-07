@@ -9,6 +9,7 @@ import {
 import { RNGWEEN_COSMETICS, RNGWEEN_FAMILY } from "./rngween.js";
 import { BLACK_FRIDAY_FAMILY, BLACK_FRIDAY_SKIN } from "./black-friday.js";
 import { RNGMAS_COSMETICS, RNGMAS_FAMILY } from "./rngmas.js";
+import { CHEST_AURAS, CHEST_FAMILY } from "./chests.js";
 
 export const BASE_ROLL_MS = 45000;
 export const BASE_COOLDOWN_MS = 60000;
@@ -694,6 +695,12 @@ export const SHOP_SECTIONS = [
     blurb: "Cosmetics for the rarity box, never odds.",
   },
   {
+    id: "chests",
+    label: "Chests",
+    icon: "chest",
+    blurb: "Open six-slot rarity vaults for random balanced rewards.",
+  },
+  {
     id: "offline",
     label: "Offline",
     icon: "offline",
@@ -794,6 +801,7 @@ export function nextUpgrade(owned, kind) {
 export const auraProducts = [
   ...BATTLE_PASS_COSMETICS,
   ...shopProducts.filter((item) => item.kind === "aura"),
+  ...CHEST_AURAS,
   ...RNGWEEN_COSMETICS,
   BLACK_FRIDAY_SKIN,
   ...RNGMAS_COSMETICS,
@@ -801,6 +809,7 @@ export const auraProducts = [
 export const productById = new Map(
   [
     ...shopProducts,
+    ...CHEST_AURAS,
     ...RNGWEEN_COSMETICS,
     BLACK_FRIDAY_SKIN,
     ...RNGMAS_COSMETICS,
@@ -814,7 +823,7 @@ export const SPECIAL_AURA_COLLECTION = {
   id: "special",
   label: "Special & Limiteds",
   legacyHub: true,
-  blurb: "One group per event: the limited looks each one left behind.",
+  blurb: "One group per event or vault: permanent looks earned along the way.",
   font: "Georgia, serif",
   tracking: "0.02em",
   casing: "none",
@@ -822,6 +831,7 @@ export const SPECIAL_AURA_COLLECTION = {
 };
 
 export const EVENT_AURA_FAMILIES = [
+  CHEST_FAMILY,
   RNGWEEN_FAMILY,
   BLACK_FRIDAY_FAMILY,
   RNGMAS_FAMILY,
@@ -838,6 +848,8 @@ export function auraFamilyById(id) {
 
 export function visibleAuraFamilies(owned = []) {
   const families = [...AURA_FAMILIES];
+  if (CHEST_AURAS.some((aura) => owned.includes(aura.id)))
+    families.push(CHEST_FAMILY);
   if (RNGWEEN_COSMETICS.some((aura) => owned.includes(aura.id)))
     families.push(RNGWEEN_FAMILY);
   if (owned.includes(BLACK_FRIDAY_SKIN.id)) families.push(BLACK_FRIDAY_FAMILY);

@@ -136,31 +136,8 @@ function devGameAuthority() {
   };
 }
 
-function winterSandboxEntry() {
-  return {
-    name: "winter-sandbox-entry",
-    apply: "serve",
-    transformIndexHtml(html, context) {
-      if (
-        context.server?.config.mode !== "test" ||
-        process.env.VITE_WINTER_SANDBOX !== "true"
-      )
-        return html;
-      return html.replace("/src/main.jsx", "/tools/winter-sandbox-entry.js");
-    },
-  };
-}
-
 export default defineConfig({
-  cacheDir: /^[1-6]$/.test(process.env.WINTER_SANDBOX_WEEK ?? "")
-    ? `.cache/vite-winter-${process.env.WINTER_SANDBOX_WEEK}`
-    : undefined,
-  plugins: [
-    react(),
-    appBuildVersion(),
-    devGameAuthority(),
-    winterSandboxEntry(),
-  ],
+  plugins: [react(), appBuildVersion(), devGameAuthority()],
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
   build: {
     // Vendor code changes far less often than the game does, so keeping React,

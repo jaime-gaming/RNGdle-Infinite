@@ -1,15 +1,14 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import { CHANGELOG } from "../src/changelog.js";
-import { RNGMAS_START, RNGMAS_END, RNGMAS_THEME_START } from "../src/rngmas.js";
+import { RNGMAS_START, RNGMAS_END } from "../src/rngmas.js";
 import { BOOKMARK_LIMIT } from "../src/history-log.js";
 import { battlePassSeason, seasonEndFor } from "../src/battle-pass.js";
 
-test("November 28 publication does not bring forward the December event", () => {
+test("historical v0.6.1 changelog notes remain preserved verbatim", () => {
   const winterNotes = CHANGELOG.find((entry) => entry.version === "v0.6.1");
   expect(winterNotes.date).toBe("2026-11-28");
   expect(RNGMAS_START).toBe(Date.UTC(2026, 11, 1));
-  expect(RNGMAS_THEME_START).toBe(RNGMAS_START);
   expect(RNGMAS_END).toBe(Date.UTC(2027, 0, 2));
   const notes = winterNotes.body.join(" ").toLowerCase();
   expect(notes).toContain("november 28");
@@ -18,26 +17,29 @@ test("November 28 publication does not bring forward the December event", () => 
   expect(notes).not.toMatch(/five weekly golems|claimable for three days/);
 });
 
-test("the winter pass opens and closes with the RNGmas event", () => {
-  // The pass is an event track, not a calendar cadence: it must cover exactly
-  // the festival window, with no day of drift in either direction.
+test("Season 3 Quiet Frost opens right after Season 2 retires", () => {
+  const season3End = Date.UTC(2027, 1, 1, 0, 0, 0);
   expect(seasonEndFor(2)).toBe(RNGMAS_END);
-  const opening = battlePassSeason(RNGMAS_START);
-  expect(opening).toMatchObject({ id: "season-2", active: true });
-  expect(opening.start).toBe(RNGMAS_START);
-  expect(opening.end).toBe(RNGMAS_END);
-  expect(battlePassSeason(RNGMAS_END - 1)).toMatchObject({
-    id: "season-2",
+  expect(seasonEndFor(3)).toBe(season3End);
+  const opening = battlePassSeason(RNGMAS_END);
+  expect(opening).toMatchObject({
+    id: "season-3",
+    name: "Quiet Frost",
+    active: true,
+  });
+  expect(opening.start).toBe(RNGMAS_END);
+  expect(opening.end).toBe(season3End);
+  expect(battlePassSeason(season3End - 1)).toMatchObject({
+    id: "season-3",
     active: true,
     ended: false,
   });
-  expect(battlePassSeason(RNGMAS_END)).toMatchObject({
-    id: "season-2",
+  expect(battlePassSeason(season3End)).toMatchObject({
+    id: "season-3",
     active: false,
     ended: true,
   });
-  // Nothing runs before the winter pass: First Light is retired.
-  expect(battlePassSeason(RNGMAS_START - 1).upcoming).toBe(true);
+  expect(battlePassSeason(RNGMAS_END - 1).upcoming).toBe(true);
 });
 
 test("bookmark limits agree across the client, Firestore rules and local permission model", () => {

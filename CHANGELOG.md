@@ -1,4 +1,26 @@
-## Christmas village expansion
+# Changelog
+
+The complete player-facing release history is maintained in
+[`src/changelog.js`](src/changelog.js) and rendered on the game's
+[Changelog page](https://rngdle-infinite.jaime-gaming.com/changelog).
+Historical entries are preserved as published; they are not a specification of
+current event rules. See [`docs/README.md`](docs/README.md) for current
+technical and gameplay documentation.
+
+## v0.7 (2026-12-07)
+
+- Add **Shop → Chests** (`/shop/chests`): five compact rarity vaults (Common, Rare, Epic, Mythic, GODLY) purchased with EP, opening directly into a dedicated full-screen vault view themed to the active color theme and chest rarity.
+- Each chest holds six individually clickable rectangular slots rolling real numbers at or above the chest's rarity (`createScoreTable` / `drawForMinTier` in `src/roll.worker.js`), displaying numbers and rarity only (no badges, skills, or companions applied).
+- Add balanced universal tier-keyed reward tables (`0.84–0.88` EV ratio, direct EP under `0.71`), five permanent vault auras (`chest-brass`, `chest-sapphire`, `chest-amethyst`, `chest-sunfire`, `chest-sovereign`), and atomic reload-safe `pendingChest` persistence.
+- Retire **RNGmas 2026** and **New Year's Eve 2026** active gameplay, UI, sandboxes, and unused `three` dependency while preserving earned cosmetics, companion skins, `Frostfall (keepsake)` theme, legacy winter history rows (`winter-daily`, `winter-ornament`, `advent-claim`, `winter-cabin`, `winter-reward`, `winter-market`, `winter-exchange`, `golem-smash`, `golem-reward`), and internal `events["rngmas-2026"]` participation markers.
+- Retire Battle Pass Season 2 (_RNGmas 2026_) and launch **Battle Pass Season 3 (_Quiet Frost_)** (`2027-01-02` → `2027-02-01` UTC) with three permanent auras: `pass-zero-mark`, `pass-silver-thread`, and `pass-horizon-crown`.
+- Fix `CL302` cloud sync write-cooldown races (`try/catch`, staleness checks, concurrency lock in `src/use-progress.js`; monotonic per-user write tracking, clock-skew buffer, and progressive retry in `src/cloud-save.js`).
+- Restore `Frostfall (keepsake)` selection in `AppearanceMenu`, guard Battle Pass receipt repair by season ID, preserve permanent `rngmas` keepsakes and `events` inside `preservePermanentCosmetics`, forward `Retry-After` on 429 in `src/game-api.js`, block prototype-pollution keys and cap depth in `src/save-codec.js`, enforce CSPRNG and validation on `deviceId` in `src/account-security.js`, and add `/pass*` `no-cache` in `public/_headers`.
+- Reorganize technical docs under `docs/` (`README.md`, `architecture.md`, `gameplay-and-economy.md`, `cloud-and-security.md`, `releasing.md`).
+
+## Historical v0.6.1 development notes
+
+### Christmas village expansion
 
 - Add eleven contiguous mini-event gatherings and eight four-day rotating commissions alongside the five weekly chapters and Advent calendar.
 - Add ingredient collections, adjacent-digit ribbon work, odd delivery routes, divisible-by-three bell routes, zero hunts, a Christmas feast and New Year farewell.
@@ -22,16 +44,9 @@
 - Restore the Christmas switch icon and make the Legacy notice explain gameplay closure and the save-transfer check directly.
 - Extend profile Firestore rules to validate up to 25 pins (not deployed here).
 
-# Changelog
+## Development branch notes — archived
 
-The complete player-facing release history is maintained in
-[`src/changelog.js`](src/changelog.js) and rendered on the game's
-[Changelog page](https://rngdle-infinite.jaime-gaming.com/changelog).
-Historical entries are preserved as published; they are not a specification of
-current event rules. See the [README](README.md#rngmas-2026) for the current
-RNGmas schedule and claim windows.
-
-## Development branch notes — not a new release
+### Previous changelog header note
 
 This branch retains the `v0.6.1` identifier. These notes do not claim a production
 deployment, new tag or new published release.

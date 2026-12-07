@@ -1,4 +1,3 @@
-import WinterCountdown from "./WinterCountdown.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -52,9 +51,9 @@ import { currentGoal, validGoal } from "../gameplay-loop.js";
 import { rackReport } from "../rack.js";
 import "../progress-links.css";
 import PetShelf from "./PetShelf";
+import ChestsShelf from "./ChestsShelf.jsx";
+import { CHESTS } from "../chests.js";
 import { TIERS } from "../history-tally.js";
-import RngmasShelf, { RngmasEventNotice } from "./Rngmas.jsx";
-import { useRngmasStatus } from "../use-rngmas.js";
 import { PETS } from "../pets.js";
 import { flywheelRequired } from "../flywheel.js";
 import {
@@ -74,6 +73,7 @@ import {
   BayMark,
   BedrockMark,
   BounceMark,
+  ChestMark,
   ChronoMark,
   CircuitMark,
   ClockMark,
@@ -196,6 +196,7 @@ const shelfIcons = {
   pace: PaceMark,
   companion: CompanionMark,
   aura: AuraMark,
+  chest: ChestMark,
   offline: OfflineMark,
   automation: AutomationMark,
   more: MoreHorizontal,
@@ -292,14 +293,14 @@ export default function Shop({
   navigate,
   notify,
   openSignup,
+  onOpenChest,
+  openingChestId = null,
 
   pickingGoal = false,
   onPickingGoal = () => {},
 }) {
   const formatEP = useFormatEP();
 
-  const rngmas = useRngmasStatus();
-  const rngmasShelf = section === "rngmas";
   const hasGuestProgress =
     (progress.history?.length ?? 0) > 0 ||
     progress.balance > 0 ||
@@ -985,6 +986,12 @@ export default function Shop({
     if (section.id === "skills") return `${rack.used} / ${rack.slots} slots`;
     if (section.id === "pace")
       return `${settings.rollMS / 1000}s · ${formatDuration(settings.cooldownMS / 1000)}`;
+    if (section.id === "chests") {
+      const opened = progress.chests?.opened ?? 0;
+      return opened > 0
+        ? `${CHESTS.length} tiers · ${opened} opened`
+        : `${CHESTS.length} tiers`;
+    }
     if (section.id === "companions") {
       const owned = PETS.filter((pet) =>
         progress.pets?.includes(pet.id),
@@ -1244,11 +1251,6 @@ export default function Shop({
         </div>
       </div>
 
-      <RngmasEventNotice
-        progress={progress}
-        onOpenShelf={() => onOpenShelf("rngmas")}
-      />
-
       {shelf && (
         <nav className="shop-crumb" aria-label="Breadcrumb">
           <button type="button" onClick={() => onOpenShelf("")}>
@@ -1416,7 +1418,7 @@ export default function Shop({
           </small>
         )}
       </section>
-      {!shelf && !rngmasShelf && (
+      {!shelf && (
         <>
           <section className="shop-hub" id="shop-hub" aria-label="Shop shelves">
             <div className="shop-section-heading">
@@ -1438,39 +1440,6 @@ export default function Shop({
             </div>
             <nav className="shop-jump" aria-label="Shop sections">
               {visibleShelves.map(shelfTile)}
-              {rngmas.shown && (
-                <a
-                  href={pathForSubpage("shop", "rngmas")}
-                  aria-label="RNGmas 2026"
-                  className="shop-tile is-rngmas winter-event"
-                  data-shelf="rngmas"
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey)
-                      return;
-                    event.preventDefault();
-                    onOpenShelf("rngmas");
-                  }}
-                >
-                  <span className="shop-tile-icon" aria-hidden="true">
-                    <Gift size={20} />
-                  </span>
-                  <span className="shop-tile-body">
-                    <strong>RNGmas 2026</strong>
-                    <small>
-                      {rngmas.active
-                        ? "Calendar in Shop · missions and mini-events in Tasks."
-                        : "Preview now · play December 1–January 2 UTC."}
-                    </small>
-                  </span>
-                  <span className="shop-tile-stat">
-                    <span>Dec 1 – Jan 2 UTC</span>
-                    <WinterCountdown
-                      until={rngmas.active ? rngmas.end : rngmas.start}
-                      label={rngmas.active ? "Season ends in" : "Opens in"}
-                    />
-                  </span>
-                </a>
-              )}
             </nav>
           </section>
 
@@ -1556,7 +1525,7 @@ export default function Shop({
         </>
       )}
 
-      {(shelf || rngmasShelf) && (
+      {shelf && (
         <div className="shop-controls">
           <div className="shop-bar">
             <button
@@ -1567,10 +1536,8 @@ export default function Shop({
               <LayoutGrid size={14} /> All shelves
             </button>
             <span className="shop-count" role="status">
-              {rngmasShelf
-                ? rngmas.active
-                  ? `${progress.rngmas?.claimed?.length ?? 0} / 24 doors · ${waitText(rngmas.endsInMs)} left`
-                  : "Opens December 1"
+              {shelf.id === "chests"
+                ? `${CHESTS.length} rarity chests · ${(progress.chests?.opened ?? 0).toLocaleString("en-US")} opened`
                 : shelf.id === "companions"
                   ? `${PETS.filter((pet) => progress.pets?.includes(pet.id)).length} / ${PETS.length} found`
                   : shelf.id === "auras" && auraFamily?.legacyHub
@@ -1584,15 +1551,7 @@ export default function Shop({
           </div>
         </div>
       )}
-      {rngmasShelf && (
-        <RngmasShelf
-          progress={progress}
-          onAction={onAction}
-          notify={notify}
-          navigate={navigate}
-        />
-      )}
-      {shelf && !["auras", "companions"].includes(shelf.id) && (
+      {shelf && !["auras", "companions", "chests"].includes(shelf.id) && (
         <div className="shop-filters" aria-label="Shelf filters">
           <label className="search-field">
             <Search size={15} aria-hidden="true" />
@@ -1791,11 +1750,7 @@ export default function Shop({
         </section>
       )}
       {shelf?.id === "auras" && (
-        <section
-          className={`shop-category${auraFamily?.id === "rngmas" ? " winter-event winter-aura-shelf" : ""}`}
-          id="shop-auras"
-          tabIndex={-1}
-        >
+        <section className="shop-category" id="shop-auras" tabIndex={-1}>
           <div className="shop-section-heading">
             <div>
               <h2>
@@ -1907,6 +1862,17 @@ export default function Shop({
             </>
           )}
         </section>
+      )}
+      {shelf?.id === "chests" && (
+        <ChestsShelf
+          balance={progress.balance ?? 0}
+          owned={progress.owned ?? []}
+          chestStats={progress.chests}
+          busyId={openingChestId}
+          hasProfile={Boolean(progress.profile)}
+          onOpenChest={onOpenChest}
+          onRequestProfile={openSignup}
+        />
       )}
       {shelf?.id === "companions" && (
         <PetShelf
@@ -2164,7 +2130,7 @@ export default function Shop({
       </dialog>
 
       <dialog
-        className={`shop-preview-dialog${lookPreview?.family === "rngmas" ? " winter-event" : ""}`}
+        className="shop-preview-dialog"
         ref={lookDialog}
         aria-labelledby="shop-look-title"
         onCancel={(event) => {
