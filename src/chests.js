@@ -115,7 +115,7 @@ export const CHESTS = Object.freeze([
     surfaceA: "#2b303a",
     surfaceB: "#475569",
     blurb:
-      "Six numbers drawn at Common or higher. Every slot still has a real shot at jumping to higher rarities.",
+      "Draws at Common or higher, with a real chance to jump into rarer tiers.",
   },
   {
     id: "chest-rare",
@@ -130,7 +130,7 @@ export const CHESTS = Object.freeze([
     surfaceA: "#11224d",
     surfaceB: "#1d4ed8",
     blurb:
-      "Skips Common and Uncommon completely. Six real numbers at Rare or higher.",
+      "Skips Common and Uncommon completely. Every slot pulls Rare or higher.",
   },
   {
     id: "chest-epic",
@@ -145,7 +145,7 @@ export const CHESTS = Object.freeze([
     surfaceA: "#2b1048",
     surfaceB: "#7e22ce",
     blurb:
-      "Heavy violet vault casing. Every slot rolls Epic, Anomaly, Mythic or GODLY.",
+      "Heavy violet vault casing. Every slot pulls Epic, Anomaly, Mythic or GODLY.",
   },
   {
     id: "chest-mythic",
@@ -174,8 +174,7 @@ export const CHESTS = Object.freeze([
     glow: "#fde68a",
     surfaceA: "#451a03",
     surfaceB: "#b45309",
-    blurb:
-      "The pinnacle vault. All six rectangular slots roll genuine GODLY numbers.",
+    blurb: "The pinnacle vault. Every slot pulls genuine GODLY numbers.",
   },
 ]);
 
@@ -560,6 +559,9 @@ export function parseGranted(value) {
       ...(validInt(value.overflowEP) && value.overflowEP > 0
         ? { overflowEP: value.overflowEP }
         : {}),
+      ...(validInt(value.overflowChests) && value.overflowChests > 0
+        ? { overflowChests: value.overflowChests }
+        : {}),
     };
   if (
     value.kind === "boost" &&
@@ -643,11 +645,52 @@ export function parsePendingChest(value) {
   };
 }
 
+export const MAX_BANKED_CHESTS = 9999;
+
 export function emptyChestStats() {
   return {
     opened: 0,
     spent: 0,
     byTier: Object.fromEntries(CHEST_TIERS.map((tier) => [tier, 0])),
+    banked: {},
+  };
+}
+
+export function bankedChestCount(chests, chestId) {
+  const value = chests?.banked?.[chestId];
+  return Number.isSafeInteger(value) && value > 0
+    ? Math.min(MAX_BANKED_CHESTS, value)
+    : 0;
+}
+
+export function addBankedChests(chests, chestId, count = 1) {
+  const base = chests ?? emptyChestStats();
+  if (!chestById.has(chestId) || !Number.isInteger(count) || count <= 0)
+    return base;
+  const nextCount = Math.min(
+    MAX_BANKED_CHESTS,
+    bankedChestCount(base, chestId) + count,
+  );
+  return {
+    ...emptyChestStats(),
+    ...base,
+    byTier: { ...emptyChestStats().byTier, ...(base.byTier ?? {}) },
+    banked: { ...(base.banked ?? {}), [chestId]: nextCount },
+  };
+}
+
+export function consumeBankedChest(chests, chestId) {
+  const base = chests ?? emptyChestStats();
+  const current = bankedChestCount(base, chestId);
+  if (current < 1) return null;
+  const nextBanked = { ...(base.banked ?? {}) };
+  if (current === 1) delete nextBanked[chestId];
+  else nextBanked[chestId] = current - 1;
+  return {
+    ...emptyChestStats(),
+    ...base,
+    byTier: { ...emptyChestStats().byTier, ...(base.byTier ?? {}) },
+    banked: nextBanked,
   };
 }
 
@@ -672,7 +715,27 @@ export function parseChestStats(value) {
   if (opened !== (value.opened ?? 0)) repaired = true;
   const spent = validInt(value.spent) ? value.spent : 0;
   if (spent !== (value.spent ?? 0)) repaired = true;
-  return { chests: { opened, spent, byTier }, repaired };
+  const banked = {};
+  if (value.banked !== undefined) {
+    if (
+      !value.banked ||
+      typeof value.banked !== "object" ||
+      Array.isArray(value.banked)
+    ) {
+      repaired = true;
+    } else {
+      for (const [id, raw] of Object.entries(value.banked)) {
+        if (!chestById.has(id) || !validInt(raw)) {
+          repaired = true;
+          continue;
+        }
+        const clamped = Math.min(MAX_BANKED_CHESTS, raw);
+        if (clamped !== raw) repaired = true;
+        if (clamped > 0) banked[id] = clamped;
+      }
+    }
+  }
+  return { chests: { opened, spent, byTier, banked }, repaired };
 }
 
 export function chestHistorySummary(slots = []) {
@@ -751,9 +814,17 @@ export function chestRewardLabel(item, formatEP) {
       : `+${formatEP(item.ep)} EP`;
   }
   if (item.kind === "bpep") {
+    const base = `+${item.bpep.toLocaleString("en-US")} BPEP`;
+    if (item.overflowChests) {
+      const label =
+        item.overflowChests === 1
+          ? "1 Common Chest"
+          : `${item.overflowChests} Common Chests`;
+      return `${base} (+${label})`;
+    }
     return item.overflowEP
-      ? `+${item.bpep.toLocaleString("en-US")} BPEP (+${formatEP(item.overflowEP)} EP)`
-      : `+${item.bpep.toLocaleString("en-US")} BPEP`;
+      ? `${base} (+${formatEP(item.overflowEP)} EP)`
+      : base;
   }
   if (item.kind === "boost") {
     const count = item.charges ?? 1;
@@ -779,4 +850,54 @@ export function chestPetPool(tier) {
   return (PET_POOLS[tier] ?? [])
     .map((id) => PETS.find((pet) => pet.id === id))
     .filter(Boolean);
+}
+
+export const CHEST_REWARD_TIERS = Object.freeze([
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "anomaly",
+  "mythic",
+  "godly",
+]);
+
+export function chestTierRewards(tier) {
+  const table = CHEST_REWARD_TABLES[tier];
+  if (!table) return [];
+  const totalWeight = table.reduce((sum, entry) => sum + entry.weight, 0);
+  return table.map((entry) => {
+    const probability = entry.weight / totalWeight;
+    const base = {
+      ...entry,
+      probability,
+      percent: probability * 100,
+    };
+    if (entry.kind === "boost") {
+      return { ...base, boost: passBoostById(entry.boostId) ?? null };
+    }
+    if (entry.kind === "pet") {
+      return { ...base, pets: chestPetPool(entry.pool) };
+    }
+    if (entry.kind === "aura") {
+      return { ...base, aura: chestAuraById.get(entry.auraId) ?? null };
+    }
+    return base;
+  });
+}
+
+export function chestReachableAuras(chestOrId) {
+  const chest =
+    typeof chestOrId === "string" ? chestById.get(chestOrId) : chestOrId;
+  if (!chest) return [];
+  const found = [];
+  for (const tier of CHEST_REWARD_TIERS) {
+    if (!tierAtLeast(tier, chest.minTier)) continue;
+    for (const entry of CHEST_REWARD_TABLES[tier] ?? []) {
+      if (entry.kind !== "aura") continue;
+      const aura = chestAuraById.get(entry.auraId);
+      if (aura) found.push({ tier, aura, duplicateEP: entry.duplicateEP });
+    }
+  }
+  return found;
 }

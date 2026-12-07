@@ -11,13 +11,18 @@ import {
 } from "../src/progress.js";
 import {
   ACTIVE_PER_PERIOD,
+  SKIP_HOLD_LIMIT,
   activeTaskIds,
+  boughtSkip,
+  canSkipCadence,
   emptyTasks,
   LIST_BONUS,
   listBonusState,
   nextReset,
   periodKey,
+  recordTally,
   skipStatus,
+  skipTask,
   taskById,
   taskProgress,
   taskSummary,
@@ -590,4 +595,59 @@ test("Tasks labels stay stable on desktop and mobile without the retired glitch"
     "animation-name",
     "none",
   );
+});
+
+test("boughtSkip caps tokens at SKIP_HOLD_LIMIT and skipTask resets swapped peak tasks and prefers distinct metrics", () => {
+  const at = Date.UTC(2027, 0, 10, 12);
+  const capped = boughtSkip(
+    { ...emptyTasks(), skip: { tokens: SKIP_HOLD_LIMIT, bought: [] } },
+    at,
+  );
+  expect(capped.tokens).toBe(SKIP_HOLD_LIMIT);
+
+  const status = skipStatus(
+    { ...emptyTasks(), skip: { tokens: 1, bought: [at - 30 * 3600_000] } },
+    at,
+  );
+  expect(status.windowRemaining).toBe(1);
+  expect(status.waitMs).toBe(0);
+  expect(status.waitReason).toBe("");
+
+  let foundPeakSwap = false;
+  for (let day = 0; day < 40 && !foundPeakSwap; day += 1) {
+    const t = at + day * 24 * 3600_000;
+    let tasks = { ...emptyTasks(), skip: { tokens: 3, bought: [] } };
+    tasks = recordTally(tasks, { peakEP: 9_999_999, peakBadges: 99 }, t);
+    const active = activeTaskIds(tasks, "daily", t).map(taskById);
+    const candidate = active.find(
+      (task) => taskProgress(tasks, task, t).state === "open",
+    );
+    if (!candidate) continue;
+    const swapped = skipTask(tasks, candidate, t);
+    const swapEntry = swapped.daily.swaps.at(-1);
+    const incoming = taskById(swapEntry.in);
+    if (incoming.metric === "peakEP" || incoming.metric === "peakBadges") {
+      foundPeakSwap = true;
+      expect(swapEntry.peak).toBe(0);
+      expect(taskProgress(swapped, incoming, t).count).toBe(0);
+      const afterRoll = recordTally(swapped, { [incoming.metric]: 123 }, t);
+      expect(taskProgress(afterRoll, incoming, t).count).toBe(123);
+      const parsed = parseAndRepairProgress(
+        JSON.stringify({ ...emptyProgress(), tasks: afterRoll }),
+      );
+      expect(parsed.repairs).toEqual([]);
+      expect(taskProgress(parsed.progress.tasks, incoming, t).count).toBe(123);
+    }
+  }
+  expect(foundPeakSwap).toBe(true);
+
+  let tasks = { ...emptyTasks(), skip: { tokens: 3, bought: [] } };
+  let guard = 0;
+  while (canSkipCadence(tasks, "daily", at) && guard < 30) {
+    tasks = { ...tasks, skip: { tokens: 3, bought: [] } };
+    const first = taskById(activeTaskIds(tasks, "daily", at)[0]);
+    tasks = skipTask(tasks, first, at);
+    guard += 1;
+  }
+  expect(canSkipCadence(tasks, "daily", at)).toBe(false);
 });

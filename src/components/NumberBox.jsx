@@ -65,7 +65,6 @@ const cosmetics = new Set([
   "rngmas-golden-ticket",
   "pass-zero-mark",
   "pass-silver-thread",
-  "pass-horizon-crown",
   "pass-snowglobe",
   "pass-carillon",
   "pass-polar-crown",

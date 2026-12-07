@@ -51,8 +51,9 @@ import { currentGoal, validGoal } from "../gameplay-loop.js";
 import { rackReport } from "../rack.js";
 import "../progress-links.css";
 import PetShelf from "./PetShelf";
+import ChestOddsPage from "./ChestOddsPage.jsx";
 import ChestsShelf from "./ChestsShelf.jsx";
-import { CHESTS } from "../chests.js";
+import { CHESTS, bankedChestCount } from "../chests.js";
 import { TIERS } from "../history-tally.js";
 import { PETS } from "../pets.js";
 import { flywheelRequired } from "../flywheel.js";
@@ -339,6 +340,7 @@ export default function Shop({
         ? SPECIAL_AURA_COLLECTION
         : (auraFamilies.find((entry) => entry.id === family) ?? null)
       : null;
+  const chestOddsOpen = section === "chests" && family === "odds";
   const settings = rollSettings(progress.owned);
   const { intervalMS: offlineInterval, cap: offlineCap } = offlineSettings(
     progress.owned,
@@ -925,8 +927,15 @@ export default function Shop({
     if (state.requires) return `Requires ${requiresName(item)} first.`;
     if (!state.owned && !state.affordable)
       return `${formatEP(state.price - progress.balance)} more EP needed`;
-    if (item.repeatable)
-      return `${state.repeat.tokens} of ${state.repeat.limit} held · spend them on the Tasks page`;
+    if (item.repeatable) {
+      const waitNote =
+        state.repeat.waitMs > 0
+          ? state.repeat.waitReason === "window"
+            ? " · 5-day limit reached"
+            : " · 1 per day limit"
+          : ` · ${state.repeat.windowRemaining} of 2 left in 5-day window`;
+      return `${state.repeat.tokens} of ${state.repeat.limit} held${waitNote}`;
+    }
     if (state.owned) {
       if (item.kind === "aura") return "";
       if (item.kind === "skill") {
@@ -1273,6 +1282,14 @@ export default function Shop({
               )}
               <span aria-current="page">{auraFamily.label}</span>
             </>
+          ) : chestOddsOpen ? (
+            <>
+              <button type="button" onClick={() => onOpenShelf("chests")}>
+                {shelf.label}
+              </button>
+              <ChevronRight size={13} aria-hidden="true" />
+              <span aria-current="page">Odds &amp; rewards</span>
+            </>
           ) : (
             <span aria-current="page">{shelf.label}</span>
           )}
@@ -1537,7 +1554,17 @@ export default function Shop({
             </button>
             <span className="shop-count" role="status">
               {shelf.id === "chests"
-                ? `${CHESTS.length} rarity chests · ${(progress.chests?.opened ?? 0).toLocaleString("en-US")} opened`
+                ? (() => {
+                    const freeTotal = CHESTS.reduce(
+                      (sum, chest) =>
+                        sum + bankedChestCount(progress.chests, chest.id),
+                      0,
+                    );
+                    const base = `${CHESTS.length} rarity chests · ${(progress.chests?.opened ?? 0).toLocaleString("en-US")} opened`;
+                    return freeTotal > 0
+                      ? `${base} · ${freeTotal.toLocaleString("en-US")} free`
+                      : base;
+                  })()
                 : shelf.id === "companions"
                   ? `${PETS.filter((pet) => progress.pets?.includes(pet.id)).length} / ${PETS.length} found`
                   : shelf.id === "auras" && auraFamily?.legacyHub
@@ -1863,17 +1890,25 @@ export default function Shop({
           )}
         </section>
       )}
-      {shelf?.id === "chests" && (
-        <ChestsShelf
-          balance={progress.balance ?? 0}
-          owned={progress.owned ?? []}
-          chestStats={progress.chests}
-          busyId={openingChestId}
-          hasProfile={Boolean(progress.profile)}
-          onOpenChest={onOpenChest}
-          onRequestProfile={openSignup}
-        />
-      )}
+      {shelf?.id === "chests" &&
+        (chestOddsOpen ? (
+          <ChestOddsPage
+            owned={progress.owned ?? []}
+            chestStats={progress.chests}
+            onBack={() => onOpenShelf("chests")}
+          />
+        ) : (
+          <ChestsShelf
+            balance={progress.balance ?? 0}
+            owned={progress.owned ?? []}
+            chestStats={progress.chests}
+            busyId={openingChestId}
+            hasProfile={Boolean(progress.profile)}
+            onOpenChest={onOpenChest}
+            onOpenOdds={() => onOpenFamily("odds", "chests")}
+            onRequestProfile={openSignup}
+          />
+        ))}
       {shelf?.id === "companions" && (
         <PetShelf
           progress={progress}

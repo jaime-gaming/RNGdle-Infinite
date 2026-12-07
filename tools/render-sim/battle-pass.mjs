@@ -70,7 +70,10 @@ export async function run() {
   await settle();
 
   const text = host.textContent ?? "";
-  check(/Quiet Frost/i.test(text), "the pass page names Season 3 Quiet Frost");
+  check(
+    /Chests, Chests, Chests!/i.test(text),
+    "the pass page names Season 3 Chests, Chests, Chests!",
+  );
   check(!/First Light/i.test(text), "retired Season 1 name is absent");
   check(!/RNGmas 2026/i.test(text), "retired Season 2 name is absent");
 
@@ -142,13 +145,16 @@ export async function run() {
   );
   const overflowText = overflow.host.textContent ?? "";
   check(
-    /No level 31/.test(overflowText),
-    "the panel says there is no level 31",
+    /Level 30 & beyond/i.test(overflowText),
+    "the panel explains Level 30 and beyond overflow",
   );
-  check(/EP only/.test(overflowText), "the panel says the overflow is EP only");
   check(
-    /500 BPEP/.test(overflowText) && /50,000 EP/.test(overflowText),
-    "the worked example is shown",
+    /Common Chest/i.test(overflowText),
+    "the panel says overflow banks Common Chests",
+  );
+  check(
+    /500/.test(overflowText) && /140 \/ 500 BPEP/.test(overflowText),
+    "the overflow progress toward the next Common Chest is shown",
   );
   check(
     (

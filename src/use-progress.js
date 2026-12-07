@@ -269,7 +269,7 @@ export function useProgress({
     cloudWriteVersion = useRef(0),
     cloudWriteFailure = useRef({ snapshot: null, userId: null, attempts: 0 }),
     cloudWriteDebounceTimer = useRef(null),
-    lastCloudWriteTime = useRef(0),
+    lastSyncedSnapshot = useRef({ userId: null, snapshot: null }),
     outageSession = useRef(null),
     outageBlocked = useRef(false),
     cloudBlocked = useRef(false),
@@ -629,6 +629,7 @@ export function useProgress({
       return { ok: false, message: error };
     }
 
+    lastSyncedSnapshot.current = { userId: activeUserId, snapshot: selected };
     reset(selected);
     if (result.repairs?.length) setWarning(repairWarning(result.repairs));
     if (cacheWarning) setWarning(cacheWarning);
@@ -1054,6 +1055,12 @@ export function useProgress({
       return undefined;
     }
 
+    if (
+      lastSyncedSnapshot.current.userId === userId &&
+      lastSyncedSnapshot.current.snapshot === progress
+    )
+      return undefined;
+
     const quotaRemaining = cloudQuotaPauseRemaining();
     if (quotaRemaining > 0) {
       applyQuotaPause(userId, quotaRemaining);
@@ -1100,9 +1107,23 @@ export function useProgress({
       cloudWriteVersion.current !== version ||
       cloudGate.current.userId !== userId ||
       !cloudGate.current.ready;
+    const scheduleFlush = (delayMs) => {
+      if (cloudWriteDebounceTimer.current) {
+        clearTimeout(cloudWriteDebounceTimer.current);
+        cloudWriteDebounceTimer.current = null;
+      }
+      cloudWriteDebounceTimer.current = setTimeout(() => {
+        cloudWriteDebounceTimer.current = null;
+        void flush();
+      }, delayMs);
+    };
     const flush = async () => {
       if (flushing || isStale()) return;
       flushing = true;
+      if (cloudWriteDebounceTimer.current) {
+        clearTimeout(cloudWriteDebounceTimer.current);
+        cloudWriteDebounceTimer.current = null;
+      }
       globalThis.removeEventListener?.("focus", flush);
       document.removeEventListener?.("visibilitychange", onFlushVisibility);
       let cooldownMs = 0;
@@ -1117,10 +1138,7 @@ export function useProgress({
       }
       if (cooldownMs > 0) {
         flushing = false;
-        clearTimeout(cloudWriteDebounceTimer.current);
-        cloudWriteDebounceTimer.current = setTimeout(() => {
-          void flush();
-        }, cooldownMs + 250);
+        scheduleFlush(cooldownMs + 250);
         return;
       }
       const task = enqueueSerial(cloudQueue, () => {
@@ -1197,6 +1215,7 @@ export function useProgress({
             });
             return;
           }
+          lastSyncedSnapshot.current = { userId, snapshot };
           clearCloudDirty(userId);
           updateCloud({
             status: result.needsCloudName ? "name-required" : "synced",
@@ -1229,7 +1248,10 @@ export function useProgress({
           const retryable =
             [
               "aborted",
+              "cancelled",
               "deadline-exceeded",
+              "failed-precondition",
+              "internal",
               "network-request-failed",
               "unavailable",
             ].includes(code) ||
@@ -1241,18 +1263,17 @@ export function useProgress({
                 ? previous.attempts + 1
                 : 1;
             cloudWriteFailure.current = { snapshot, userId, attempts };
-            if (attempts <= 3) {
+            if (attempts <= 4) {
               updateCloud({
-                status: "error",
+                status: "saving",
                 ready: true,
                 userId,
                 updatedAt: cloudRef.current.updatedAt ?? null,
-                reference: "CL302",
                 error: "",
                 notice:
-                  "Your device copy is saved. Cloud sync hit a temporary connection or write limit; the game will try again automatically.",
+                  "Waiting briefly to finish cloud backup. Your device copy is saved.",
               });
-              const delay = Math.min(10_000, 2_500 * 2 ** (attempts - 1));
+              const delay = Math.min(12_000, 2_500 * attempts);
               retryTimer = setTimeout(() => {
                 if (
                   !active ||
@@ -1283,24 +1304,17 @@ export function useProgress({
         });
     };
     const onFlushVisibility = () => {
-      if (document.visibilityState === "visible") {
-        if (cloudWriteDebounceTimer.current) {
-          clearTimeout(cloudWriteDebounceTimer.current);
-          cloudWriteDebounceTimer.current = null;
-        }
-        void flush();
-      }
+      if (document.visibilityState === "visible") void flush();
     };
     if (cloudWriteDebounceTimer.current) {
       clearTimeout(cloudWriteDebounceTimer.current);
       cloudWriteDebounceTimer.current = null;
     }
-    const timer = tabActive ? setTimeout(flush, 2_500) : undefined;
+    if (tabActive) scheduleFlush(2_500);
     globalThis.addEventListener?.("focus", flush);
     document.addEventListener?.("visibilitychange", onFlushVisibility);
     return () => {
       active = false;
-      clearTimeout(timer);
       if (cloudWriteDebounceTimer.current) {
         clearTimeout(cloudWriteDebounceTimer.current);
         cloudWriteDebounceTimer.current = null;
@@ -2888,6 +2902,101 @@ export function useProgress({
       return result.ok ? { ...result, reason: copy.reason } : result;
     },
   };
+  const grantPreviewResources = import.meta.env?.DEV
+    ? async (grant = {}) => {
+        const [
+          { addBankedChests, emptyChestStats },
+          {
+            BATTLE_PASS_CURRENT_SEASON,
+            BATTLE_PASS_MAX_XP,
+            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            emptyBattlePass,
+            grantBoost,
+            passBoostById,
+            passOverflowAfter,
+            passOverflowChests,
+          },
+          { SKIP_HOLD_LIMIT, emptyTasks },
+        ] = await Promise.all([
+          import("./chests.js"),
+          import("./battle-pass.js"),
+          import("./tasks.js"),
+        ]);
+        const prev = current.current;
+        let next = { ...prev };
+        if (Number.isFinite(grant.ep) && grant.ep > 0) {
+          const add = Math.min(1_000_000_000_000, Math.floor(grant.ep));
+          next.balance = Math.min(
+            Number.MAX_SAFE_INTEGER,
+            (next.balance ?? 0) + add,
+          );
+          next.totalEarned = Math.min(
+            Number.MAX_SAFE_INTEGER,
+            (next.totalEarned ?? 0) + add,
+          );
+        }
+        if (Number.isFinite(grant.bpep) && grant.bpep > 0) {
+          const add = Math.min(1_000_000, Math.floor(grant.bpep));
+          const bp = {
+            ...emptyBattlePass(),
+            ...(next.battlePass ?? {}),
+            seasonId:
+              next.battlePass?.seasonId || BATTLE_PASS_CURRENT_SEASON.id,
+          };
+          const overflow = passOverflowAfter(bp, add);
+          const extraChests = passOverflowChests(bp, add);
+          next.battlePass = {
+            ...bp,
+            xp: Math.min(BATTLE_PASS_MAX_XP, (bp.xp ?? 0) + add),
+            overflow,
+          };
+          if (extraChests > 0) {
+            next.chests = addBankedChests(
+              next.chests ?? emptyChestStats(),
+              BATTLE_PASS_OVERFLOW_CHEST_ID,
+              extraChests,
+            );
+          }
+        }
+        if (Number.isFinite(grant.skipTokens) && grant.skipTokens > 0) {
+          const tasks = next.tasks ?? emptyTasks();
+          const currentTokens = tasks.skip?.tokens ?? 0;
+          next.tasks = {
+            ...tasks,
+            skip: {
+              ...(tasks.skip ?? { tokens: 0, bought: [] }),
+              tokens: Math.min(
+                SKIP_HOLD_LIMIT,
+                currentTokens + Math.floor(grant.skipTokens),
+              ),
+            },
+          };
+        }
+        if (Number.isFinite(grant.commonChests) && grant.commonChests > 0) {
+          next.chests = addBankedChests(
+            next.chests ?? emptyChestStats(),
+            "chest-common",
+            Math.floor(grant.commonChests),
+          );
+        }
+        if (grant.boostId && passBoostById(grant.boostId)) {
+          const charges = Math.max(
+            1,
+            Math.min(20, Math.floor(grant.charges ?? 1)),
+          );
+          const bp = next.battlePass ?? emptyBattlePass();
+          next.battlePass = {
+            ...bp,
+            boosts: grantBoost(bp.boosts, grant.boostId, charges, Date.now()),
+          };
+        }
+        current.current = next;
+        setProgress(next);
+        if (next.profile) writeLocalSave(next, readCloudOwner());
+        return { ok: true };
+      }
+    : null;
+
   return {
     progress,
     warning,
@@ -2899,6 +3008,7 @@ export function useProgress({
     refreshGameSecurity,
     retryGameSecurity: () => setGameSecurityAttempt((attempt) => attempt + 1),
     dispatch,
+    ...(import.meta.env?.DEV ? { grantPreviewResources } : {}),
     epoch,
     cloud,
     retryCloudLoad,

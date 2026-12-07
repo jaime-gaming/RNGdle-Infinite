@@ -52,7 +52,8 @@ const filters = [
   "Offline",
 ];
 
-const OLDEST_STEPS = [500, 1000, 2000];
+const OLDEST_STEPS = [500, 2500, 5000];
+const COMPACT_STORAGE_KEY = "rng-history-compact-v1";
 const count = (n) => n.toLocaleString("en-US");
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const shortDate = (at) =>
@@ -93,6 +94,22 @@ export default function ActivityFeed({
 }) {
   const [filter, setFilter] = useState("All activity"),
     [limit, setLimit] = useState(50);
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem(COMPACT_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleCompact = () => {
+    setCompact((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COMPACT_STORAGE_KEY, next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  };
   const [copiedId, setCopiedId] = useState("");
   const copiedTimer = useRef(null);
   const [query, setQuery] = useState(""),
@@ -145,6 +162,7 @@ export default function ActivityFeed({
               [
                 "purchase",
                 "equip",
+                "chest-open",
                 "rngween-exchange",
                 "rngween-purchase",
                 "rngween-world-purchase",
@@ -381,6 +399,24 @@ export default function ActivityFeed({
                 Delete oldest {count(size)}
               </button>
             ))}
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={!removable || pruning}
+              onClick={() =>
+                setPending({
+                  action: {
+                    type: "history-prune",
+                    mode: "oldest",
+                    count: removable,
+                  },
+                  count: removable,
+                  what: "across all unprotected entries",
+                })
+              }
+            >
+              All unprotected ({count(removable)})
+            </button>
           </div>
           {pending && (
             <div
@@ -508,12 +544,22 @@ export default function ActivityFeed({
           . Your full feed is always free.
         </p>
       )}
-      <p className="activity-note">
-        Newest first · The log keeps up to {count(HISTORY_LIMIT)} entries, and
-        bookmarked rolls, event records, and rebirth markers are never removed.
-        Activity is recorded from this update onward; older rolls cannot be
-        reconstructed.
-      </p>
+      <div className="activity-note-row">
+        <p className="activity-note">
+          Newest first · The log keeps up to {count(HISTORY_LIMIT)} entries, and
+          bookmarked rolls, event records, and rebirth markers are never
+          removed. Activity is recorded from this update onward; older rolls
+          cannot be reconstructed.
+        </p>
+        <button
+          type="button"
+          className={`secondary-button activity-compact-toggle${compact ? " is-active" : ""}`}
+          aria-pressed={compact}
+          onClick={toggleCompact}
+        >
+          {compact ? "Comfortable rows" : "Compact rows"}
+        </button>
+      </div>
       {!events.length ? (
         <section className="activity-empty">
           <History size={30} />
@@ -530,7 +576,7 @@ export default function ActivityFeed({
           )}
         </section>
       ) : (
-        <ol className="activity-feed">
+        <ol className={`activity-feed${compact ? " is-compact" : ""}`}>
           {events.slice(0, limit).map((event) => (
             <React.Fragment key={event.id}>
               {(event.type === "rebirth" ||
@@ -762,7 +808,7 @@ export default function ActivityFeed({
                               title={
                                 bookmarks.includes(event.id)
                                   ? "Remove bookmark"
-                                  : "Keep this roll handy (up to 3)"
+                                  : `Keep this roll handy (up to ${BOOKMARK_LIMIT})`
                               }
                             >
                               <Bookmark

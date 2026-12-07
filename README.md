@@ -23,7 +23,7 @@ Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six
 - **150+ property badges** spanning primes, palindromes, Kaprekar numbers, narcissistics, perfect numbers, factorions, emirps, patterns, and rare coincidences.
 - **16 illustrated companions** with distinct portraits and signature effects.
 - **Permanent auras** across permanent shop families plus limited collections in **Special & Limiteds**.
-- **25 pinned bookmarks** to keep favorite rolls from trimming out of your `12,500`-entry activity history.
+- **25 pinned bookmarks** to keep favorite rolls from trimming out of your `20,000`-entry activity history.
 
 ![The EP shop and shelves](media/shop.png)
 
@@ -38,7 +38,7 @@ Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with
 
 ## Battle Pass
 
-**Season 3 · Quiet Frost** runs from **January 2, 2027 to February 1, 2027 at 00:00 UTC**.
+**Season 3 · Chests, Chests, Chests!** runs from **January 3, 2027 to January 30, 2027 at 00:00 UTC**.
 
 - **30 levels** (`1,500 BPEP` each) earned from online rolls and pass missions (daily, weekly, and season).
 - Optional **EP-only premium track** (`2,000,000 EP`, zero real money).
@@ -51,7 +51,7 @@ Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with
 ## Keep your progress
 
 - **Online accounts** sign in with email/password via Firebase Auth, verify roll cooldowns against the edge service, and sync automatically across devices.
-- **Local profiles** work fully offline in your browser. You can export and import compact encrypted-format save strings (`rngvault3:`) anytime.
+- **Local profiles** work fully offline in your browser. You can export and import compact compressed save strings (`rngvault4:`) anytime.
 - **Safety backups:** When a reconciliation, import, or conflict switches saves, the replaced copy is kept inside **Settings → Restore save** so you can always recover it.
 
 ![Save recovery backups in Settings](media/save-recovery.png)
@@ -88,4 +88,4 @@ RNGdle Infinite's original code and other original project material are licensed
 - Badge artwork by [Twemoji](https://github.com/jdecked/twemoji), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Fonts: Inter, Plus Jakarta Sans, and Space Mono. Icons: [Lucide](https://lucide.dev/).
 
-_Documentation updated December 7, 2026._
+_Documentation updated January 3, 2027._

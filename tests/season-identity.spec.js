@@ -169,7 +169,7 @@ test("the month palette stays valid while only configured seasons are exposed", 
   expect(active.index).toBe(3);
   expect(active.id).toBe("season-3");
   expect(active.active).toBe(true);
-  expect(active.name).toBe("Quiet Frost");
+  expect(active.name).toBe("Chests, Chests, Chests!");
   expect(active.name).toBe(passSeasonName(3));
   expect(active).not.toHaveProperty("nextName");
   expect(seasonNumber(active.id)).toBe(3);
@@ -182,7 +182,7 @@ test("the month palette stays valid while only configured seasons are exposed", 
   );
   expect(closed.id).toBe("season-3");
   expect(closed.active).toBe(false);
-  expect(closed.name).toBe("Quiet Frost");
+  expect(closed.name).toBe("Chests, Chests, Chests!");
 
   expect(passSeasonIdentity(1).lap).toBe(1);
   expect(passSeasonIdentity(13).lap).toBe(2);

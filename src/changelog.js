@@ -1,16 +1,16 @@
 export const CHANGELOG = [
   {
     version: "v0.7",
-    date: "2026-12-07",
-    title: "chests, season 3 quiet frost and retirement of rngmas",
+    date: "2027-01-03",
+    title: "chests, season 3 chests chests chests and rngmas retirement",
     body: [
-      "new in shop → chests: five rarity vaults (Common, Rare, Epic, Mythic and GODLY) bought with EP.",
-      "buying a chest opens a full-screen vault view themed to your active look and chest rarity, with six clickable slots.",
-      "each slot rolls a real number at or above the chest's rarity — numbers and rarity only, with no badges, skills or companions applied.",
-      "balanced random rewards scale by rolled rarity: EP, Battle Pass BPEP (or EP off-season), banked boosts, unowned companions and five permanent vault auras. Pending chests save after every slot.",
+      "new in shop → chests: five rarity vaults (Common, Rare, Epic, Mythic and GODLY) styled to match the Shop, plus a dedicated odds and rewards page at /shop/chests/odds.",
+      "opening a chest enters a full-screen vault view themed to your active look and chest rarity, where each clickable slot draws a real number at or above the chest's minimum rarity — numbers and rarity only, with no badges, skills or companions applied.",
+      "balanced random rewards scale by rolled rarity: EP, Battle Pass BPEP (or EP off-season), banked boosts, unowned companions and five permanent vault auras. Pending chests save after every slot, and free pass chests stay banked across Rebirth.",
+      "Battle Pass Season 3 (Chests, Chests, Chests!) runs January 3–30, 2027 UTC with a golden-orange seasonal theme, Vault Latch (Free 10) and Gilded Seam (Premium 20) auras, free Common Chests at Level 30 on both tracks, and 1 extra Common Chest every 500 overflow BPEP.",
       "RNGmas 2026 and New Year's Eve 2026 are retired while keeping every earned aura, companion skin, Frostfall keepsake theme, history entry and internal participation record intact.",
-      "Battle Pass Season 3 (Quiet Frost) opens January 2–February 1, 2027 UTC with three permanent auras: Zero Mark, Silver Thread and Horizon Crown; Season 2 earned auras remain yours forever.",
-      "fixed CL302 cloud sync write-cooldown races, restored Frostfall keepsake selection in Appearance, hardened save-key decoding, device IDs and 429 Retry-After forwarding, and reorganized documentation.",
+      "history now holds up to 20,000 entries inside the same 900 KB cloud limit thanks to rngvault4 columnar save compression, alongside compact feed rows, faster bulk delete options and chest-open rows under the Shop filter.",
+      "hardened cloud sync against CL302 clock-skew and cross-tab cooldown races, fixed Task Skip hold-cap, peak-metric reset and metric variety, and fixed saved theme restoration on reload.",
     ],
   },
   {

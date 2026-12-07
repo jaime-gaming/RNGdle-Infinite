@@ -1,22 +1,17 @@
-import React, { useState } from "react";
-import { ChevronDown, Lock } from "lucide-react";
+import React from "react";
+import { ArrowUpRight, Coins, Lock } from "lucide-react";
 import {
   CHESTS,
   CHEST_AURAS,
-  CHEST_SLOT_COUNT,
-  chestOdds,
+  bankedChestCount,
+  chestReachableAuras,
   tierLabel,
 } from "../chests.js";
+import { pathForShelfFamily } from "../router.js";
 import { useFormatEP } from "../use-settings.jsx";
 import ChestArt from "./ChestArt.jsx";
+import { ChestMark } from "./game-icons.jsx";
 import "../chests.css";
-
-function formatChance(probability) {
-  const pct = probability * 100;
-  if (pct >= 99.95) return "100%";
-  if (pct >= 10) return `${pct.toFixed(1)}%`;
-  return `${pct.toFixed(2)}%`;
-}
 
 export default function ChestsShelf({
   balance,
@@ -25,143 +20,190 @@ export default function ChestsShelf({
   busyId = null,
   hasProfile = false,
   onOpenChest,
+  onOpenOdds,
   onRequestProfile,
 }) {
   const formatEP = useFormatEP();
-  const [expanded, setExpanded] = useState({});
   const ownedChestAuras = CHEST_AURAS.filter((aura) => owned.includes(aura.id));
   const totalOpened = chestStats?.opened ?? 0;
+  const totalBanked = CHESTS.reduce(
+    (sum, chest) => sum + bankedChestCount(chestStats, chest.id),
+    0,
+  );
+  const oddsHref = pathForShelfFamily("shop", "chests", "odds");
 
   return (
     <section
       className="shop-category shop-chests-shelf"
       id="shop-chests"
-      aria-label="Chests"
+      tabIndex={-1}
+      aria-label="Rarity chests"
     >
-      <div className="chests-intro-strip">
-        <p className="chests-intro-copy">
-          Each chest opens immediately into a full-screen vault with{" "}
-          <strong>{CHEST_SLOT_COUNT} clickable slots</strong>. Every slot draws
-          a real number at or above the chest&apos;s rarity — numbers and rarity
-          only, with no badges, skills, or companions applied.
-        </p>
-        <div className="chests-intro-stats">
-          <span>
-            <strong>{totalOpened.toLocaleString("en-US")}</strong> opened
+      <div className="shop-section-heading">
+        <div>
+          <h2>
+            <ChestMark size={17} /> Chests
+          </h2>
+          <p>
+            Open a chest to draw numbers at or above its minimum rarity. Only
+            number and rarity count — badges, skills and companions do not
+            apply.
+          </p>
+        </div>
+        <div className="chest-heading-actions">
+          <span className="chest-heading-meta">
+            {totalOpened.toLocaleString("en-US")} opened
+            {totalBanked > 0
+              ? ` · ${totalBanked.toLocaleString("en-US")} free`
+              : ""}
+            {` · ${ownedChestAuras.length}/${CHEST_AURAS.length} auras`}
           </span>
-          <span>
-            <strong>{ownedChestAuras.length}</strong> / {CHEST_AURAS.length}{" "}
-            vault auras
-          </span>
+          <a
+            href={oddsHref}
+            className="secondary-button chest-odds-link"
+            onClick={(event) => {
+              if (
+                !onOpenOdds ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey
+              )
+                return;
+              event.preventDefault();
+              onOpenOdds();
+            }}
+          >
+            Odds &amp; rewards <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
         </div>
       </div>
 
-      <div className="chests-grid">
+      <div className="shop-grid shop-grid-rows">
         {CHESTS.map((chest) => {
           const affordable = balance >= chest.price;
-          const opening = busyId === chest.id;
-          const locked = !hasProfile;
-          const odds = chestOdds(chest);
-          const isOpen = Boolean(expanded[chest.id]);
+          const freeCount = bankedChestCount(chestStats, chest.id);
+          const busy = busyId === chest.id;
+          const anyBusy = Boolean(busyId);
           const openedCount = chestStats?.byTier?.[chest.tier] ?? 0;
-          const deficit = Math.max(0, chest.price - balance);
+          const missing = Math.max(0, chest.price - balance);
+          const auras = chestReachableAuras(chest);
+          const ownedReachable = auras.filter((entry) =>
+            owned.includes(entry.aura.id),
+          ).length;
 
           return (
             <article
               key={chest.id}
-              className={`chest-card chest-card-${chest.tier}${affordable && hasProfile ? " is-affordable" : ""}`}
+              className={`shop-card shop-card-chest chest-card-${chest.tier}`}
+              data-product={chest.id}
               data-chest-id={chest.id}
               data-chest-tier={chest.tier}
             >
-              <div className="chest-card-stage">
-                <span className={`chest-tier-pill is-tier-${chest.tier}`}>
-                  {chest.minTier === "godly"
-                    ? "GODLY only"
-                    : `${tierLabel(chest.minTier)}+`}
-                </span>
-                <ChestArt tier={chest.tier} size={118} />
-                {openedCount > 0 && (
-                  <span className="chest-card-count">
-                    {openedCount.toLocaleString("en-US")} opened
-                  </span>
-                )}
+              <div className="shop-preview shop-preview-chest">
+                <ChestArt tier={chest.tier} size={74} />
               </div>
 
-              <div className="chest-card-body">
-                <div className="chest-card-head">
+              <div className="shop-card-body">
+                <div className="shop-item-title">
                   <h3>{chest.name}</h3>
-                  <span className="chest-card-slots">
-                    {CHEST_SLOT_COUNT} rolls
-                  </span>
+                  {freeCount > 0 ? (
+                    <span className="shop-state is-equipped">
+                      {freeCount.toLocaleString("en-US")} free
+                    </span>
+                  ) : openedCount > 0 ? (
+                    <span className="shop-state">
+                      {openedCount.toLocaleString("en-US")} opened
+                    </span>
+                  ) : null}
                 </div>
-                <p className="chest-card-desc">{chest.blurb}</p>
 
-                <button
-                  type="button"
-                  className="chest-odds-toggle"
-                  aria-expanded={isOpen}
-                  onClick={() =>
-                    setExpanded((prev) => ({
-                      ...prev,
-                      [chest.id]: !prev[chest.id],
-                    }))
-                  }
-                >
-                  <span>Rarity odds</span>
-                  <ChevronDown
-                    size={15}
-                    className={isOpen ? "is-rotated" : ""}
-                  />
-                </button>
+                <p className="shop-card-desc">{chest.blurb}</p>
 
-                {isOpen && (
-                  <dl className="chest-odds-list">
-                    {odds.map((row) => (
-                      <div
-                        key={row.tier}
-                        className={`chest-odds-row is-tier-${row.tier}`}
-                      >
-                        <dt>{tierLabel(row.tier)}</dt>
-                        <dd>{formatChance(row.probability)}</dd>
-                      </div>
-                    ))}
-                    <p className="chest-odds-footnote">
-                      Rewards scale with each slot&apos;s rolled tier: EP, pass
-                      BPEP (or EP off-season), banked boosts, unowned
-                      companions, and permanent vault auras. Duplicate unlocks
-                      convert to EP.
-                    </p>
-                  </dl>
-                )}
-
-                <div className="chest-card-actions">
-                  {locked ? (
-                    <button
-                      type="button"
-                      className="chest-buy-button is-secondary"
-                      onClick={onRequestProfile}
-                    >
-                      <Lock size={15} />
-                      Sign in or create profile
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="chest-buy-button"
-                      disabled={!affordable || Boolean(busyId)}
-                      onClick={() => onOpenChest(chest.id)}
-                    >
-                      {opening
-                        ? "Unlocking vault…"
-                        : `Open · ${formatEP(chest.price)} EP`}
-                    </button>
-                  )}
-                  {hasProfile && !affordable && (
-                    <span className="chest-deficit">
-                      Need {formatEP(deficit)} more EP
+                <p className="shop-skill-effect">
+                  <span className="shop-effect-chip">
+                    Min. {tierLabel(chest.minTier)}
+                  </span>
+                  {auras.length > 0 && (
+                    <span className="shop-effect-chip">
+                      {ownedReachable}/{auras.length}{" "}
+                      {auras.length === 1 ? "aura" : "auras"}
                     </span>
                   )}
+                  {freeCount > 0 && openedCount > 0 && (
+                    <span className="shop-effect-chip">
+                      {openedCount.toLocaleString("en-US")} opened
+                    </span>
+                  )}
+                </p>
+
+                {!hasProfile && (
+                  <div className="shop-card-tags">
+                    <span className="shop-tag is-locked">Needs a profile</span>
+                  </div>
+                )}
+
+                <div className="shop-price">
+                  <Coins size={15} />
+                  {freeCount > 0
+                    ? `Free (${formatEP(chest.price)} EP extra)`
+                    : `${formatEP(chest.price)} EP`}
                 </div>
+
+                {!hasProfile ? (
+                  <button
+                    type="button"
+                    className="secondary-button chest-buy-button"
+                    onClick={onRequestProfile}
+                  >
+                    <Lock size={14} aria-hidden="true" />
+                    Name a profile to open
+                  </button>
+                ) : freeCount > 0 ? (
+                  <div className="chest-card-button-group">
+                    <button
+                      type="button"
+                      className="primary-button chest-buy-button"
+                      disabled={anyBusy}
+                      onClick={() => onOpenChest(chest.id, { useBanked: true })}
+                    >
+                      {busy ? "Preparing chest…" : "Open free chest"}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button chest-buy-extra"
+                      disabled={!affordable || anyBusy}
+                      onClick={() => onOpenChest(chest.id)}
+                    >
+                      Buy for {formatEP(chest.price)} EP
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="primary-button chest-buy-button"
+                    disabled={!affordable || anyBusy}
+                    onClick={() => onOpenChest(chest.id)}
+                  >
+                    {busy
+                      ? "Preparing chest…"
+                      : `Open for ${formatEP(chest.price)} EP`}
+                  </button>
+                )}
+
+                {hasProfile && !affordable && freeCount === 0 ? (
+                  <small className="shop-item-note">
+                    {formatEP(missing)} more EP needed
+                  </small>
+                ) : !hasProfile ? (
+                  <small className="shop-item-note">
+                    Needs a saved game profile.
+                  </small>
+                ) : freeCount > 0 ? (
+                  <small className="shop-item-note">
+                    Earned from the Season Pass. Free chests stay banked across
+                    Rebirth.
+                  </small>
+                ) : null}
               </div>
             </article>
           );

@@ -35,11 +35,12 @@ Available in **Shop → Chests** (`/shop/chests`), bought solely with EP.
 - **Economy protection:** Every chest stays strictly under `1.0` expected value (`0.841–0.880` total, `0.613–0.705` direct EP), chest payouts never pad rebirth `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly under `spent`.
 - **Atomic persistence:** `chest-buy` deducts EP and commits all six pre-rolled slots into `progress.pendingChest`. `chest-reveal-slot` is strictly idempotent and resolves duplicate ownership against live state. `chest-complete` requires all six slots revealed, clears `pendingChest`, increments `progress.chests`, and logs one `chest-open` row. Rebirths, prestige, rollback, and fresh starts are blocked while a chest is open.
 
-## Battle Pass — Season 3 (_Quiet Frost_)
+## Battle Pass — Season 3 (_Chests, Chests, Chests!_)
 
-- **Window:** January 2, 2027 00:00 UTC → February 1, 2027 00:00 UTC (`season-3`, accent `#a5b4fc`).
-- **Track:** 30 levels (`1,500 BPEP` per level), optional EP-only premium unlock (`2,000,000 EP`), post-30 EP overflow (`500 BPEP → 50,000 EP`).
-- **Cosmetics:** `pass-zero-mark` (Free 10), `pass-silver-thread` (Premium 20), `pass-horizon-crown` (Premium 30).
+- **Window:** January 3, 2027 00:00 UTC → January 30, 2027 00:00 UTC (`season-3`, golden-orange accent `#ff9f1c`, optional seasonal theme enabled).
+- **Track:** 30 levels (`500 BPEP` per level, `15,000 BPEP` total), optional EP-only premium unlock (`2,000,000 EP`). Both Level 30 tracks grant a free **Common Chest**, and every `500` overflow BPEP past Level 30 banks another free **Common Chest** (`state.chests.banked["chest-common"]`, preserved across Rebirth).
+- **Cosmetics:** `pass-zero-mark` (_Vault Latch_, Free 10), `pass-silver-thread` (_Gilded Seam_, Premium 20).
+- **Odds & rewards:** Full per-slot rarity probabilities, tier reward tables, and vault aura pools are published at `/shop/chests/odds`.
 - **Retired seasons:** Season 1 (_First Light_) and Season 2 (_RNGmas 2026_) are retired; `RETIRED_SEASON_ENDS` keeps archive boundaries intact and previously earned cosmetics remain permanent and equippable.
 
 ## Retired event compatibility
@@ -50,4 +51,4 @@ Parse-only retirement modules preserve earned cosmetics, history rows, and keeps
 - `src/black-friday.js`
 - `src/rngmas.js` (keeps permanent winter auras, companion skins in `src/winter-companions.js`, `Frostfall (keepsake)` theme via `src/frostfall-keepsake.css`, legacy winter history rows, and internal `events["rngmas-2026"]` participation marker). New rolls do not stamp new `rngmas-2026` entries.
 
-_Documentation updated December 7, 2026._
+_Documentation updated January 3, 2027._

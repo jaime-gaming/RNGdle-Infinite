@@ -26,15 +26,25 @@ const ready = (seasonId) => ({
 const cosmetics = (id) =>
   passRewardsFor(id)
     .flatMap((row) => [row.free, row.premium])
-    .filter((reward) => reward.kind !== "ep")
+    .filter((reward) => reward.kind !== "ep" && reward.kind !== "chest")
     .map((reward) => reward.id);
 
-test("the live Season 3 pass has Quiet Frost cosmetics and a non-empty EP budget", () => {
+test("the live Season 3 pass has Chests, Chests, Chests! rewards and Common Chests at level 30", () => {
   expect(cosmetics("season-3")).toEqual([
     "pass-zero-mark",
     "pass-silver-thread",
-    "pass-horizon-crown",
   ]);
+  const level30 = passRewardsFor("season-3").find((row) => row.level === 30);
+  expect(level30.free).toMatchObject({
+    kind: "chest",
+    chestId: "chest-common",
+    count: 1,
+  });
+  expect(level30.premium).toMatchObject({
+    kind: "chest",
+    chestId: "chest-common",
+    count: 1,
+  });
   expect(cosmetics("season-3")).not.toContain("pass-snowglobe");
   expect(cosmetics("season-3")).not.toContain("pass-firstlight");
   expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-3"));
@@ -53,6 +63,7 @@ test("claims and receipt repair restore the live season without leaking Season 3
   for (const [level, track] of [
     [10, "free"],
     [20, "premium"],
+    [30, "free"],
     [30, "premium"],
   ]) {
     state = applyProgress(state, {
@@ -71,8 +82,12 @@ test("claims and receipt repair restore the live season without leaking Season 3
     ).toThrow(/not ready/);
   }
   expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
+  expect(state.owned).not.toContain("chest-common");
+  expect(state.chests.banked["chest-common"]).toBe(2);
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
   expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
+  expect(repaired.owned).not.toContain("chest-common");
+  expect(repaired.chests.banked["chest-common"]).toBe(2);
 
   const s2Save = {
     ...ready("season-2"),
@@ -95,7 +110,6 @@ test("claims and receipt repair restore the live season without leaking Season 3
   );
   expect(repairedS2.owned).not.toContain("pass-zero-mark");
   expect(repairedS2.owned).not.toContain("pass-silver-thread");
-  expect(repairedS2.owned).not.toContain("pass-horizon-crown");
 });
 
 test("the rollover opens Season 3 and archives Season 2", () => {
@@ -110,19 +124,21 @@ test("the rollover opens Season 3 and archives Season 2", () => {
   });
 });
 
-test("Quiet Frost pass displays Season 3 cosmetics only", async ({ page }) => {
+test("Season 3 pass displays Chests, Chests, Chests! rewards only", async ({
+  page,
+}) => {
   await seedProgress(page, ready("season-3"));
   await pauseClockAt(page, season3At);
   await page.goto("/pass");
   await waitForApp(page);
   await expect(
-    page.getByText("Zero Mark", { exact: true }).first(),
+    page.getByText("Vault Latch", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Silver Thread", { exact: true }).first(),
+    page.getByText("Gilded Seam", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Horizon Crown", { exact: true }).first(),
+    page.getByText("Common Chest", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByText("Snowglobe", { exact: true })).toHaveCount(0);
   await expect(

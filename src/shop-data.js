@@ -698,7 +698,7 @@ export const SHOP_SECTIONS = [
     id: "chests",
     label: "Chests",
     icon: "chest",
-    blurb: "Open six-slot rarity vaults for random balanced rewards.",
+    blurb: "Open rarity vaults for random balanced rewards.",
   },
   {
     id: "offline",

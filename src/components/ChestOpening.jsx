@@ -191,7 +191,7 @@ export default function ChestOpening({
             </div>
             <p className="chest-stage-hint">
               {allRevealed
-                ? "All six slots revealed."
+                ? "All slots revealed."
                 : "Click each slot individually to roll its number and reward."}
             </p>
           </div>

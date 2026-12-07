@@ -1,6 +1,11 @@
 import { FROSTFALL_KEEPSAKE_THEME, frostfallAvailable } from "./rngmas.js";
 import "./frostfall-keepsake.css";
-import { CHEST_SLOT_COUNT, buildChestSlots, chestById } from "./chests.js";
+import {
+  CHEST_SLOT_COUNT,
+  bankedChestCount,
+  buildChestSlots,
+  chestById,
+} from "./chests.js";
 import ChestOpening from "./components/ChestOpening.jsx";
 import React, {
   Suspense,
@@ -160,7 +165,16 @@ import { SHOP_SECTIONS, auraFamilyById, shelfOfProduct } from "./shop-data.js";
 
 import "./mobile.css";
 
+const DevSandbox = import.meta.env?.DEV
+  ? lazy(() => import("./components/DevSandbox.jsx"))
+  : null;
+
 function shopFamilyFromLocation(target) {
+  const section = shopSectionFromLocation(target);
+  if (section === "chests") {
+    const chestSub = familyFromLocation(target, undefined, "chests");
+    return chestSub === "odds" ? "odds" : "";
+  }
   const family = familyFromLocation(target);
   return auraFamilyById(family) ? family : "";
 }
@@ -213,7 +227,7 @@ function App() {
         "dark",
         "system",
         ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
-        ...RNGMAS_TEMPORARY_THEMES.map((entry) => entry.id),
+        FROSTFALL_KEEPSAKE_THEME.id,
       ].includes(saved)
         ? saved
         : "light";
@@ -342,6 +356,7 @@ function App() {
     gameSecurity,
     refreshGameSecurity,
     dispatch,
+    grantPreviewResources,
     epoch,
     cloud,
     retryCloudLoad,
@@ -632,7 +647,16 @@ function App() {
       section,
     );
   };
-  const openFamily = (id) => {
+  const openFamily = (id, shelf = "auras") => {
+    if (shelf === "chests") {
+      const next = id === "odds" ? "odds" : "";
+      setShopFocus(null);
+      setShopSection("chests");
+      setShopFamily(next);
+      setPage("shop");
+      push("shop", pathForShelfFamily("shop", "chests", next), "chests");
+      return;
+    }
     const family = auraFamilyById(id) ? id : "";
     setShopFocus(null);
     setShopSection("auras");
@@ -661,7 +685,9 @@ function App() {
       (landed === "shop" && subpageFromLocation(location) !== section) ||
       (landed === "settings" &&
         subpageFromLocation(location) !== settingsSection) ||
-      (section === "auras" && familyFromLocation(location) !== family)
+      (section === "auras" && familyFromLocation(location) !== family) ||
+      (section === "chests" &&
+        familyFromLocation(location, undefined, "chests") !== family)
     )
       history.replaceState(
         { page: landed, section, family },
@@ -886,7 +912,7 @@ function App() {
           : 0,
     );
 
-  const handleOpenChest = async (chestId) => {
+  const handleOpenChest = async (chestId, options = {}) => {
     if (openingChestId || session.pendingChest) return;
     const chest = chestById.get(chestId);
     if (!chest) return;
@@ -894,9 +920,19 @@ function App() {
       navigate("profile");
       return;
     }
-    if (session.balance < chest.price) {
+    const useBanked = options?.useBanked === true;
+    if (useBanked) {
+      if (bankedChestCount(session.chests, chest.id) < 1) {
+        notify({
+          kind: "warning",
+          title: "No free chest available",
+          text: `You have no banked free ${chest.name}.`,
+        });
+        return;
+      }
+    } else if (session.balance < chest.price) {
       notify({
-        tone: "warn",
+        kind: "warning",
         title: "Not enough EP",
         text: `You need ${chest.price.toLocaleString("en-US")} EP for a ${chest.name}.`,
       });
@@ -922,12 +958,13 @@ function App() {
         type: "chest-buy",
         id: `chest:${at}:${suffix}`,
         chestId: chest.id,
+        useBanked,
         at,
         slots,
       });
     } catch (error) {
       notify({
-        tone: "error",
+        kind: "error",
         title: "Could not open chest",
         text: error?.message || "Please try again.",
       });
@@ -958,7 +995,7 @@ function App() {
                 });
               } catch (error) {
                 notify({
-                  tone: "error",
+                  kind: "error",
                   title: "Slot reveal failed",
                   text: error?.message || "Please try again.",
                 });
@@ -975,7 +1012,7 @@ function App() {
                 });
               } catch (error) {
                 notify({
-                  tone: "error",
+                  kind: "error",
                   title: "Could not close chest",
                   text: error?.message || "Please try again.",
                 });
@@ -1846,6 +1883,7 @@ function App() {
                   notify={notify}
                   openSignup={openAuth}
                   navigate={navigate}
+                  onOpenChest={handleOpenChest}
                 />
               </ErrorBoundary>
             )}
@@ -2306,6 +2344,15 @@ function App() {
             </div>
           )}
         </>
+      )}
+      {import.meta.env?.DEV && DevSandbox && grantPreviewResources && (
+        <Suspense fallback={null}>
+          <DevSandbox
+            progress={session}
+            onGrant={grantPreviewResources}
+            notify={notify}
+          />
+        </Suspense>
       )}
     </>
   );

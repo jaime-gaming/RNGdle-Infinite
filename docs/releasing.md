@@ -29,4 +29,4 @@ Use `npm run release:bump` when advancing a `fixN` label during a bug-fix cycle.
 - Squash-merge pull requests (`gh pr merge <number> --squash --delete-branch`), naming the commit after the release (e.g., `v0.7` or `v0.7 bug fix 1`).
 - Deploying the Worker (`npm run deploy:worker`) or Firestore rules (`npm run deploy:rules`) is explicit and separate from merging. Whenever `firestore.rules` changes, note explicitly that `npm run deploy:rules` must be run for rules to take effect.
 
-_Documentation updated December 7, 2026._
+_Documentation updated January 3, 2027._

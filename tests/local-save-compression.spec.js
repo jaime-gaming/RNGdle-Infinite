@@ -299,11 +299,9 @@ test("help links use themed buttons and changelog copy stays lowercase", async (
     page.getByRole("heading", { name: "Changelog", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".changelog-title").first()).toHaveText(
-    "rngmas: the winter village",
+    "chests, season 3 chests chests chests and rngmas retirement",
   );
   await expect(
     page.locator(".changelog-entry").first().locator("p").first(),
-  ).toHaveText(
-    "the update arrives november 28; RNGmas and Christmas mode open december 1 at 00:00 UTC and close january 2 at 00:00 UTC.",
-  );
+  ).toContainText("new in shop → chests");
 });

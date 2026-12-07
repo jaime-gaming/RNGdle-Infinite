@@ -8,12 +8,12 @@ export const BATTLE_PASS_SEASONS = [
   {
     index: 3,
     id: "season-3",
-    start: RNGMAS_END,
-    end: Date.UTC(2027, 1, 1, 0, 0, 0),
-    name: "Quiet Frost",
-    theme: "A clean white start. The year opens at zero.",
-    themeAvailable: false,
-    accent: "#a5b4fc",
+    start: Date.UTC(2027, 0, 3, 0, 0, 0),
+    end: Date.UTC(2027, 0, 30, 0, 0, 0),
+    name: "Chests, Chests, Chests!",
+    theme: "Crack open the vault. Every milestone brings more loot.",
+    themeAvailable: true,
+    accent: "#ff9f1c",
   },
 ];
 export const BATTLE_PASS_CURRENT_SEASON = BATTLE_PASS_SEASONS.at(-1);
@@ -23,40 +23,45 @@ const RETIRED_SEASON_ENDS = {
   1: Date.UTC(2026, 11, 1, 0, 0, 0),
   2: RNGMAS_END,
 };
-// Compatibility fallback for legacy records without an explicit season end.
-// Live seasons should declare their own `end` or `durationMs` in the table.
-export const BATTLE_PASS_SEASON_MS = 28 * 24 * 60 * 60 * 1000;
+export const BATTLE_PASS_SEASON_MS = 27 * 24 * 60 * 60 * 1000;
 export const BATTLE_PASS_LEVELS = 30;
 export const BPEP_PER_LEVEL = 500;
-// Each online roll adds a small amount of pass progress; offline rewards never count.
 export const BPEP_PER_ROLL = 1;
 export const BATTLE_PASS_MAX_XP = BATTLE_PASS_LEVELS * BPEP_PER_LEVEL;
-export const BATTLE_PASS_OVERFLOW_EP_PER_BPEP = 100;
+export const BATTLE_PASS_OVERFLOW_EP_PER_BPEP = 0;
+export const BATTLE_PASS_OVERFLOW_CHEST_ID = "chest-common";
+export const BATTLE_PASS_OVERFLOW_CHEST_BPEP = BPEP_PER_LEVEL;
 export const BATTLE_PASS_PREMIUM_PRICE = 2_000_000;
 
-// How much BPEP has been banked after the track ended. It is a running total
-// for display only: the EP was already paid as the BPEP arrived.
 export function overflowAboveTotal(overflow) {
   return Number.isSafeInteger(overflow) && overflow > 0 ? overflow : 0;
 }
 
-// Past level 30 there is one rule and no second one: each extra BPEP is worth
-// flat EP and nothing else. No milestone table, no extra cosmetics.
-// How much BPEP an incoming amount banks past the last level, counted from the
-// lifetime total already stored on the pass.
-export function passOverflowAfter(pass, bpep) {
-  const xp = Number.isSafeInteger(pass?.xp) ? pass.xp : 0;
-  const incoming = Number.isSafeInteger(bpep) && bpep > 0 ? bpep : 0;
-  const stored = overflowAboveTotal(pass?.overflow);
-  const past = Math.max(0, bpep - Math.max(0, BATTLE_PASS_MAX_XP - xp));
-  return Math.min(10_000_000, stored + Math.max(0, past));
-}
-
-export function passOverflowEP(xp, bpep) {
+export function passOverflowDelta(xp, bpep) {
   const current = Number.isSafeInteger(xp) && xp > 0 ? xp : 0;
   const incoming = Number.isSafeInteger(bpep) && bpep > 0 ? bpep : 0;
   const remaining = Math.max(0, BATTLE_PASS_MAX_XP - current);
-  return Math.max(0, incoming - remaining) * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
+  return Math.max(0, incoming - remaining);
+}
+
+export function passOverflowAfter(pass, bpep) {
+  const stored = overflowAboveTotal(pass?.overflow);
+  const past = passOverflowDelta(pass?.xp, bpep);
+  return Math.min(10_000_000, stored + past);
+}
+
+export function passOverflowChests(pass, bpep) {
+  const before = overflowAboveTotal(pass?.overflow);
+  const after = passOverflowAfter(pass, bpep);
+  if (after <= before) return 0;
+  return (
+    Math.floor(after / BATTLE_PASS_OVERFLOW_CHEST_BPEP) -
+    Math.floor(before / BATTLE_PASS_OVERFLOW_CHEST_BPEP)
+  );
+}
+
+export function passOverflowEP(xp, bpep) {
+  return passOverflowDelta(xp, bpep) * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
 }
 export const BATTLE_PASS_ARCHIVE_LIMIT = 24;
 export function passTemporaryThemes(index) {
@@ -174,38 +179,26 @@ export const BATTLE_PASS_COSMETICS = [
   {
     id: "pass-zero-mark",
     kind: "aura",
-    name: "Zero Mark",
+    name: "Vault Latch",
     family: "battle-pass",
     eventOnly: true,
     passReward: true,
-    swatch: ["#1e1b4b", "#a5b4fc"],
+    swatch: ["#9a3412", "#ff9f1c"],
     icon: "orbit",
     description:
-      "Quiet Frost free track: crisp indigo rings marking the reset at zero. Permanent and cosmetic only.",
+      "Chests, Chests, Chests! free track: warm golden-orange clasp rings around your roll. Permanent and cosmetic only.",
   },
   {
     id: "pass-silver-thread",
     kind: "aura",
-    name: "Silver Thread",
+    name: "Gilded Seam",
     family: "battle-pass",
     eventOnly: true,
     passReward: true,
-    swatch: ["#0f172a", "#cbd5e1"],
+    swatch: ["#c2410c", "#ffd166"],
     icon: "circuit",
     description:
-      "Quiet Frost premium track: fine silver tracery woven over slate glass. Permanent and cosmetic only.",
-  },
-  {
-    id: "pass-horizon-crown",
-    kind: "aura",
-    name: "Horizon Crown",
-    family: "battle-pass",
-    eventOnly: true,
-    passReward: true,
-    swatch: ["#1e1b4b", "#e0e7ff"],
-    icon: "solstice",
-    description:
-      "Quiet Frost premium finale: a pale periwinkle halo over midnight steel. Permanent and cosmetic only.",
+      "Chests, Chests, Chests! premium track: amber filigree glowing across warm bronze glass. Permanent and cosmetic only.",
   },
   {
     id: "pass-snowglobe",
@@ -388,14 +381,21 @@ export const BATTLE_PASS_REWARDS = Array.from(
 export const SEASON_3_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
   ({ level, free, premium }) => {
     const seasonal = (reward, track) => {
+      if (level === BATTLE_PASS_LEVELS) {
+        return {
+          kind: "chest",
+          chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
+          count: 1,
+          name: "Common Chest",
+          ep: 0,
+        };
+      }
       const special =
         track === "free" && level === 10
           ? "pass-zero-mark"
           : track === "premium" && level === 20
             ? "pass-silver-thread"
-            : track === "premium" && level === 30
-              ? "pass-horizon-crown"
-              : null;
+            : null;
       if (special) {
         const cosmetic = BATTLE_PASS_COSMETICS.find(
           (item) => item.id === special,
@@ -1206,6 +1206,7 @@ export function passRewardState(pass, level, track) {
 
 export function passRewardEP(reward, owned = []) {
   if (reward.kind === "ep") return reward.ep;
+  if (reward.kind === "chest") return 0;
   return owned.includes(reward.id) ? reward.repeatEP : 0;
 }
 

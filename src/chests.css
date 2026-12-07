@@ -118,257 +118,268 @@
 }
 
 .shop-chests-shelf {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  display: block;
 }
 
-.chests-intro-strip {
+.chest-heading-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem 1.5rem;
-  padding: 1rem 1.2rem;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  justify-content: flex-end;
+  gap: 10px;
 }
 
-.chests-intro-copy {
-  margin: 0;
-  max-width: 60ch;
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.chests-intro-copy strong {
-  color: var(--ink);
-}
-
-.chests-intro-stats {
-  display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  font-size: 0.85rem;
+.chest-heading-meta {
+  font: 500 11.5px var(--roll-font);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.chests-intro-stats strong {
-  color: var(--ink);
-  font-weight: 700;
+.chest-odds-link,
+.chest-odds-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.chests-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: 1rem;
-}
-
-.chest-card {
-  display: flex;
-  flex-direction: column;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  overflow: hidden;
-  transition:
-    border-color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.chest-card:hover {
-  border-color: var(--tier-border);
-  box-shadow: 0 12px 30px -18px var(--tier-accent);
-}
-
-.chest-card-stage {
+.shop-preview-chest {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.85rem 1rem 1.15rem;
-  background:
-    radial-gradient(circle at 50% 60%, var(--tier-soft) 0%, transparent 72%),
-    var(--bg);
-  border-bottom: 1px solid var(--line);
+  overflow: hidden;
 }
 
-.chest-card-stage .chest-tier-pill {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
+.shop-preview-chest .chest-art {
+  width: 68px;
+  height: auto;
+  max-height: 60px;
+  transform: none;
 }
 
-.chest-card-count {
-  position: absolute;
-  top: 0.82rem;
-  right: 0.8rem;
-  font-size: 0.72rem;
-  color: var(--muted);
+.chest-card-button-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.chest-card-button-group button {
+  width: 100%;
+}
+
+.chest-buy-extra {
+  font-size: 12px;
+}
+
+.chest-odds-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.chest-odds-heading {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.chest-odds-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chest-odds-section-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.chest-odds-section-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--secondary);
+}
+
+.chest-odds-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.chest-odds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.chest-card-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 0.7rem;
-  padding: 1rem 1.1rem 1.15rem;
+.chest-odds-table th,
+.chest-odds-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
 }
 
-.chest-card-head {
+.chest-odds-table tbody tr:last-child th,
+.chest-odds-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.chest-odds-table thead th {
+  font: 600 11px var(--roll-font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.chest-odds-col-title {
+  display: block;
+  color: var(--text);
+}
+
+.chest-odds-col-price {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.chest-odds-table td.is-empty {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.chest-odds-table td.is-active,
+.chest-odds-num {
+  font-family: var(--roll-font);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.chest-odds-tier-label {
+  display: inline-flex;
+  align-items: center;
+  font: 600 11.5px var(--roll-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.chest-odds-tier-label.is-tier-rare {
+  color: #3b82f6;
+}
+.chest-odds-tier-label.is-tier-epic {
+  color: #a855f7;
+}
+.chest-odds-tier-label.is-tier-anomaly {
+  color: #06b6d4;
+}
+.chest-odds-tier-label.is-tier-mythic {
+  color: #ec4899;
+}
+.chest-odds-tier-label.is-tier-godly {
+  color: #d97706;
+}
+
+.chest-odds-filter {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chest-odds-tab {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--secondary);
+  font: 500 12px var(--roll-font);
+  cursor: pointer;
+}
+
+.chest-odds-tab:hover,
+.chest-odds-tab:focus-visible {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.chest-odds-tab.is-active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.chest-odds-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chest-odds-tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chest-odds-tier-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.chest-card-head h3 {
-  margin: 0;
-  font-size: 1.06rem;
-  font-weight: 700;
-  color: var(--ink);
+.chest-odds-tier-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 
-.chest-card-slots {
-  font-size: 0.76rem;
-  font-weight: 600;
+.chest-odds-tier-count,
+.chest-odds-tier-chance {
+  font: 500 11.5px var(--roll-font);
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
 }
 
-.chest-card-desc {
-  margin: 0;
-  font-size: 0.86rem;
+.chest-odds-reward-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.chest-odds-reward-type {
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+.chest-odds-reward-note {
+  color: var(--secondary);
   line-height: 1.45;
-  color: var(--muted);
+  min-width: 200px;
 }
 
-.chest-odds-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.45rem 0.65rem;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chest-odds-toggle:hover {
-  color: var(--ink);
-  border-color: var(--tier-border);
-}
-
-.chest-odds-toggle svg {
-  transition: transform 160ms ease;
-}
-
-.chest-odds-toggle svg.is-rotated {
-  transform: rotate(180deg);
-}
-
-.chest-odds-list {
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.chest-odds-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.chest-odds-row dt {
-  font-weight: 600;
-  color: var(--tier-ink);
-}
-
-.chest-odds-row dd {
-  margin: 0;
-  color: var(--ink);
-}
-
-.chest-odds-footnote {
-  margin: 0.35rem 0 0;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.73rem;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.chest-card-actions {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding-top: 0.35rem;
-}
-
-.chest-buy-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  width: 100%;
-  min-height: 42px;
-  padding: 0.6rem 0.9rem;
-  border-radius: 11px;
-  border: 1px solid var(--tier-border);
-  background: var(--tier-soft);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    transform 120ms ease;
-}
-
-.chest-buy-button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tier-accent) 28%, transparent);
-  border-color: var(--tier-accent);
-  transform: translateY(-1px);
-}
-
-.chest-buy-button:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
-.chest-buy-button.is-secondary {
-  border-color: var(--line);
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.chest-deficit {
-  text-align: center;
-  font-size: 0.74rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+@media (max-width: 640px) {
+  .chest-heading-actions {
+    justify-content: flex-start;
+  }
 }
 
 .chest-stage {

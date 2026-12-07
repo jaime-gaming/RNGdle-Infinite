@@ -3,7 +3,11 @@ import fs from "node:fs";
 import { CHANGELOG } from "../src/changelog.js";
 import { RNGMAS_START, RNGMAS_END } from "../src/rngmas.js";
 import { BOOKMARK_LIMIT } from "../src/history-log.js";
-import { battlePassSeason, seasonEndFor } from "../src/battle-pass.js";
+import {
+  battlePassSeason,
+  passTemporaryThemes,
+  seasonEndFor,
+} from "../src/battle-pass.js";
 
 test("historical v0.6.1 changelog notes remain preserved verbatim", () => {
   const winterNotes = CHANGELOG.find((entry) => entry.version === "v0.6.1");
@@ -17,17 +21,22 @@ test("historical v0.6.1 changelog notes remain preserved verbatim", () => {
   expect(notes).not.toMatch(/five weekly golems|claimable for three days/);
 });
 
-test("Season 3 Quiet Frost opens right after Season 2 retires", () => {
-  const season3End = Date.UTC(2027, 1, 1, 0, 0, 0);
+test("Season 3 Chests, Chests, Chests! runs January 3–30, 2027 UTC", () => {
+  const season3Start = Date.UTC(2027, 0, 3, 0, 0, 0);
+  const season3End = Date.UTC(2027, 0, 30, 0, 0, 0);
   expect(seasonEndFor(2)).toBe(RNGMAS_END);
   expect(seasonEndFor(3)).toBe(season3End);
-  const opening = battlePassSeason(RNGMAS_END);
+  const opening = battlePassSeason(season3Start);
   expect(opening).toMatchObject({
     id: "season-3",
-    name: "Quiet Frost",
+    name: "Chests, Chests, Chests!",
+    accent: "#ff9f1c",
     active: true,
   });
-  expect(opening.start).toBe(RNGMAS_END);
+  expect(passTemporaryThemes(3)).toEqual([
+    { id: "season-3-pass", label: "Chests, Chests, Chests!" },
+  ]);
+  expect(opening.start).toBe(season3Start);
   expect(opening.end).toBe(season3End);
   expect(battlePassSeason(season3End - 1)).toMatchObject({
     id: "season-3",
@@ -39,7 +48,7 @@ test("Season 3 Quiet Frost opens right after Season 2 retires", () => {
     active: false,
     ended: true,
   });
-  expect(battlePassSeason(RNGMAS_END - 1).upcoming).toBe(true);
+  expect(battlePassSeason(season3Start - 1).upcoming).toBe(true);
 });
 
 test("bookmark limits agree across the client, Firestore rules and local permission model", () => {

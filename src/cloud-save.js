@@ -1024,7 +1024,11 @@ function cloudProfileSettingsDocument({
 }
 
 const CLOUD_SAVE_WRITE_BUFFER_MS = 250;
+const LOCAL_CLOUD_WRITE_STORAGE_KEY = "rngdle-cloud-write-at-v1";
+const RECENT_WRITE_DENIAL_WINDOW_MS = 6_000;
 const lastLocalCloudWriteByUser = new Map();
+const lastLocalPublicWriteByUser = new Map();
+const verifiedProfileReservations = new Map();
 
 function monotonicNow() {
   return typeof performance !== "undefined" &&
@@ -1033,22 +1037,92 @@ function monotonicNow() {
     : Date.now();
 }
 
-function recordLocalCloudWrite(userId) {
-  if (!userId) return;
-  lastLocalCloudWriteByUser.set(userId, monotonicNow());
+function readStoredWriteTimestamp(userId, kind = "save") {
+  try {
+    const raw = globalThis.localStorage?.getItem(LOCAL_CLOUD_WRITE_STORAGE_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    const stamp = parsed?.[`${kind}:${userId}`];
+    if (!Number.isFinite(stamp) || stamp <= 0) return 0;
+    const now = Date.now();
+    if (stamp > now + CLOUD_SAVE_WRITE_INTERVAL_MS) return 0;
+    return stamp;
+  } catch {
+    return 0;
+  }
 }
 
-function localCloudWriteWaitMs(userId) {
-  if (!userId) return 0;
-  const previous = lastLocalCloudWriteByUser.get(userId);
-  if (previous == null) return 0;
-  const elapsed = monotonicNow() - previous;
-  return Math.max(
-    0,
-    Math.ceil(
-      CLOUD_SAVE_WRITE_INTERVAL_MS + CLOUD_SAVE_WRITE_BUFFER_MS - elapsed,
-    ),
+function writeStoredWriteTimestamp(userId, kind = "save", at = Date.now()) {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    let parsed = {};
+    try {
+      const raw = storage.getItem(LOCAL_CLOUD_WRITE_STORAGE_KEY);
+      if (raw) {
+        const loaded = JSON.parse(raw);
+        if (loaded && typeof loaded === "object" && !Array.isArray(loaded))
+          parsed = loaded;
+      }
+    } catch {}
+    parsed[`${kind}:${userId}`] = at;
+    const entries = Object.entries(parsed).slice(-8);
+    storage.setItem(
+      LOCAL_CLOUD_WRITE_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(entries)),
+    );
+  } catch {}
+}
+
+function recordLocalCloudWrite(userId, now = Date.now()) {
+  if (!userId) return;
+  lastLocalCloudWriteByUser.set(userId, monotonicNow());
+  writeStoredWriteTimestamp(userId, "save", now);
+}
+
+function recordLocalPublicWrite(userId, now = Date.now()) {
+  if (!userId) return;
+  lastLocalPublicWriteByUser.set(userId, monotonicNow());
+  writeStoredWriteTimestamp(userId, "public", now);
+}
+
+function hadRecentLocalWrite(userId, kind = "save") {
+  if (!userId) return false;
+  const map =
+    kind === "public" ? lastLocalPublicWriteByUser : lastLocalCloudWriteByUser;
+  const prevMono = map.get(userId);
+  if (
+    prevMono != null &&
+    monotonicNow() - prevMono <= RECENT_WRITE_DENIAL_WINDOW_MS
+  )
+    return true;
+  const prevStored = readStoredWriteTimestamp(userId, kind);
+  return (
+    prevStored > 0 && Date.now() - prevStored <= RECENT_WRITE_DENIAL_WINDOW_MS
   );
+}
+
+function localCloudWriteWaitMs(userId, kind = "save", now = Date.now()) {
+  if (!userId) return 0;
+  const windowMs = CLOUD_SAVE_WRITE_INTERVAL_MS + CLOUD_SAVE_WRITE_BUFFER_MS;
+  const map =
+    kind === "public" ? lastLocalPublicWriteByUser : lastLocalCloudWriteByUser;
+  const previous = map.get(userId);
+  const monoWait =
+    previous == null
+      ? 0
+      : Math.max(0, Math.ceil(windowMs - (monotonicNow() - previous)));
+  const stored = readStoredWriteTimestamp(userId, kind);
+  const storedWait =
+    stored > 0 ? Math.max(0, Math.ceil(windowMs - (now - stored))) : 0;
+  return Math.max(monoWait, storedWait);
+}
+
+function clearVerifiedProfileReservation(userId) {
+  if (!userId) return;
+  for (const key of verifiedProfileReservations.keys()) {
+    if (key.startsWith(`${userId}:`)) verifiedProfileReservations.delete(key);
+  }
 }
 
 function cloudSaveWriteLimitDocument() {
@@ -1062,15 +1136,27 @@ export function cloudSaveWriteWaitMs(limitData, now = Date.now()) {
     : Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
 }
 
+export function cappedCloudWriteWaitMs(
+  limitData,
+  { now = Date.now(), attempt = 0 } = {},
+) {
+  const lastWrite = timestampToMillis(limitData?.last_write_at);
+  if (lastWrite == null) return 0;
+  const raw = Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
+  if (raw === 0) return 0;
+  if (attempt > 0 && lastWrite > now) return 0;
+  return Math.min(CLOUD_SAVE_WRITE_INTERVAL_MS, raw);
+}
+
 export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
   if (!userId) return 0;
-  const localWait = localCloudWriteWaitMs(userId);
+  const localWait = localCloudWriteWaitMs(userId, "save", now);
   const database = requireFirestore();
   const writeLimitReference = saveWriteLimitRef(database, userId);
   const snapshot = await getDoc(writeLimitReference);
-  const serverWait = cloudSaveWriteWaitMs(
+  const serverWait = cappedCloudWriteWaitMs(
     snapshot.exists() ? snapshot.data() : null,
-    now,
+    { now },
   );
   return Math.max(
     localWait,
@@ -1084,23 +1170,70 @@ function isCloudWriteCooldownError(error) {
   );
 }
 
-async function runCloudTransaction(database, updateFunction, userId = "") {
+function isTransientFirestoreError(error) {
+  const code = String(error?.code ?? "")
+    .split("/")
+    .at(-1);
+  return ["aborted", "unavailable", "deadline-exceeded", "cancelled"].includes(
+    code,
+  );
+}
+
+function isPermissionDeniedError(error) {
+  const code = String(error?.code ?? "")
+    .split("/")
+    .at(-1);
+  return code === "permission-denied";
+}
+
+async function runCloudTransaction(database, updateFunction, options = {}) {
+  const userId = typeof options === "string" ? options : (options.userId ?? "");
+  const kind = typeof options === "object" ? (options.kind ?? "save") : "save";
+  const retryWriteLimitDenial =
+    typeof options === "object" && options.retryWriteLimitDenial === true;
   let retries = 0;
+  let denialRetried = false;
   while (true) {
     try {
-      const result = await runTransaction(database, updateFunction);
-      if (userId) recordLocalCloudWrite(userId);
-      return result;
-    } catch (error) {
-      if (!isCloudWriteCooldownError(error) || retries >= 3) throw error;
-      retries += 1;
-      await new Promise((resolve) =>
-        setTimeout(
-          resolve,
-          CLOUD_SAVE_WRITE_INTERVAL_MS +
-            CLOUD_SAVE_WRITE_BUFFER_MS * (retries + 1),
-        ),
+      return await runTransaction(database, (transaction) =>
+        updateFunction(transaction, retries),
       );
+    } catch (error) {
+      if (isCloudWriteCooldownError(error) && retries < 3) {
+        retries += 1;
+        await new Promise((resolve) =>
+          setTimeout(
+            resolve,
+            CLOUD_SAVE_WRITE_INTERVAL_MS +
+              CLOUD_SAVE_WRITE_BUFFER_MS * (retries + 1),
+          ),
+        );
+        continue;
+      }
+      if (isTransientFirestoreError(error) && retries < 3) {
+        retries += 1;
+        await new Promise((resolve) =>
+          setTimeout(resolve, 350 * retries + Math.floor(Math.random() * 150)),
+        );
+        continue;
+      }
+      if (
+        retryWriteLimitDenial &&
+        !denialRetried &&
+        isPermissionDeniedError(error) &&
+        hadRecentLocalWrite(userId, kind)
+      ) {
+        denialRetried = true;
+        retries += 1;
+        await new Promise((resolve) =>
+          setTimeout(
+            resolve,
+            CLOUD_SAVE_WRITE_INTERVAL_MS + CLOUD_SAVE_WRITE_BUFFER_MS * 2,
+          ),
+        );
+        continue;
+      }
+      throw error;
     }
   }
 }
@@ -1132,76 +1265,88 @@ export async function createCloudProfile(userId, progress) {
   let savedProgress = null;
   let savedSaveData = null;
 
-  await runCloudTransaction(database, async (transaction) => {
-    const [saveSnapshot, settingsSnapshot, writeLimitSnapshot] =
-      await Promise.all([
-        transaction.get(saveReference),
-        transaction.get(settingsReference),
-        transaction.get(writeLimitReference),
-      ]);
-    if (saveSnapshot.exists())
-      throw new Error("This Cloud account already has a game profile.");
-    const waitMs = cloudSaveWriteWaitMs(
-      writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-    );
-    if (waitMs > 0)
-      throw new Error(
-        "Wait a couple of seconds before saving Cloud progress again.",
+  await runCloudTransaction(
+    database,
+    async (transaction, attempt) => {
+      const [saveSnapshot, settingsSnapshot, writeLimitSnapshot] =
+        await Promise.all([
+          transaction.get(saveReference),
+          transaction.get(settingsReference),
+          transaction.get(writeLimitReference),
+        ]);
+      if (saveSnapshot.exists())
+        throw new Error("This Cloud account already has a game profile.");
+      const waitMs = cappedCloudWriteWaitMs(
+        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+        { attempt },
       );
+      if (waitMs > 0)
+        throw new Error(
+          "Wait a couple of seconds before saving Cloud progress again.",
+        );
 
-    const previousSettings = settingsSnapshot.exists()
-      ? settingsSnapshot.data()
-      : null;
-    const previousNameKey = previousSettings?.username_key ?? null;
-    const usernameChangedAt =
-      previousNameKey === usernameKey
-        ? (previousSettings?.username_changed_at ?? serverTimestamp())
-        : serverTimestamp();
-    const requestedAvatar = validAvatar(progress.profile.avatar)
-      ? progress.profile.avatar
-      : null;
+      const previousSettings = settingsSnapshot.exists()
+        ? settingsSnapshot.data()
+        : null;
+      const previousNameKey = previousSettings?.username_key ?? null;
+      const usernameChangedAt =
+        previousNameKey === usernameKey
+          ? (previousSettings?.username_changed_at ?? serverTimestamp())
+          : serverTimestamp();
+      const requestedAvatar = validAvatar(progress.profile.avatar)
+        ? progress.profile.avatar
+        : null;
 
-    const avatar =
-      requestedAvatar ??
-      (validAvatar(previousSettings?.avatar) ? previousSettings.avatar : null);
-    const avatarChangedAt =
-      avatar === (previousSettings?.avatar ?? null)
-        ? (previousSettings?.avatar_changed_at ?? null)
-        : avatar
-          ? serverTimestamp()
-          : null;
-    const profile = {
-      ...progress.profile,
-      username: usernameKey,
-      ...(avatar ? { avatar } : {}),
-    };
-    if (!avatar) delete profile.avatar;
-    savedProgress = { ...progress, profile };
+      const avatar =
+        requestedAvatar ??
+        (validAvatar(previousSettings?.avatar)
+          ? previousSettings.avatar
+          : null);
+      const avatarChangedAt =
+        avatar === (previousSettings?.avatar ?? null)
+          ? (previousSettings?.avatar_changed_at ?? null)
+          : avatar
+            ? serverTimestamp()
+            : null;
+      const profile = {
+        ...progress.profile,
+        username: usernameKey,
+        ...(avatar ? { avatar } : {}),
+      };
+      if (!avatar) delete profile.avatar;
+      savedProgress = { ...progress, profile };
 
-    transaction.set(nameReference, {
-      owner_uid: userId,
-      profile_id: progress.profile.id,
-    });
-    transaction.set(
-      settingsReference,
-      cloudProfileSettingsDocument({
-        usernameKey,
-        profileId: progress.profile.id,
-        avatar,
-        nameChangedAt: usernameChangedAt,
-        avatarChangedAt,
-      }),
-    );
-    transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-    savedSaveData = encodeCloudSave(savedProgress);
-    transaction.set(saveReference, {
-      save_data: savedSaveData,
-      updated_at: serverTimestamp(),
-      public_profile_id: null,
-      public_profile_enabled: false,
-    });
-  });
+      transaction.set(nameReference, {
+        owner_uid: userId,
+        profile_id: progress.profile.id,
+      });
+      transaction.set(
+        settingsReference,
+        cloudProfileSettingsDocument({
+          usernameKey,
+          profileId: progress.profile.id,
+          avatar,
+          nameChangedAt: usernameChangedAt,
+          avatarChangedAt,
+        }),
+      );
+      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+      savedSaveData = encodeCloudSave(savedProgress);
+      transaction.set(saveReference, {
+        save_data: savedSaveData,
+        updated_at: serverTimestamp(),
+        public_profile_id: null,
+        public_profile_enabled: false,
+      });
+    },
+    { userId, retryWriteLimitDenial: true },
+  );
   recordLocalCloudWrite(userId);
+  clearVerifiedProfileReservation(userId);
+  verifiedProfileReservations.set(
+    `${userId}:${usernameKey}:${progress.profile.id}`,
+    true,
+  );
 
   const settingsSnapshot = await getDoc(settingsReference);
   return {
@@ -1235,6 +1380,18 @@ async function ensureCloudProfileSettings(userId, progress) {
         settings: current,
         profileIdentity: cloudProfileIdentity(current, usernameKey),
       };
+    const cacheKey = `${userId}:${usernameKey}:${progress.profile.id}`;
+    if (
+      current.username_key === usernameKey &&
+      current.profile_id === progress.profile.id &&
+      verifiedProfileReservations.get(cacheKey) === true
+    ) {
+      return {
+        reserved: true,
+        settings: current,
+        profileIdentity: cloudProfileIdentity(current, usernameKey),
+      };
+    }
 
     try {
       await runCloudTransaction(database, async (transaction) => {
@@ -1294,8 +1451,14 @@ async function ensureCloudProfileSettings(userId, progress) {
     }
     const latest = await getDoc(settingsReference);
     const settings = latest.exists() ? latest.data() : current;
+    const isReserved = settings.username_key === usernameKey;
+    if (isReserved && settings.profile_id === progress.profile.id) {
+      if (verifiedProfileReservations.size >= 32)
+        verifiedProfileReservations.clear();
+      verifiedProfileReservations.set(cacheKey, true);
+    }
     return {
-      reserved: settings.username_key === usernameKey,
+      reserved: isReserved,
       settings,
       profileIdentity: cloudProfileIdentity(settings, usernameKey),
     };
@@ -1446,27 +1609,32 @@ export async function writeCloudSave(userId, progress) {
     return (await createCloudProfile(userId, progress)).updatedAt;
   await ensureCloudProfileSettings(userId, progress);
   const writeLimitReference = saveWriteLimitRef(database, userId);
-  await runCloudTransaction(database, async (transaction) => {
-    const [snapshot, writeLimitSnapshot] = await Promise.all([
-      transaction.get(reference),
-      transaction.get(writeLimitReference),
-    ]);
-    const waitMs = cloudSaveWriteWaitMs(
-      writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-    );
-    if (waitMs > 0)
-      throw new Error(
-        "Wait a couple of seconds before saving Cloud progress again.",
+  await runCloudTransaction(
+    database,
+    async (transaction, attempt) => {
+      const [snapshot, writeLimitSnapshot] = await Promise.all([
+        transaction.get(reference),
+        transaction.get(writeLimitReference),
+      ]);
+      const waitMs = cappedCloudWriteWaitMs(
+        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+        { attempt },
       );
-    const envelope = snapshot.exists() ? snapshot.data() : null;
-    transaction.set(reference, {
-      save_data: encodeCloudSave(progress),
-      updated_at: serverTimestamp(),
-      public_profile_id: envelope?.public_profile_id ?? null,
-      public_profile_enabled: envelope?.public_profile_enabled === true,
-    });
-    transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-  });
+      if (waitMs > 0)
+        throw new Error(
+          "Wait a couple of seconds before saving Cloud progress again.",
+        );
+      const envelope = snapshot.exists() ? snapshot.data() : null;
+      transaction.set(reference, {
+        save_data: encodeCloudSave(progress),
+        updated_at: serverTimestamp(),
+        public_profile_id: envelope?.public_profile_id ?? null,
+        public_profile_enabled: envelope?.public_profile_enabled === true,
+      });
+      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+    },
+    { userId, retryWriteLimitDenial: true },
+  );
   recordLocalCloudWrite(userId);
 
   try {
@@ -1515,218 +1683,238 @@ async function publishPublicProfile(
   let conflict = false;
   let profileIdentity = identity.profileIdentity;
   let previousPublicProfile = null;
+  let wroteSaveLimit = false;
+  let wrotePublicLimit = false;
   const runPublishTransaction = (skipPreviousAliasReads = false) =>
-    runCloudTransaction(database, async (transaction) => {
-      const writeLimitReference = saveWriteLimitRef(database, userId);
-      const [
-        currentSave,
-        settingsSnapshot,
-        writeLimitSnapshot,
-        profileWriteLimitSnapshot,
-      ] = await Promise.all([
-        transaction.get(saveReference),
-        transaction.get(settingsReference),
-        transaction.get(writeLimitReference),
-        transaction.get(profileWriteLimitReference),
-      ]);
-      if (!currentSave.exists() || !settingsSnapshot.exists())
-        throw new Error(
-          "Your progress changed before your public profile could be updated. Try again.",
-        );
-      const envelope = currentSave.data();
-      const settings = settingsSnapshot.data();
-      const remote = parseAndRepairProgress(
-        JSON.stringify(decodeCloudSave(envelope.save_data)),
-      ).progress;
-      if (expectedProgress && !sameSave(remote, expectedProgress))
-        throw new Error(
-          "Your progress changed before your public profile could be updated. Try again.",
-        );
-      enabled =
-        typeof enable === "boolean"
-          ? enable
-          : envelope.public_profile_enabled === true;
-      const currentNameKey = publicProfileId(remote.profile?.username);
-      previousPublicProfile = {
-        enabled: envelope.public_profile_enabled === true,
-        id: publicProfileIdFromEnvelope(envelope) || currentNameKey,
-      };
-      const publicId = settings.username_key || currentNameKey;
-      const identityMatches = Boolean(
-        publicId &&
-        settings.username_key === publicId &&
-        settings.profile_id === remote.profile?.id &&
-        currentNameKey === publicId,
-      );
-      profileIdentity = cloudProfileIdentity(settings, currentNameKey);
-      if (enabled && !identityMatches) {
-        conflict = true;
-        return;
-      }
-      const publicProfile = identityMatches
-        ? publicProfileDocument(userId, remote, new Date(), {
-            avatar: settings.avatar,
-          })
-        : null;
-      const previousId =
-        publicProfileIdFromEnvelope(envelope) || currentNameKey;
-      const shouldReadPrevious =
-        enabled ||
-        envelope.public_profile_enabled !== false ||
-        Boolean(envelope.public_profile_id);
-      const ids = [
-        ...new Set(
-          (enabled
-            ? [...(skipPreviousAliasReads ? [] : [previousId]), publicId]
-            : shouldReadPrevious && !skipPreviousAliasReads
-              ? [previousId]
-              : []
-          ).filter(Boolean),
-        ),
-      ];
-      const references = ids.map((id) =>
-        doc(database, PUBLIC_PROFILE_COLLECTION, id),
-      );
-      const ownerReferences = ids.map((id) =>
-        doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, id),
-      );
-      const snapshots = await Promise.all(
-        references.map((reference) => transaction.get(reference)),
-      );
-      const ownerSnapshots = await Promise.all(
-        ownerReferences.map((reference) => transaction.get(reference)),
-      );
-      const snapshotFor = new Map(
-        ids.map((id, index) => [id, snapshots[index]]),
-      );
-      const ownerSnapshotFor = new Map(
-        ids.map((id, index) => [id, ownerSnapshots[index]]),
-      );
-      const publicSnapshot = snapshotFor.get(publicId);
-      const previousSnapshot = previousId ? snapshotFor.get(previousId) : null;
-      const currentOwnerSnapshot = ownerSnapshotFor.get(publicId);
-      const targetHasArtifacts = Boolean(
-        publicSnapshot?.exists() || currentOwnerSnapshot?.exists(),
-      );
-      const ownsCurrent =
-        targetHasArtifacts &&
-        publicAliasOwnedByUser({
-          userId,
-          profileSnapshot: publicSnapshot,
-          ownerSnapshot: currentOwnerSnapshot,
-          profileId: publicId,
-
-          linkedToThisSave:
-            identityMatches ||
-            (envelope.public_profile_enabled === true &&
-              envelope.public_profile_id === publicId),
-        });
-
-      published = enabled && (!targetHasArtifacts || ownsCurrent);
-      conflict = enabled && !published;
-
-      if (enabled && conflict) return;
-
-      if (!enabled) {
-        for (let index = 0; index < references.length; index++) {
-          const id = ids[index];
-          const ownerData = ownerSnapshots[index]?.exists()
-            ? ownerSnapshots[index].data()
-            : null;
-          const linkedToThisSave =
-            envelope.public_profile_enabled === true &&
-            envelope.public_profile_id === id;
-          const ownsAlias = publicAliasOwnedByUser({
-            userId,
-            profileSnapshot: snapshots[index],
-            ownerSnapshot: ownerSnapshots[index],
-            profileId: id,
-            linkedToThisSave,
-          });
-          if (snapshots[index].exists() && ownsAlias)
-            transaction.delete(references[index]);
-          if (ownerData && ownsAlias)
-            transaction.delete(ownerReferences[index]);
-        }
-      } else {
-        if (!skipPreviousAliasReads && previousId && previousId !== publicId) {
-          const previousIndex = ids.indexOf(previousId);
-          const ownsPreviousAlias = publicAliasOwnedByUser({
-            userId,
-            profileSnapshot: previousSnapshot,
-            ownerSnapshot: ownerSnapshotFor.get(previousId),
-            profileId: previousId,
-            linkedToThisSave:
-              envelope.public_profile_enabled === true &&
-              envelope.public_profile_id === previousId,
-          });
-          if (previousSnapshot?.exists() && ownsPreviousAlias)
-            transaction.delete(references[previousIndex]);
-          if (ownerSnapshotFor.get(previousId)?.exists() && ownsPreviousAlias)
-            transaction.delete(ownerReferences[previousIndex]);
-        }
-        const current = publicSnapshot?.exists() ? publicSnapshot.data() : null;
-        const profileChanged =
-          !current ||
-          Object.prototype.hasOwnProperty.call(current, "owner_uid") ||
-          current.username !== publicProfile.username ||
-          current.username_key !== publicProfile.username_key ||
-          JSON.stringify({ ...current.record, at: "" }) !==
-            JSON.stringify({ ...publicProfile.record, at: "" });
-        const currentOwner = ownerSnapshotFor.get(publicId);
-        const ownerChanged =
-          !currentOwner?.exists() ||
-          currentOwner.data()?.owner_uid !== userId ||
-          currentOwner.data()?.profile_id !== publicId;
-        if (profileChanged || ownerChanged) {
-          const profileWaitMs = cloudSaveWriteWaitMs(
-            profileWriteLimitSnapshot.exists()
-              ? profileWriteLimitSnapshot.data()
-              : null,
-          );
-          if (profileWaitMs > 0)
-            throw new Error(
-              "Wait a couple of seconds before updating the public profile again.",
-            );
-          if (profileChanged)
-            transaction.set(references[ids.indexOf(publicId)], {
-              ...publicProfile,
-              updated_at: serverTimestamp(),
-            });
-          if (ownerChanged)
-            transaction.set(ownerReferences[ids.indexOf(publicId)], {
-              owner_uid: userId,
-              profile_id: publicId,
-            });
-          transaction.set(
-            profileWriteLimitReference,
-            cloudSaveWriteLimitDocument(),
-          );
-        }
-      }
-
-      const nextPublicId = published ? publicId : null;
-      if (
-        envelope.public_profile_enabled !== enabled ||
-        envelope.public_profile_id !== nextPublicId
-      ) {
-        const waitMs = cloudSaveWriteWaitMs(
-          writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-        );
-        if (waitMs > 0)
+    runCloudTransaction(
+      database,
+      async (transaction, attempt) => {
+        wroteSaveLimit = false;
+        wrotePublicLimit = false;
+        const writeLimitReference = saveWriteLimitRef(database, userId);
+        const [
+          currentSave,
+          settingsSnapshot,
+          writeLimitSnapshot,
+          profileWriteLimitSnapshot,
+        ] = await Promise.all([
+          transaction.get(saveReference),
+          transaction.get(settingsReference),
+          transaction.get(writeLimitReference),
+          transaction.get(profileWriteLimitReference),
+        ]);
+        if (!currentSave.exists() || !settingsSnapshot.exists())
           throw new Error(
-            "Wait a couple of seconds before saving Cloud progress again.",
+            "Your progress changed before your public profile could be updated. Try again.",
           );
-        transaction.set(saveReference, {
-          save_data: envelope.save_data,
-          updated_at: serverTimestamp(),
-          public_profile_id: nextPublicId,
-          public_profile_enabled: enabled,
-        });
-        transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-      }
-      profileIdentity = cloudProfileIdentity(settings, publicId);
-    });
+        const envelope = currentSave.data();
+        const settings = settingsSnapshot.data();
+        const remote = parseAndRepairProgress(
+          JSON.stringify(decodeCloudSave(envelope.save_data)),
+        ).progress;
+        if (expectedProgress && !sameSave(remote, expectedProgress))
+          throw new Error(
+            "Your progress changed before your public profile could be updated. Try again.",
+          );
+        enabled =
+          typeof enable === "boolean"
+            ? enable
+            : envelope.public_profile_enabled === true;
+        const currentNameKey = publicProfileId(remote.profile?.username);
+        previousPublicProfile = {
+          enabled: envelope.public_profile_enabled === true,
+          id: publicProfileIdFromEnvelope(envelope) || currentNameKey,
+        };
+        const publicId = settings.username_key || currentNameKey;
+        const identityMatches = Boolean(
+          publicId &&
+          settings.username_key === publicId &&
+          settings.profile_id === remote.profile?.id &&
+          currentNameKey === publicId,
+        );
+        profileIdentity = cloudProfileIdentity(settings, currentNameKey);
+        if (enabled && !identityMatches) {
+          conflict = true;
+          return;
+        }
+        const publicProfile = identityMatches
+          ? publicProfileDocument(userId, remote, new Date(), {
+              avatar: settings.avatar,
+            })
+          : null;
+        const previousId =
+          publicProfileIdFromEnvelope(envelope) || currentNameKey;
+        const shouldReadPrevious =
+          enabled ||
+          envelope.public_profile_enabled !== false ||
+          Boolean(envelope.public_profile_id);
+        const ids = [
+          ...new Set(
+            (enabled
+              ? [...(skipPreviousAliasReads ? [] : [previousId]), publicId]
+              : shouldReadPrevious && !skipPreviousAliasReads
+                ? [previousId]
+                : []
+            ).filter(Boolean),
+          ),
+        ];
+        const references = ids.map((id) =>
+          doc(database, PUBLIC_PROFILE_COLLECTION, id),
+        );
+        const ownerReferences = ids.map((id) =>
+          doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, id),
+        );
+        const snapshots = await Promise.all(
+          references.map((reference) => transaction.get(reference)),
+        );
+        const ownerSnapshots = await Promise.all(
+          ownerReferences.map((reference) => transaction.get(reference)),
+        );
+        const snapshotFor = new Map(
+          ids.map((id, index) => [id, snapshots[index]]),
+        );
+        const ownerSnapshotFor = new Map(
+          ids.map((id, index) => [id, ownerSnapshots[index]]),
+        );
+        const publicSnapshot = snapshotFor.get(publicId);
+        const previousSnapshot = previousId
+          ? snapshotFor.get(previousId)
+          : null;
+        const currentOwnerSnapshot = ownerSnapshotFor.get(publicId);
+        const targetHasArtifacts = Boolean(
+          publicSnapshot?.exists() || currentOwnerSnapshot?.exists(),
+        );
+        const ownsCurrent =
+          targetHasArtifacts &&
+          publicAliasOwnedByUser({
+            userId,
+            profileSnapshot: publicSnapshot,
+            ownerSnapshot: currentOwnerSnapshot,
+            profileId: publicId,
+
+            linkedToThisSave:
+              identityMatches ||
+              (envelope.public_profile_enabled === true &&
+                envelope.public_profile_id === publicId),
+          });
+
+        published = enabled && (!targetHasArtifacts || ownsCurrent);
+        conflict = enabled && !published;
+
+        if (enabled && conflict) return;
+
+        if (!enabled) {
+          for (let index = 0; index < references.length; index++) {
+            const id = ids[index];
+            const ownerData = ownerSnapshots[index]?.exists()
+              ? ownerSnapshots[index].data()
+              : null;
+            const linkedToThisSave =
+              envelope.public_profile_enabled === true &&
+              envelope.public_profile_id === id;
+            const ownsAlias = publicAliasOwnedByUser({
+              userId,
+              profileSnapshot: snapshots[index],
+              ownerSnapshot: ownerSnapshots[index],
+              profileId: id,
+              linkedToThisSave,
+            });
+            if (snapshots[index].exists() && ownsAlias)
+              transaction.delete(references[index]);
+            if (ownerData && ownsAlias)
+              transaction.delete(ownerReferences[index]);
+          }
+        } else {
+          if (
+            !skipPreviousAliasReads &&
+            previousId &&
+            previousId !== publicId
+          ) {
+            const previousIndex = ids.indexOf(previousId);
+            const ownsPreviousAlias = publicAliasOwnedByUser({
+              userId,
+              profileSnapshot: previousSnapshot,
+              ownerSnapshot: ownerSnapshotFor.get(previousId),
+              profileId: previousId,
+              linkedToThisSave:
+                envelope.public_profile_enabled === true &&
+                envelope.public_profile_id === previousId,
+            });
+            if (previousSnapshot?.exists() && ownsPreviousAlias)
+              transaction.delete(references[previousIndex]);
+            if (ownerSnapshotFor.get(previousId)?.exists() && ownsPreviousAlias)
+              transaction.delete(ownerReferences[previousIndex]);
+          }
+          const current = publicSnapshot?.exists()
+            ? publicSnapshot.data()
+            : null;
+          const profileChanged =
+            !current ||
+            Object.prototype.hasOwnProperty.call(current, "owner_uid") ||
+            current.username !== publicProfile.username ||
+            current.username_key !== publicProfile.username_key ||
+            JSON.stringify({ ...current.record, at: "" }) !==
+              JSON.stringify({ ...publicProfile.record, at: "" });
+          const currentOwner = ownerSnapshotFor.get(publicId);
+          const ownerChanged =
+            !currentOwner?.exists() ||
+            currentOwner.data()?.owner_uid !== userId ||
+            currentOwner.data()?.profile_id !== publicId;
+          if (profileChanged || ownerChanged) {
+            const profileWaitMs = cappedCloudWriteWaitMs(
+              profileWriteLimitSnapshot.exists()
+                ? profileWriteLimitSnapshot.data()
+                : null,
+              { attempt },
+            );
+            if (profileWaitMs > 0)
+              throw new Error(
+                "Wait a couple of seconds before updating the public profile again.",
+              );
+            if (profileChanged)
+              transaction.set(references[ids.indexOf(publicId)], {
+                ...publicProfile,
+                updated_at: serverTimestamp(),
+              });
+            if (ownerChanged)
+              transaction.set(ownerReferences[ids.indexOf(publicId)], {
+                owner_uid: userId,
+                profile_id: publicId,
+              });
+            transaction.set(
+              profileWriteLimitReference,
+              cloudSaveWriteLimitDocument(),
+            );
+            wrotePublicLimit = true;
+          }
+        }
+
+        const nextPublicId = published ? publicId : null;
+        if (
+          envelope.public_profile_enabled !== enabled ||
+          envelope.public_profile_id !== nextPublicId
+        ) {
+          const waitMs = cappedCloudWriteWaitMs(
+            writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+            { attempt },
+          );
+          if (waitMs > 0)
+            throw new Error(
+              "Wait a couple of seconds before saving Cloud progress again.",
+            );
+          transaction.set(saveReference, {
+            save_data: envelope.save_data,
+            updated_at: serverTimestamp(),
+            public_profile_id: nextPublicId,
+            public_profile_enabled: enabled,
+          });
+          transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+          wroteSaveLimit = true;
+        }
+        profileIdentity = cloudProfileIdentity(settings, publicId);
+      },
+      { userId, retryWriteLimitDenial: true },
+    );
   try {
     await runPublishTransaction(false);
   } catch (error) {
@@ -1738,6 +1926,8 @@ async function publishPublicProfile(
 
     await runPublishTransaction(true);
   }
+  if (wroteSaveLimit) recordLocalCloudWrite(userId);
+  if (wrotePublicLimit) recordLocalPublicWrite(userId);
   return {
     enabled,
     published,
@@ -1847,144 +2037,150 @@ export async function renameCloudProfile(
   let published = false;
   let renamed = false;
   const runRenameTransaction = (skipPreviousAliasReads = false) =>
-    runCloudTransaction(database, async (transaction) => {
-      enabled = false;
-      published = false;
-      renamed = false;
-      const [
-        saveSnapshot,
-        currentSettingsSnapshot,
-        writeLimitSnapshot,
-        profileWriteLimitSnapshot,
-      ] = await Promise.all([
-        transaction.get(saveReference),
-        transaction.get(settingsReference),
-        transaction.get(writeLimitReference),
-        transaction.get(profileWriteLimitReference),
-      ]);
-      if (!saveSnapshot.exists() || !currentSettingsSnapshot.exists())
-        throw new Error("The online profile changed. No name was changed.");
-      const envelope = saveSnapshot.data();
-      const settings = currentSettingsSnapshot.data();
-      const remote = parseAndRepairProgress(
-        JSON.stringify(decodeCloudSave(envelope.save_data)),
-      ).progress;
-      if (
-        remote.profile?.id !== expectedProgress.profile.id ||
-        !sameSave(remote, expectedProgress)
-      )
-        throw new Error(
-          "Your progress changed on another device. No name was changed; reload and try again.",
-        );
-      if (
-        settings.profile_id !== remote.profile.id ||
-        (settings.username_key &&
-          settings.username_key !== publicProfileId(remote.profile.username))
-      )
-        throw new Error(
-          "The Cloud profile identity changed. Reload before renaming it.",
-        );
-
-      enabled = envelope.public_profile_enabled === true;
-      const previousPublicId =
-        publicProfileIdFromEnvelope(envelope) ||
-        publicProfileId(remote.profile.username);
-      const previousPublicReference = enabled
-        ? doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId)
-        : null;
-      const previousOwnerReference = enabled
-        ? doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId)
-        : null;
-      let previousPublicSnapshot = null;
-      let previousOwnerSnapshot = null;
-      if (enabled && !skipPreviousAliasReads)
-        [previousPublicSnapshot, previousOwnerSnapshot] = await Promise.all([
-          transaction.get(previousPublicReference),
-          transaction.get(previousOwnerReference),
+    runCloudTransaction(
+      database,
+      async (transaction, attempt) => {
+        enabled = false;
+        published = false;
+        renamed = false;
+        const [
+          saveSnapshot,
+          currentSettingsSnapshot,
+          writeLimitSnapshot,
+          profileWriteLimitSnapshot,
+        ] = await Promise.all([
+          transaction.get(saveReference),
+          transaction.get(settingsReference),
+          transaction.get(writeLimitReference),
+          transaction.get(profileWriteLimitReference),
         ]);
-
-      const waitMs = cloudSaveWriteWaitMs(
-        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-      );
-      if (waitMs > 0)
-        throw new Error(
-          "Wait a couple of seconds before saving Cloud progress again.",
-        );
-
-      const settingsAfter = {
-        ...settings,
-        username_key: usernameKey,
-        profile_id: normalizedProgress.profile.id,
-        username_changed_at: changingName
-          ? serverTimestamp()
-          : settings.username_changed_at,
-        updated_at: serverTimestamp(),
-      };
-      transaction.set(settingsReference, settingsAfter);
-      transaction.set(newNameReference, {
-        owner_uid: userId,
-        profile_id: normalizedProgress.profile.id,
-      });
-      if (oldNameReference && oldNameKey !== usernameKey && oldNameOwned)
-        transaction.delete(oldNameReference);
-
-      if (enabled) {
-        const profileWaitMs = cloudSaveWriteWaitMs(
-          profileWriteLimitSnapshot.exists()
-            ? profileWriteLimitSnapshot.data()
-            : null,
-        );
-        if (profileWaitMs > 0)
-          throw new Error(
-            "Wait a couple of seconds before updating the public profile again.",
-          );
-        const nextPublic = publicProfileDocument(
-          userId,
-          normalizedProgress,
-          new Date(),
-          { avatar: settings.avatar },
-        );
+        if (!saveSnapshot.exists() || !currentSettingsSnapshot.exists())
+          throw new Error("The online profile changed. No name was changed.");
+        const envelope = saveSnapshot.data();
+        const settings = currentSettingsSnapshot.data();
+        const remote = parseAndRepairProgress(
+          JSON.stringify(decodeCloudSave(envelope.save_data)),
+        ).progress;
         if (
-          !skipPreviousAliasReads &&
-          previousPublicId &&
-          previousPublicId !== usernameKey
-        ) {
-          const ownsPreviousAlias = publicAliasOwnedByUser({
-            userId,
-            profileSnapshot: previousPublicSnapshot,
-            ownerSnapshot: previousOwnerSnapshot,
-            profileId: previousPublicId,
-            linkedToThisSave: envelope.public_profile_id === previousPublicId,
-          });
-          if (previousPublicSnapshot?.exists() && ownsPreviousAlias)
-            transaction.delete(previousPublicReference);
-          if (previousOwnerSnapshot?.exists() && ownsPreviousAlias)
-            transaction.delete(previousOwnerReference);
-        }
-        transaction.set(newPublicReference, {
-          ...nextPublic,
-          updated_at: serverTimestamp(),
-        });
-        transaction.set(newOwnerReference, {
-          owner_uid: userId,
-          profile_id: usernameKey,
-        });
-        transaction.set(
-          profileWriteLimitReference,
-          cloudSaveWriteLimitDocument(),
-        );
-        published = true;
-      }
+          remote.profile?.id !== expectedProgress.profile.id ||
+          !sameSave(remote, expectedProgress)
+        )
+          throw new Error(
+            "Your progress changed on another device. No name was changed; reload and try again.",
+          );
+        if (
+          settings.profile_id !== remote.profile.id ||
+          (settings.username_key &&
+            settings.username_key !== publicProfileId(remote.profile.username))
+        )
+          throw new Error(
+            "The Cloud profile identity changed. Reload before renaming it.",
+          );
 
-      transaction.set(saveReference, {
-        save_data: encodeCloudSave(normalizedProgress),
-        updated_at: serverTimestamp(),
-        public_profile_id: enabled ? usernameKey : null,
-        public_profile_enabled: enabled,
-      });
-      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-      renamed = true;
-    });
+        enabled = envelope.public_profile_enabled === true;
+        const previousPublicId =
+          publicProfileIdFromEnvelope(envelope) ||
+          publicProfileId(remote.profile.username);
+        const previousPublicReference = enabled
+          ? doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId)
+          : null;
+        const previousOwnerReference = enabled
+          ? doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId)
+          : null;
+        let previousPublicSnapshot = null;
+        let previousOwnerSnapshot = null;
+        if (enabled && !skipPreviousAliasReads)
+          [previousPublicSnapshot, previousOwnerSnapshot] = await Promise.all([
+            transaction.get(previousPublicReference),
+            transaction.get(previousOwnerReference),
+          ]);
+
+        const waitMs = cappedCloudWriteWaitMs(
+          writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+          { attempt },
+        );
+        if (waitMs > 0)
+          throw new Error(
+            "Wait a couple of seconds before saving Cloud progress again.",
+          );
+
+        const settingsAfter = {
+          ...settings,
+          username_key: usernameKey,
+          profile_id: normalizedProgress.profile.id,
+          username_changed_at: changingName
+            ? serverTimestamp()
+            : settings.username_changed_at,
+          updated_at: serverTimestamp(),
+        };
+        transaction.set(settingsReference, settingsAfter);
+        transaction.set(newNameReference, {
+          owner_uid: userId,
+          profile_id: normalizedProgress.profile.id,
+        });
+        if (oldNameReference && oldNameKey !== usernameKey && oldNameOwned)
+          transaction.delete(oldNameReference);
+
+        if (enabled) {
+          const profileWaitMs = cappedCloudWriteWaitMs(
+            profileWriteLimitSnapshot.exists()
+              ? profileWriteLimitSnapshot.data()
+              : null,
+            { attempt },
+          );
+          if (profileWaitMs > 0)
+            throw new Error(
+              "Wait a couple of seconds before updating the public profile again.",
+            );
+          const nextPublic = publicProfileDocument(
+            userId,
+            normalizedProgress,
+            new Date(),
+            { avatar: settings.avatar },
+          );
+          if (
+            !skipPreviousAliasReads &&
+            previousPublicId &&
+            previousPublicId !== usernameKey
+          ) {
+            const ownsPreviousAlias = publicAliasOwnedByUser({
+              userId,
+              profileSnapshot: previousPublicSnapshot,
+              ownerSnapshot: previousOwnerSnapshot,
+              profileId: previousPublicId,
+              linkedToThisSave: envelope.public_profile_id === previousPublicId,
+            });
+            if (previousPublicSnapshot?.exists() && ownsPreviousAlias)
+              transaction.delete(previousPublicReference);
+            if (previousOwnerSnapshot?.exists() && ownsPreviousAlias)
+              transaction.delete(previousOwnerReference);
+          }
+          transaction.set(newPublicReference, {
+            ...nextPublic,
+            updated_at: serverTimestamp(),
+          });
+          transaction.set(newOwnerReference, {
+            owner_uid: userId,
+            profile_id: usernameKey,
+          });
+          transaction.set(
+            profileWriteLimitReference,
+            cloudSaveWriteLimitDocument(),
+          );
+          published = true;
+        }
+
+        transaction.set(saveReference, {
+          save_data: encodeCloudSave(normalizedProgress),
+          updated_at: serverTimestamp(),
+          public_profile_id: enabled ? usernameKey : null,
+          public_profile_enabled: enabled,
+        });
+        transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+        renamed = true;
+      },
+      { userId, retryWriteLimitDenial: true },
+    );
   try {
     await runRenameTransaction(false);
   } catch (error) {
@@ -1996,6 +2192,15 @@ export async function renameCloudProfile(
 
     await runRenameTransaction(true);
   }
+  if (renamed) {
+    recordLocalCloudWrite(userId);
+    clearVerifiedProfileReservation(userId);
+    verifiedProfileReservations.set(
+      `${userId}:${usernameKey}:${normalizedProgress.profile.id}`,
+      true,
+    );
+  }
+  if (published) recordLocalPublicWrite(userId);
 
   const latestSettings = await getDoc(settingsReference);
   return {
@@ -2064,126 +2269,138 @@ export async function updateCloudProfileAvatar(
 
   let enabled = false;
   let profileIdentity = null;
-  await runCloudTransaction(database, async (transaction) => {
-    const [
-      saveSnapshot,
-      settingsSnapshot,
-      writeLimitSnapshot,
-      profileWriteLimitSnapshot,
-    ] = await Promise.all([
-      transaction.get(saveReference),
-      transaction.get(settingsReference),
-      transaction.get(writeLimitReference),
-      transaction.get(profileWriteLimitReference),
-    ]);
-    if (!saveSnapshot.exists() || !settingsSnapshot.exists())
-      throw new Error("The Cloud profile changed. No logo was changed.");
-    const envelope = saveSnapshot.data();
-    const settings = settingsSnapshot.data();
-    const remote = parseAndRepairProgress(
-      JSON.stringify(decodeCloudSave(envelope.save_data)),
-    ).progress;
-    if (
-      remote.profile?.id !== expectedProgress.profile.id ||
-      !sameSave(remote, expectedProgress)
-    )
-      throw new Error(
-        "Your progress changed on another device. No logo was changed; reload and try again.",
-      );
-    if (
-      !settings.username_key ||
-      settings.profile_id !== remote.profile.id ||
-      settings.username_key !== publicProfileId(remote.profile.username)
-    )
-      throw new Error(
-        "Choose a free Cloud profile name before changing its logo.",
-      );
-
-    enabled = envelope.public_profile_enabled === true;
-    const changed = avatar !== (settings.avatar ?? null);
-    const nextSettings = {
-      ...settings,
-      avatar,
-      avatar_changed_at: changed
-        ? serverTimestamp()
-        : settings.avatar_changed_at,
-      updated_at: serverTimestamp(),
-    };
-    const waitMs = cloudSaveWriteWaitMs(
-      writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-    );
-    if (waitMs > 0)
-      throw new Error(
-        "Wait a couple of seconds before saving Cloud progress again.",
-      );
-
-    if (enabled) {
-      const profileWaitMs = cloudSaveWriteWaitMs(
-        profileWriteLimitSnapshot.exists()
-          ? profileWriteLimitSnapshot.data()
-          : null,
-      );
-      if (profileWaitMs > 0)
-        throw new Error(
-          "Wait a couple of seconds before updating the public profile again.",
-        );
-      const profileId = envelope.public_profile_id;
-      if (profileId !== settings.username_key)
-        throw new Error(
-          "The public profile alias changed. Reload before changing its logo.",
-        );
-      const profileReference = doc(
-        database,
-        PUBLIC_PROFILE_COLLECTION,
-        profileId,
-      );
-      const ownerReference = doc(
-        database,
-        PUBLIC_PROFILE_OWNER_COLLECTION,
-        profileId,
-      );
-      const [profileSnapshot, ownerSnapshot] = await Promise.all([
-        transaction.get(profileReference),
-        transaction.get(ownerReference),
+  await runCloudTransaction(
+    database,
+    async (transaction, attempt) => {
+      const [
+        saveSnapshot,
+        settingsSnapshot,
+        writeLimitSnapshot,
+        profileWriteLimitSnapshot,
+      ] = await Promise.all([
+        transaction.get(saveReference),
+        transaction.get(settingsReference),
+        transaction.get(writeLimitReference),
+        transaction.get(profileWriteLimitReference),
       ]);
+      if (!saveSnapshot.exists() || !settingsSnapshot.exists())
+        throw new Error("The Cloud profile changed. No logo was changed.");
+      const envelope = saveSnapshot.data();
+      const settings = settingsSnapshot.data();
+      const remote = parseAndRepairProgress(
+        JSON.stringify(decodeCloudSave(envelope.save_data)),
+      ).progress;
       if (
-        profileSnapshot.exists() &&
-        profileSnapshot.data()?.owner_uid !== userId &&
-        (!ownerSnapshot.exists() || ownerSnapshot.data()?.owner_uid !== userId)
+        remote.profile?.id !== expectedProgress.profile.id ||
+        !sameSave(remote, expectedProgress)
       )
         throw new Error(
-          "The public profile could not be safely verified. No logo was changed.",
+          "Your progress changed on another device. No logo was changed; reload and try again.",
         );
-      const publicProfile = publicProfileDocument(
-        userId,
-        replacementProgress,
-        new Date(),
-        { avatar },
-      );
-      transaction.set(profileReference, {
-        ...publicProfile,
-        updated_at: serverTimestamp(),
-      });
-      transaction.set(ownerReference, {
-        owner_uid: userId,
-        profile_id: profileId,
-      });
-      transaction.set(
-        profileWriteLimitReference,
-        cloudSaveWriteLimitDocument(),
-      );
-    }
+      if (
+        !settings.username_key ||
+        settings.profile_id !== remote.profile.id ||
+        settings.username_key !== publicProfileId(remote.profile.username)
+      )
+        throw new Error(
+          "Choose a free Cloud profile name before changing its logo.",
+        );
 
-    transaction.set(settingsReference, nextSettings);
-    transaction.set(saveReference, {
-      save_data: encodeCloudSave(replacementProgress),
-      updated_at: serverTimestamp(),
-      public_profile_id: envelope.public_profile_id ?? null,
-      public_profile_enabled: enabled,
-    });
-    transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-    profileIdentity = cloudProfileIdentity(nextSettings, settings.username_key);
-  });
+      enabled = envelope.public_profile_enabled === true;
+      const changed = avatar !== (settings.avatar ?? null);
+      const nextSettings = {
+        ...settings,
+        avatar,
+        avatar_changed_at: changed
+          ? serverTimestamp()
+          : settings.avatar_changed_at,
+        updated_at: serverTimestamp(),
+      };
+      const waitMs = cappedCloudWriteWaitMs(
+        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+        { attempt },
+      );
+      if (waitMs > 0)
+        throw new Error(
+          "Wait a couple of seconds before saving Cloud progress again.",
+        );
+
+      if (enabled) {
+        const profileWaitMs = cappedCloudWriteWaitMs(
+          profileWriteLimitSnapshot.exists()
+            ? profileWriteLimitSnapshot.data()
+            : null,
+          { attempt },
+        );
+        if (profileWaitMs > 0)
+          throw new Error(
+            "Wait a couple of seconds before updating the public profile again.",
+          );
+        const profileId = envelope.public_profile_id;
+        if (profileId !== settings.username_key)
+          throw new Error(
+            "The public profile alias changed. Reload before changing its logo.",
+          );
+        const profileReference = doc(
+          database,
+          PUBLIC_PROFILE_COLLECTION,
+          profileId,
+        );
+        const ownerReference = doc(
+          database,
+          PUBLIC_PROFILE_OWNER_COLLECTION,
+          profileId,
+        );
+        const [profileSnapshot, ownerSnapshot] = await Promise.all([
+          transaction.get(profileReference),
+          transaction.get(ownerReference),
+        ]);
+        if (
+          profileSnapshot.exists() &&
+          profileSnapshot.data()?.owner_uid !== userId &&
+          (!ownerSnapshot.exists() ||
+            ownerSnapshot.data()?.owner_uid !== userId)
+        )
+          throw new Error(
+            "The public profile could not be safely verified. No logo was changed.",
+          );
+        const publicProfile = publicProfileDocument(
+          userId,
+          replacementProgress,
+          new Date(),
+          { avatar },
+        );
+        transaction.set(profileReference, {
+          ...publicProfile,
+          updated_at: serverTimestamp(),
+        });
+        transaction.set(ownerReference, {
+          owner_uid: userId,
+          profile_id: profileId,
+        });
+        transaction.set(
+          profileWriteLimitReference,
+          cloudSaveWriteLimitDocument(),
+        );
+      }
+
+      transaction.set(settingsReference, nextSettings);
+      transaction.set(saveReference, {
+        save_data: encodeCloudSave(replacementProgress),
+        updated_at: serverTimestamp(),
+        public_profile_id: envelope.public_profile_id ?? null,
+        public_profile_enabled: enabled,
+      });
+      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+      profileIdentity = cloudProfileIdentity(
+        nextSettings,
+        settings.username_key,
+      );
+    },
+    { userId, retryWriteLimitDenial: true },
+  );
+  recordLocalCloudWrite(userId);
+  if (enabled) recordLocalPublicWrite(userId);
   return { enabled, profileIdentity };
 }
 
@@ -2386,347 +2603,357 @@ export async function reconcileCloudSave(
   let servedCloudSaveData = null;
   let servedProfileId = null;
 
-  await runCloudTransaction(database, async (transaction) => {
-    const [snapshot, writeLimitSnapshot, settingsSnapshot] = await Promise.all([
-      transaction.get(reference),
-      transaction.get(writeLimitReference),
-      transaction.get(settingsReference),
-    ]);
-    const remoteEnvelope = snapshot.exists() ? snapshot.data() : null;
-    const remoteRaw = remoteEnvelope
-      ? decodeCloudSave(remoteEnvelope.save_data)
-      : null;
-    const candidateSource =
-      typeof localCandidate === "string"
-        ? localCandidate
-        : localCandidate
-          ? JSON.stringify(localCandidate)
-          : null;
-    const remoteSource = remoteRaw ? JSON.stringify(remoteRaw) : null;
-    const candidateParsed = candidateSource
-      ? parseAndRepairProgress(candidateSource)
-      : null;
-    const candidateProgress = candidateParsed?.progress ?? null;
-    const cloudExists = snapshot.exists();
-    const localEligible = mayUseLocalSaveForCloudUser(
-      userId,
-      localOwner,
-      cloudExists,
-    );
-    const localSource = localEligible ? candidateSource : null;
-    const localParsed = localEligible ? candidateParsed : null;
-    const remoteParsed = remoteSource
-      ? parseAndRepairProgress(remoteSource)
-      : null;
-    const localProgress = localParsed?.progress ?? null;
-    const remoteProgress = remoteParsed?.progress ?? null;
-    if (remoteProgress && !remoteProgress.profile)
-      throw new Error("This online account does not have a game profile yet.");
-
-    const cloudSaveData = remoteEnvelope?.save_data ?? null;
-    if (!localEligible && candidateProgress?.profile) {
-      writeRecoveryCopy(
-        candidateSource,
-        storage,
-        "The unowned device copy could not be saved for recovery. The online progress was not changed.",
-        "An unowned local copy was kept aside because this online account already has a save.",
+  await runCloudTransaction(
+    database,
+    async (transaction, attempt) => {
+      const [snapshot, writeLimitSnapshot, settingsSnapshot] =
+        await Promise.all([
+          transaction.get(reference),
+          transaction.get(writeLimitReference),
+          transaction.get(settingsReference),
+        ]);
+      const remoteEnvelope = snapshot.exists() ? snapshot.data() : null;
+      const remoteRaw = remoteEnvelope
+        ? decodeCloudSave(remoteEnvelope.save_data)
+        : null;
+      const candidateSource =
+        typeof localCandidate === "string"
+          ? localCandidate
+          : localCandidate
+            ? JSON.stringify(localCandidate)
+            : null;
+      const remoteSource = remoteRaw ? JSON.stringify(remoteRaw) : null;
+      const candidateParsed = candidateSource
+        ? parseAndRepairProgress(candidateSource)
+        : null;
+      const candidateProgress = candidateParsed?.progress ?? null;
+      const cloudExists = snapshot.exists();
+      const localEligible = mayUseLocalSaveForCloudUser(
+        userId,
         localOwner,
+        cloudExists,
       );
-    }
-    const cloudSaveDataString =
-      typeof cloudSaveData === "string"
-        ? cloudSaveData
-        : cloudSaveData == null
-          ? ""
-          : JSON.stringify(cloudSaveData);
-    const expectedWasProvided = typeof expectedCloudExists === "boolean";
+      const localSource = localEligible ? candidateSource : null;
+      const localParsed = localEligible ? candidateParsed : null;
+      const remoteParsed = remoteSource
+        ? parseAndRepairProgress(remoteSource)
+        : null;
+      const localProgress = localParsed?.progress ?? null;
+      const remoteProgress = remoteParsed?.progress ?? null;
+      if (remoteProgress && !remoteProgress.profile)
+        throw new Error(
+          "This online account does not have a game profile yet.",
+        );
 
-    const cloudMoved = cloudConflictCloudChanged({
-      expectedCloudExists,
-      expectedCloudSaveData,
-      cloudExists,
-      cloudSaveData,
-    });
-    const localStillSameProfile =
-      typeof expectedLocalSource !== "string" ||
-      profileIdOfSource(expectedLocalSource) ===
-        (localProgress?.profile?.id ?? null);
-    if (expectedWasProvided && (cloudMoved || !localStillSameProfile)) {
-      outcome = choiceRequiredOutcome({
-        localProgress,
-        cloudProgress: remoteProgress,
-        localSource,
+      const cloudSaveData = remoteEnvelope?.save_data ?? null;
+      if (!localEligible && candidateProgress?.profile) {
+        writeRecoveryCopy(
+          candidateSource,
+          storage,
+          "The unowned device copy could not be saved for recovery. The online progress was not changed.",
+          "An unowned local copy was kept aside because this online account already has a save.",
+          localOwner,
+        );
+      }
+      const cloudSaveDataString =
+        typeof cloudSaveData === "string"
+          ? cloudSaveData
+          : cloudSaveData == null
+            ? ""
+            : JSON.stringify(cloudSaveData);
+      const expectedWasProvided = typeof expectedCloudExists === "boolean";
+
+      const cloudMoved = cloudConflictCloudChanged({
+        expectedCloudExists,
+        expectedCloudSaveData,
         cloudExists,
         cloudSaveData,
-        updatedAt: timestampToIso(remoteEnvelope?.updated_at),
-        reason: "changed",
-        comparison: "changed",
       });
-      return;
-    }
+      const localStillSameProfile =
+        typeof expectedLocalSource !== "string" ||
+        profileIdOfSource(expectedLocalSource) ===
+          (localProgress?.profile?.id ?? null);
+      if (expectedWasProvided && (cloudMoved || !localStillSameProfile)) {
+        outcome = choiceRequiredOutcome({
+          localProgress,
+          cloudProgress: remoteProgress,
+          localSource,
+          cloudExists,
+          cloudSaveData,
+          updatedAt: timestampToIso(remoteEnvelope?.updated_at),
+          reason: "changed",
+          comparison: "changed",
+        });
+        return;
+      }
 
-    const { trusted, localAuthoritative } = cloudSyncTrust({
-      mark: cloudAccountOwnsLocalSave(userId, localOwner)
-        ? readCloudSyncMark(userId, storage)
-        : null,
-      cloudExists,
-      cloudSaveData: cloudSaveDataString,
-      cloudProfileId: remoteProgress?.profile?.id ?? null,
-    });
-
-    const choice = chooseSaveWinner(localProgress, remoteProgress, {
-      allowLocal,
-      decision,
-      trusted,
-      localAuthoritative,
-    });
-    if (choice.winner === "choice") {
-      outcome = choiceRequiredOutcome({
-        localProgress,
-        cloudProgress: remoteProgress,
-        localSource,
+      const { trusted, localAuthoritative } = cloudSyncTrust({
+        mark: cloudAccountOwnsLocalSave(userId, localOwner)
+          ? readCloudSyncMark(userId, storage)
+          : null,
         cloudExists,
-        cloudSaveData,
-        updatedAt: timestampToIso(remoteEnvelope?.updated_at),
-        repairs: localParsed?.repairs ?? [],
-        reason: choice.choiceReason,
-        comparison: choice.comparison,
+        cloudSaveData: cloudSaveDataString,
+        cloudProfileId: remoteProgress?.profile?.id ?? null,
       });
-      return;
-    }
-    let selected = choice.progress;
-    const accountSettings = settingsSnapshot.exists()
-      ? settingsSnapshot.data()
-      : null;
-    const reservedAccountName = accountSettings?.username_key ?? null;
-    if (
-      selected?.profile &&
-      typeof reservedAccountName === "string" &&
-      publicProfileId(selected.profile.username) !== reservedAccountName
-    ) {
-      selected = {
-        ...selected,
-        profile: { ...selected.profile, username: reservedAccountName },
-      };
-    }
-    if (!selected?.profile && !remoteProgress?.profile) {
-      outcome = {
-        progress: allowLocal
-          ? (localProgress ?? remoteProgress ?? localCandidate ?? null)
-          : (remoteProgress ?? null),
-        winner: "none",
-        comparison: choice.comparison,
-        repairs: localParsed?.repairs ?? [],
-        updatedAt: timestampToIso(remoteEnvelope?.updated_at),
-        uploaded: false,
-        notice: "",
-      };
-      return;
-    }
-    if (!selected?.profile && remoteProgress?.profile)
-      selected = remoteProgress;
-    if (!selected?.profile)
-      throw new Error(
-        "This copy does not include a game profile. Choose another copy.",
-      );
 
-    if (choice.winner === "local" && remoteRaw) {
-      writeRecoveryCopy(
-        remoteRaw,
-        storage,
-        "The previous online copy could not be saved for recovery. Nothing was overwritten.",
-        choice.selectedByUser
-          ? "Online copy set aside after you chose progress from this device."
-          : "Online copy set aside before progress from this device was saved online.",
-        userId,
-      );
-    } else if (
-      choice.winner === "cloud" &&
-      localProgress?.profile &&
-      !sameSave(localProgress, remoteProgress)
-    ) {
-      writeRecoveryCopy(
-        localProgress,
-        storage,
-        "The copy on this device could not be saved for recovery. The online progress was not applied.",
-        choice.selectedByUser
-          ? "Device copy set aside after you chose the online progress."
-          : "Device copy set aside when the online progress was kept.",
-        localOwner,
-      );
-    }
-
-    const previous = choice.winner === "local" ? remoteProgress : localProgress;
-    selected = preservePermanentCosmetics(previous, selected);
-
-    const shouldUpload = !remoteProgress || !sameSave(selected, remoteProgress);
-    if (shouldUpload && !accountSettings)
-      throw new Error(
-        "Cloud account settings could not be repaired. Your online save was not changed.",
-      );
-    const settingsNeedProfileIdUpdate = Boolean(
-      accountSettings && accountSettings.profile_id !== selected.profile.id,
-    );
-
-    const previousPublicId =
-      remoteEnvelope?.public_profile_enabled === true &&
-      typeof remoteEnvelope.public_profile_id === "string"
-        ? remoteEnvelope.public_profile_id
+      const choice = chooseSaveWinner(localProgress, remoteProgress, {
+        allowLocal,
+        decision,
+        trusted,
+        localAuthoritative,
+      });
+      if (choice.winner === "choice") {
+        outcome = choiceRequiredOutcome({
+          localProgress,
+          cloudProgress: remoteProgress,
+          localSource,
+          cloudExists,
+          cloudSaveData,
+          updatedAt: timestampToIso(remoteEnvelope?.updated_at),
+          repairs: localParsed?.repairs ?? [],
+          reason: choice.choiceReason,
+          comparison: choice.comparison,
+        });
+        return;
+      }
+      let selected = choice.progress;
+      const accountSettings = settingsSnapshot.exists()
+        ? settingsSnapshot.data()
         : null;
-
-    const unpublishOnRebind = Boolean(
-      shouldUpload && settingsNeedProfileIdUpdate && previousPublicId,
-    );
-    let previousPublicArtifacts = [null, null];
-    if (unpublishOnRebind)
-      previousPublicArtifacts = await Promise.all([
-        transaction.get(
-          doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId),
-        ),
-        transaction.get(
-          doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId),
-        ),
-      ]);
-    const nextPublicProfileId = unpublishOnRebind
-      ? null
-      : (remoteEnvelope?.public_profile_id ?? null);
-    const nextPublicProfileEnabled = unpublishOnRebind
-      ? false
-      : remoteEnvelope?.public_profile_enabled === true;
-    if (unpublishOnRebind) {
-      const [publicSnapshot, ownerSnapshot] = previousPublicArtifacts;
-      const ownerData = ownerSnapshot?.exists() ? ownerSnapshot.data() : null;
-      const publicData = publicSnapshot?.exists()
-        ? publicSnapshot.data()
-        : null;
-      const ownsAlias = isPublicAliasOwnedByUser({
-        userId,
-        profile: publicData,
-        owner: ownerData,
-        profileId: previousPublicId,
-        linkedToThisSave:
-          remoteEnvelope?.public_profile_id === previousPublicId,
-      });
-      if ((publicData || ownerData) && !ownsAlias)
+      const reservedAccountName = accountSettings?.username_key ?? null;
+      if (
+        selected?.profile &&
+        typeof reservedAccountName === "string" &&
+        publicProfileId(selected.profile.username) !== reservedAccountName
+      ) {
+        selected = {
+          ...selected,
+          profile: { ...selected.profile, username: reservedAccountName },
+        };
+      }
+      if (!selected?.profile && !remoteProgress?.profile) {
+        outcome = {
+          progress: allowLocal
+            ? (localProgress ?? remoteProgress ?? localCandidate ?? null)
+            : (remoteProgress ?? null),
+          winner: "none",
+          comparison: choice.comparison,
+          repairs: localParsed?.repairs ?? [],
+          updatedAt: timestampToIso(remoteEnvelope?.updated_at),
+          uploaded: false,
+          notice: "",
+        };
+        return;
+      }
+      if (!selected?.profile && remoteProgress?.profile)
+        selected = remoteProgress;
+      if (!selected?.profile)
         throw new Error(
-          "This Cloud profile’s public link belongs to another account. Nothing was changed; turn public sharing off there first.",
+          "This copy does not include a game profile. Choose another copy.",
         );
-      if (publicSnapshot?.exists())
-        transaction.delete(
-          doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId),
-        );
-      if (ownerSnapshot?.exists())
-        transaction.delete(
-          doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId),
-        );
-    }
-    if (settingsNeedProfileIdUpdate) {
-      if (typeof accountSettings.username_key === "string")
-        transaction.set(
-          profileNameRef(database, accountSettings.username_key),
-          {
-            owner_uid: userId,
-            profile_id: selected.profile.id,
-          },
-        );
-      transaction.set(settingsReference, {
-        ...accountSettings,
-        profile_id: selected.profile.id,
-        updated_at: serverTimestamp(),
-      });
-    }
-    let uploadedSaveData = null;
-    if (shouldUpload) {
-      const waitMs = cloudSaveWriteWaitMs(
-        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-      );
-      if (waitMs > 0)
-        throw new Error(
-          "Wait a couple of seconds before saving Cloud progress again.",
-        );
-      uploadedSaveData = encodeCloudSave(selected);
-      transaction.set(reference, {
-        save_data: uploadedSaveData,
-        updated_at: serverTimestamp(),
 
-        public_profile_id: nextPublicProfileId,
-        public_profile_enabled: nextPublicProfileEnabled,
-      });
-      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-    }
-
-    servedCloudSaveData = uploadedSaveData ?? cloudSaveDataString;
-    servedProfileId = selected.profile?.id ?? null;
-
-    let notice = "";
-    if (
-      choice.selectedByUser &&
-      localProgress?.profile &&
-      remoteProgress?.profile
-    ) {
-      notice =
-        choice.winner === "local"
-          ? "You chose progress from this device. The online copy is saved in Settings."
-          : "You chose the online progress. The device copy is saved in Settings.";
-    } else if (choice.progressScoreTie) {
-      notice =
-        "The copies had equal progress scores, so the online copy was kept. The device copy is saved in Settings.";
-    } else if (choice.resetProgress) {
-      notice =
-        choice.winner === "local"
-          ? "This device's later reset progress was kept. The previous online copy is saved in Settings."
-          : "The online copy's later reset progress was kept. The previous device copy is saved in Settings.";
-    } else if (choice.richerCopy) {
-      notice =
-        choice.winner === "local"
-          ? "This device holds more progress, so it was backed up online. The other copy is saved in Settings."
-          : "The online copy holds more progress, so it was loaded. The other copy is saved in Settings.";
-    } else if (choice.trusted || choice.preferencesOnly) {
-      notice =
-        choice.trusted &&
+      if (choice.winner === "local" && remoteRaw) {
+        writeRecoveryCopy(
+          remoteRaw,
+          storage,
+          "The previous online copy could not be saved for recovery. Nothing was overwritten.",
+          choice.selectedByUser
+            ? "Online copy set aside after you chose progress from this device."
+            : "Online copy set aside before progress from this device was saved online.",
+          userId,
+        );
+      } else if (
         choice.winner === "cloud" &&
         localProgress?.profile &&
         !sameSave(localProgress, remoteProgress)
-          ? "The online copy had newer progress, so it was loaded. This device's previous copy is saved in Settings."
-          : "";
-    } else if (choice.winner === "local" && remoteProgress) {
-      notice =
-        "This device had more progress, so it was backed up online. The previous online copy is saved in Settings.";
-    } else if (
-      choice.winner === "cloud" &&
-      localProgress?.profile &&
-      !sameSave(localProgress, remoteProgress)
-    ) {
-      notice =
-        "The online progress was ahead. The previous device copy is saved in Settings.";
-    } else if (choice.winner === "local" && !remoteProgress) {
-      notice =
-        "Your existing progress on this device was added to this online account.";
-    }
-    if (unpublishOnRebind)
-      notice = [
+      ) {
+        writeRecoveryCopy(
+          localProgress,
+          storage,
+          "The copy on this device could not be saved for recovery. The online progress was not applied.",
+          choice.selectedByUser
+            ? "Device copy set aside after you chose the online progress."
+            : "Device copy set aside when the online progress was kept.",
+          localOwner,
+        );
+      }
+
+      const previous =
+        choice.winner === "local" ? remoteProgress : localProgress;
+      selected = preservePermanentCosmetics(previous, selected);
+
+      const shouldUpload =
+        !remoteProgress || !sameSave(selected, remoteProgress);
+      if (shouldUpload && !accountSettings)
+        throw new Error(
+          "Cloud account settings could not be repaired. Your online save was not changed.",
+        );
+      const settingsNeedProfileIdUpdate = Boolean(
+        accountSettings && accountSettings.profile_id !== selected.profile.id,
+      );
+
+      const previousPublicId =
+        remoteEnvelope?.public_profile_enabled === true &&
+        typeof remoteEnvelope.public_profile_id === "string"
+          ? remoteEnvelope.public_profile_id
+          : null;
+
+      const unpublishOnRebind = Boolean(
+        shouldUpload && settingsNeedProfileIdUpdate && previousPublicId,
+      );
+      let previousPublicArtifacts = [null, null];
+      if (unpublishOnRebind)
+        previousPublicArtifacts = await Promise.all([
+          transaction.get(
+            doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId),
+          ),
+          transaction.get(
+            doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId),
+          ),
+        ]);
+      const nextPublicProfileId = unpublishOnRebind
+        ? null
+        : (remoteEnvelope?.public_profile_id ?? null);
+      const nextPublicProfileEnabled = unpublishOnRebind
+        ? false
+        : remoteEnvelope?.public_profile_enabled === true;
+      if (unpublishOnRebind) {
+        const [publicSnapshot, ownerSnapshot] = previousPublicArtifacts;
+        const ownerData = ownerSnapshot?.exists() ? ownerSnapshot.data() : null;
+        const publicData = publicSnapshot?.exists()
+          ? publicSnapshot.data()
+          : null;
+        const ownsAlias = isPublicAliasOwnedByUser({
+          userId,
+          profile: publicData,
+          owner: ownerData,
+          profileId: previousPublicId,
+          linkedToThisSave:
+            remoteEnvelope?.public_profile_id === previousPublicId,
+        });
+        if ((publicData || ownerData) && !ownsAlias)
+          throw new Error(
+            "This Cloud profile’s public link belongs to another account. Nothing was changed; turn public sharing off there first.",
+          );
+        if (publicSnapshot?.exists())
+          transaction.delete(
+            doc(database, PUBLIC_PROFILE_COLLECTION, previousPublicId),
+          );
+        if (ownerSnapshot?.exists())
+          transaction.delete(
+            doc(database, PUBLIC_PROFILE_OWNER_COLLECTION, previousPublicId),
+          );
+      }
+      if (settingsNeedProfileIdUpdate) {
+        if (typeof accountSettings.username_key === "string")
+          transaction.set(
+            profileNameRef(database, accountSettings.username_key),
+            {
+              owner_uid: userId,
+              profile_id: selected.profile.id,
+            },
+          );
+        transaction.set(settingsReference, {
+          ...accountSettings,
+          profile_id: selected.profile.id,
+          updated_at: serverTimestamp(),
+        });
+      }
+      let uploadedSaveData = null;
+      if (shouldUpload) {
+        const waitMs = cappedCloudWriteWaitMs(
+          writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+          { attempt },
+        );
+        if (waitMs > 0)
+          throw new Error(
+            "Wait a couple of seconds before saving Cloud progress again.",
+          );
+        uploadedSaveData = encodeCloudSave(selected);
+        transaction.set(reference, {
+          save_data: uploadedSaveData,
+          updated_at: serverTimestamp(),
+
+          public_profile_id: nextPublicProfileId,
+          public_profile_enabled: nextPublicProfileEnabled,
+        });
+        transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+      }
+
+      servedCloudSaveData = uploadedSaveData ?? cloudSaveDataString;
+      servedProfileId = selected.profile?.id ?? null;
+
+      let notice = "";
+      if (
+        choice.selectedByUser &&
+        localProgress?.profile &&
+        remoteProgress?.profile
+      ) {
+        notice =
+          choice.winner === "local"
+            ? "You chose progress from this device. The online copy is saved in Settings."
+            : "You chose the online progress. The device copy is saved in Settings.";
+      } else if (choice.progressScoreTie) {
+        notice =
+          "The copies had equal progress scores, so the online copy was kept. The device copy is saved in Settings.";
+      } else if (choice.resetProgress) {
+        notice =
+          choice.winner === "local"
+            ? "This device's later reset progress was kept. The previous online copy is saved in Settings."
+            : "The online copy's later reset progress was kept. The previous device copy is saved in Settings.";
+      } else if (choice.richerCopy) {
+        notice =
+          choice.winner === "local"
+            ? "This device holds more progress, so it was backed up online. The other copy is saved in Settings."
+            : "The online copy holds more progress, so it was loaded. The other copy is saved in Settings.";
+      } else if (choice.trusted || choice.preferencesOnly) {
+        notice =
+          choice.trusted &&
+          choice.winner === "cloud" &&
+          localProgress?.profile &&
+          !sameSave(localProgress, remoteProgress)
+            ? "The online copy had newer progress, so it was loaded. This device's previous copy is saved in Settings."
+            : "";
+      } else if (choice.winner === "local" && remoteProgress) {
+        notice =
+          "This device had more progress, so it was backed up online. The previous online copy is saved in Settings.";
+      } else if (
+        choice.winner === "cloud" &&
+        localProgress?.profile &&
+        !sameSave(localProgress, remoteProgress)
+      ) {
+        notice =
+          "The online progress was ahead. The previous device copy is saved in Settings.";
+      } else if (choice.winner === "local" && !remoteProgress) {
+        notice =
+          "Your existing progress on this device was added to this online account.";
+      }
+      if (unpublishOnRebind)
+        notice = [
+          notice,
+          "Public sharing was turned off because the two copies came from different game profiles. You can turn it on again from your profile.",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      outcome = {
+        progress: selected,
+        winner: choice.winner,
+        comparison: choice.comparison,
+        repairs:
+          choice.winner === "cloud"
+            ? (remoteParsed?.repairs ?? [])
+            : (localParsed?.repairs ?? []),
+        updatedAt: shouldUpload
+          ? new Date().toISOString()
+          : timestampToIso(remoteEnvelope?.updated_at),
+        uploaded: shouldUpload,
+        publicProfilePublished: false,
+        publicProfileEnabled: nextPublicProfileEnabled,
         notice,
-        "Public sharing was turned off because the two copies came from different game profiles. You can turn it on again from your profile.",
-      ]
-        .filter(Boolean)
-        .join(" ");
-    outcome = {
-      progress: selected,
-      winner: choice.winner,
-      comparison: choice.comparison,
-      repairs:
-        choice.winner === "cloud"
-          ? (remoteParsed?.repairs ?? [])
-          : (localParsed?.repairs ?? []),
-      updatedAt: shouldUpload
-        ? new Date().toISOString()
-        : timestampToIso(remoteEnvelope?.updated_at),
-      uploaded: shouldUpload,
-      publicProfilePublished: false,
-      publicProfileEnabled: nextPublicProfileEnabled,
-      notice,
-    };
-  });
+      };
+    },
+    { userId, retryWriteLimitDenial: true },
+  );
   if (outcome?.uploaded) recordLocalCloudWrite(userId);
 
   if (!outcome)
@@ -2989,7 +3216,7 @@ export async function restoreCloudSaveSnapshot(userId, snapshot) {
   const profileWasPublic = envelope.public_profile_enabled === true;
   const waitMs = snapshot.accountDeleted
     ? 0
-    : cloudSaveWriteWaitMs(snapshot.writeLimit);
+    : cappedCloudWriteWaitMs(snapshot.writeLimit);
   if (waitMs > 0)
     await new Promise((resolve) => setTimeout(resolve, waitMs + 50));
 
@@ -2997,91 +3224,96 @@ export async function restoreCloudSaveSnapshot(userId, snapshot) {
   let conflict = false;
   let privateFallback = false;
   const restore = async (restoreIdentity) => {
-    await runCloudTransaction(database, async (transaction) => {
-      const [currentSave, currentSettings, currentWriteLimit] =
-        await Promise.all([
-          transaction.get(saveReference),
-          transaction.get(settingsReference),
-          transaction.get(writeLimitReference),
-        ]);
-      if (currentSave.exists()) {
-        conflict = true;
-        return;
-      }
-      const writeWait = cloudSaveWriteWaitMs(
-        currentWriteLimit.exists() ? currentWriteLimit.data() : null,
-      );
-      if (writeWait > 0)
-        throw new Error(
-          "Wait a couple of seconds before restoring Cloud progress.",
+    await runCloudTransaction(
+      database,
+      async (transaction, attempt) => {
+        const [currentSave, currentSettings, currentWriteLimit] =
+          await Promise.all([
+            transaction.get(saveReference),
+            transaction.get(settingsReference),
+            transaction.get(writeLimitReference),
+          ]);
+        if (currentSave.exists()) {
+          conflict = true;
+          return;
+        }
+        const writeWait = cappedCloudWriteWaitMs(
+          currentWriteLimit.exists() ? currentWriteLimit.data() : null,
+          { attempt },
         );
-
-      const identityToRestore = currentSettings.exists()
-        ? currentSettings.data()
-        : savedSettings;
-      if (restoreIdentity && identityToRestore) {
-        const settings = currentSettings.exists()
-          ? identityToRestore
-          : {
-              ...identityToRestore,
-              username_changed_at: identityToRestore.username_key
-                ? serverTimestamp()
-                : null,
-              avatar_changed_at: identityToRestore.avatar
-                ? serverTimestamp()
-                : null,
-              updated_at: serverTimestamp(),
-            };
-        if (!currentSettings.exists())
-          transaction.set(settingsReference, settings);
-        if (nameClaim?.id && settings.username_key === nameClaim.id)
-          transaction.set(
-            profileNameRef(database, nameClaim.id),
-            nameClaim.data,
+        if (writeWait > 0)
+          throw new Error(
+            "Wait a couple of seconds before restoring Cloud progress.",
           );
-      } else if (!restoreIdentity && currentSettings.exists()) {
-        const current = currentSettings.data();
-        if (typeof current.username_key === "string")
+
+        const identityToRestore = currentSettings.exists()
+          ? currentSettings.data()
+          : savedSettings;
+        if (restoreIdentity && identityToRestore) {
+          const settings = currentSettings.exists()
+            ? identityToRestore
+            : {
+                ...identityToRestore,
+                username_changed_at: identityToRestore.username_key
+                  ? serverTimestamp()
+                  : null,
+                avatar_changed_at: identityToRestore.avatar
+                  ? serverTimestamp()
+                  : null,
+                updated_at: serverTimestamp(),
+              };
+          if (!currentSettings.exists())
+            transaction.set(settingsReference, settings);
+          if (nameClaim?.id && settings.username_key === nameClaim.id)
+            transaction.set(
+              profileNameRef(database, nameClaim.id),
+              nameClaim.data,
+            );
+        } else if (!restoreIdentity && currentSettings.exists()) {
+          const current = currentSettings.data();
+          if (typeof current.username_key === "string")
+            transaction.set(settingsReference, {
+              ...current,
+              username_key: null,
+              updated_at: serverTimestamp(),
+            });
+        } else if (!currentSettings.exists()) {
+          const previousSettings = identityToRestore ?? {};
+          const previousName =
+            typeof previousSettings.username_key === "string"
+              ? previousSettings.username_key
+              : null;
+          const avatar = validAvatar(previousSettings.avatar)
+            ? previousSettings.avatar
+            : validAvatar(progress.profile.avatar)
+              ? progress.profile.avatar
+              : null;
           transaction.set(settingsReference, {
-            ...current,
-            username_key: null,
+            ...cloudProfileSettingsDocument({
+              usernameKey: null,
+              profileId: progress.profile.id,
+              avatar,
+              nameChangedAt: previousName ? serverTimestamp() : null,
+              avatarChangedAt: avatar ? serverTimestamp() : null,
+            }),
             updated_at: serverTimestamp(),
           });
-      } else if (!currentSettings.exists()) {
-        const previousSettings = identityToRestore ?? {};
-        const previousName =
-          typeof previousSettings.username_key === "string"
-            ? previousSettings.username_key
-            : null;
-        const avatar = validAvatar(previousSettings.avatar)
-          ? previousSettings.avatar
-          : validAvatar(progress.profile.avatar)
-            ? progress.profile.avatar
-            : null;
-        transaction.set(settingsReference, {
-          ...cloudProfileSettingsDocument({
-            usernameKey: null,
-            profileId: progress.profile.id,
-            avatar,
-            nameChangedAt: previousName ? serverTimestamp() : null,
-            avatarChangedAt: avatar ? serverTimestamp() : null,
-          }),
+        }
+        transaction.set(saveReference, {
+          save_data: envelope.save_data,
           updated_at: serverTimestamp(),
-        });
-      }
-      transaction.set(saveReference, {
-        save_data: envelope.save_data,
-        updated_at: serverTimestamp(),
 
-        public_profile_id: null,
-        public_profile_enabled:
-          restoreIdentity &&
-          profileWasPublic &&
-          typeof identityToRestore?.username_key === "string",
-      });
-      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-      restored = true;
-    });
+          public_profile_id: null,
+          public_profile_enabled:
+            restoreIdentity &&
+            profileWasPublic &&
+            typeof identityToRestore?.username_key === "string",
+        });
+        transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+        restored = true;
+      },
+      { userId, retryWriteLimitDenial: true },
+    );
   };
 
   try {

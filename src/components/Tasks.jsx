@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowRightLeft,
@@ -32,6 +32,7 @@ import {
   battlePassSeason,
   passDateLabel,
   passLevelForXp,
+  passBoostById,
   passMissionProgress,
   passNextReset,
 } from "../battle-pass.js";
@@ -40,9 +41,12 @@ import {
   LIST_BONUS,
   TASK_CADENCES,
   activeTasks,
+  canSkipCadence,
   listBonusState,
   nextReset,
+  nextSkipCandidates,
   skipStatus,
+  taskById,
   taskProgress,
   taskSummary,
   waitText,
@@ -123,8 +127,23 @@ export default function Tasks({
   const skipNote = skipsFull
     ? "Full. Use one to swap a task."
     : skips.waitMs > 0
-      ? `Next purchase in ${waitText(skips.waitMs)}`
-      : "Buy one in Shop → More";
+      ? skips.waitReason === "window"
+        ? `5-day limit · next in ${waitText(skips.waitMs)}`
+        : `Next purchase in ${waitText(skips.waitMs)}`
+      : `${skips.windowRemaining} of 2 left in 5-day window`;
+
+  useEffect(() => {
+    setConfirming("");
+  }, [activeView]);
+
+  useEffect(() => {
+    if (!confirming) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setConfirming("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirming]);
 
   const lists = TASK_CADENCES.map((cadence) => {
     const tasks = activeTasks(progress.tasks, cadence, now);
@@ -204,6 +223,11 @@ export default function Tasks({
   }
 
   async function skip(task) {
+    const candidates = nextSkipCandidates(progress.tasks, task.cadence, now);
+    const predictedId =
+      candidates.find((id) => taskById(id)?.metric !== task.metric) ??
+      candidates[0];
+    const incomingTitle = predictedId ? taskById(predictedId)?.title : null;
     setConfirming("");
     setPending(task.id);
     const outcome = await onAction?.({ type: "skip-task", id: task.id });
@@ -212,7 +236,9 @@ export default function Tasks({
       notify?.({
         kind: "done",
         title: "Task Skip used",
-        text: `${task.title} is swapped out. The new task is on your list.`,
+        text: incomingTitle
+          ? `${task.title} swapped for ${incomingTitle}.`
+          : `${task.title} is swapped out. The new task is on your list.`,
       });
     else
       notify?.({
@@ -261,7 +287,9 @@ export default function Tasks({
       });
   }
 
-  function skipHint() {
+  function skipHint(cadence) {
+    if (cadence && !canSkipCadence(progress.tasks, cadence, now))
+      return "No other tasks are left for this reset.";
     if (skips.tokens < 1)
       return skips.waitMs > 0
         ? `No Task Skip left. The next one can be bought in ${waitText(skips.waitMs)}.`
@@ -354,7 +382,21 @@ export default function Tasks({
             <strong>
               {skips.tokens} <small>of {skips.limit} held</small>
             </strong>
-            <small className="tasks-stat-note">{skipNote}</small>
+            <small className="tasks-stat-note">
+              {skipNote}
+              {!skipsFull && skips.waitMs === 0 && navigate && (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    className="tasks-buy-skip-link"
+                    onClick={() => navigate("shop", "more")}
+                  >
+                    Buy Skip
+                  </button>
+                </>
+              )}
+            </small>
           </div>
         </section>
       ) : (
@@ -491,9 +533,13 @@ export default function Tasks({
                         {view.state === "open" && !asking && (
                           <button
                             className="secondary-button task-skip"
-                            disabled={busy || skips.tokens < 1}
+                            disabled={
+                              busy ||
+                              skips.tokens < 1 ||
+                              !canSkipCadence(progress.tasks, task.cadence, now)
+                            }
                             aria-label={`Skip ${task.title}`}
-                            title={skipHint()}
+                            title={skipHint(task.cadence)}
                             onClick={() => setConfirming(task.id)}
                           >
                             <ArrowRightLeft size={13} aria-hidden="true" />

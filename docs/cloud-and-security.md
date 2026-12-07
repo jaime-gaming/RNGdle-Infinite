@@ -3,9 +3,9 @@
 ## Cloud save reconciliation & `CL302` pacing
 
 - Online accounts store saves in Firestore under `player_saves/{uid}` with a companion rate-limit document enforcing a 2-second minimum interval (`CLOUD_SAVE_WRITE_INTERVAL_MS = 2_000`) between writes.
-- `src/cloud-save.js` tracks both the server `last_write_at` timestamp and an in-memory monotonic per-user write timestamp (`lastLocalCloudWriteByUser`) plus a `250 ms` clock-skew buffer.
-- `runCloudTransaction` retries transient write-cooldown rejections up to three times with progressive backoff (`2_000 + 250 * (attempt + 1) ms`).
-- `src/use-progress.js` guards `flush()` with an active concurrency lock (`flushing`), wraps `cloudSaveWriteCooldownMs(userId)` in `try/catch`, and re-checks staleness (`active`, `cloudWriteVersion`, `cloudGate`) after every `await` so overlapping focus/visibility/debounce triggers cannot race the 2-second rule (`CL302`).
+- `src/cloud-save.js` combines `last_write_at` with monotonic per-user tracking and cross-tab `localStorage` persistence (`rngdle-cloud-write-at-v1`) plus a `250 ms` buffer, clamping clock-skewed server waits (`cappedCloudWriteWaitMs`) to at most `2,000 ms`.
+- `runCloudTransaction` retries write-cooldown errors, transient Firestore codes (`aborted`, `unavailable`, `deadline-exceeded`, `cancelled`), and a single recent-write clock-skew `permission-denied` denial while letting restricted accounts fail fast. Verified profile name reservations are cached per session to avoid redundant writes.
+- `src/use-progress.js` guards `flush()` with an active concurrency lock (`flushing`), clears any overlapping debounce timer, skips dirty re-sync immediately after `applyCloudReconciliation`, wraps `cloudSaveWriteCooldownMs(userId)` in `try/catch`, keeps `status: "saving"` during automatic retries (`1..4`), and re-checks staleness (`active`, `cloudWriteVersion`, `cloudGate`) after every `await`.
 - `compareProgress` and `scoreProgress` include retired RNGmas permanent flags (`participant`, `frostfallKeepsake`, `auras`, `skins`), lifetime `chests` counters, and `pendingChest` revealed-slot counts so cross-device reconciliation preserves active chest openings.
 
 ## Edge authority & rate limiting
@@ -26,4 +26,4 @@
 
 For vulnerability disclosure, see [`SECURITY.md`](../SECURITY.md).
 
-_Documentation updated December 7, 2026._
+_Documentation updated January 3, 2027._

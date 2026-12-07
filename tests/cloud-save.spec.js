@@ -9,6 +9,7 @@ import {
   clearCloudDirty,
   cloudAccountOwnsLocalSave,
   cloudProfileIdentity,
+  cappedCloudWriteWaitMs,
   cloudSaveWriteWaitMs,
   cloudConflictCloudChanged,
   cloudConflictVersionChanged,
@@ -945,4 +946,17 @@ test("sync trust needs this device's exact document and the same game profile", 
       cloudProfileId: "profile-a",
     }),
   ).toEqual({ trusted: false, localAuthoritative: true });
+});
+
+test("cappedCloudWriteWaitMs clamps slow-clock server skew while keeping cloudSaveWriteWaitMs pure", () => {
+  const now = 1_700_000_000_000;
+  const oneHourAhead = { last_write_at: new Date(now + 3_600_000) };
+  expect(cloudSaveWriteWaitMs(oneHourAhead, now)).toBe(3_602_000);
+  expect(cappedCloudWriteWaitMs(oneHourAhead, { now, attempt: 0 })).toBe(2_000);
+  expect(cappedCloudWriteWaitMs(oneHourAhead, { now, attempt: 1 })).toBe(0);
+  const recent = { last_write_at: new Date(now - 500) };
+  expect(cappedCloudWriteWaitMs(recent, { now, attempt: 0 })).toBe(1_500);
+  expect(cappedCloudWriteWaitMs(recent, { now, attempt: 1 })).toBe(1_500);
+  const expired = { last_write_at: new Date(now - 3_000) };
+  expect(cappedCloudWriteWaitMs(expired, { now, attempt: 0 })).toBe(0);
 });

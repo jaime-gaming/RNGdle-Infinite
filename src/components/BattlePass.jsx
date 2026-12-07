@@ -17,10 +17,11 @@ import {
 import {
   BATTLE_PASS_COSMETICS,
   BATTLE_PASS_LEVELS,
+  BATTLE_PASS_OVERFLOW_CHEST_BPEP,
+  BATTLE_PASS_OVERFLOW_CHEST_ID,
   BATTLE_PASS_PREMIUM_PRICE,
   passRewardsFor,
   BATTLE_PASS_VARIANT,
-  BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
   BPEP_PER_LEVEL,
   BPEP_PER_ROLL,
   PASS_BOOSTS,
@@ -39,16 +40,30 @@ import {
   passXpIntoLevel,
   seasonLabel,
 } from "../battle-pass.js";
+import { bankedChestCount, chestById } from "../chests.js";
 import { waitText } from "../tasks.js";
 import { gameNow } from "../game-clock.js";
 import { useFormatEP } from "../use-settings.jsx";
-import { CreatureIcon } from "./game-icons.jsx";
+import ChestArt from "./ChestArt.jsx";
+import { ChestMark, CreatureIcon } from "./game-icons.jsx";
 import NumberBox from "./NumberBox.jsx";
 import "./battle-pass.css";
 
 const count = (value) => value.toLocaleString("en-US");
 
 function RewardLabel({ reward, owned, formatEP }) {
+  if (reward.kind === "chest") {
+    const qty = reward.count ?? 1;
+    return (
+      <span className="pass-reward-aura pass-reward-chest">
+        <span className="pass-reward-name">
+          <ChestMark size={14} aria-hidden="true" />
+          {qty > 1 ? `${qty}× ${reward.name}` : reward.name}
+        </span>
+        <small>Free chest · opens in Shop → Chests</small>
+      </span>
+    );
+  }
   if (reward.kind !== "ep")
     return (
       <span className="pass-reward-aura">
@@ -92,6 +107,7 @@ export default function BattlePass({
   cloudUser,
   openSignup,
   navigate,
+  onOpenChest,
 }) {
   const formatEP = useFormatEP();
   const pass = progress.battlePass ?? {
@@ -130,6 +146,15 @@ export default function BattlePass({
   const boostClock = Math.max(now, tick);
   const windows = boostWindows(pass.boosts, boostClock);
   const overflow = Number.isSafeInteger(pass.overflow) ? pass.overflow : 0;
+  const overflowEarnedChests = Math.floor(
+    overflow / BATTLE_PASS_OVERFLOW_CHEST_BPEP,
+  );
+  const overflowIntoNext = overflow % BATTLE_PASS_OVERFLOW_CHEST_BPEP;
+  const bankedCommonChests = bankedChestCount(
+    progress.chests,
+    BATTLE_PASS_OVERFLOW_CHEST_ID,
+  );
+  const overflowChestDef = chestById.get(BATTLE_PASS_OVERFLOW_CHEST_ID);
   const active = running;
   const queued = windows.filter((entry) => !entry.running);
   const multiplier = boostMultiplier(pass.boosts, boostClock);
@@ -145,6 +170,10 @@ export default function BattlePass({
       : BATTLE_PASS_COSMETICS.find(
           (item) => item.id === inspectedDefinition?.id,
         );
+  const inspectedChest =
+    inspectedDefinition?.kind === "chest"
+      ? chestById.get(inspectedDefinition.chestId)
+      : null;
   const inspectedDescription = inspectedDefinition
     ? inspectedDefinition.kind === "ep"
       ? `${formatEP(inspectedDefinition.ep)} EP is added to your wallet when claimed.${
@@ -152,7 +181,9 @@ export default function BattlePass({
             ? ` Includes ${inspectedDefinition.boost.charges} ${inspectedDefinition.boost.name} charge${inspectedDefinition.boost.charges === 1 ? "" : "s"} (${inspectedDefinition.boost.minutes} minutes at ×${inspectedDefinition.boost.mult} banked EP).`
             : ""
         }`
-      : (inspectedCosmetic?.description ?? "A permanent cosmetic reward.")
+      : inspectedDefinition.kind === "chest"
+        ? `Banks a free ${inspectedChest?.name ?? inspectedDefinition.name} (${formatEP(inspectedChest?.price ?? 0)} EP value). Open it anytime from here or Shop → Chests; free chests stay banked across Rebirth.`
+        : (inspectedCosmetic?.description ?? "A permanent cosmetic reward.")
     : "";
   const inspectedSwatch =
     inspectedDefinition?.kind === "pet-variant"
@@ -254,7 +285,11 @@ export default function BattlePass({
   }
 
   return (
-    <div className="battle-pass" style={{ "--pass-accent": season.accent }}>
+    <div
+      className="battle-pass"
+      data-season={season.id}
+      style={{ "--pass-accent": season.accent }}
+    >
       {!cloudUser && !progress.profile && (
         <div className="guest-save-notice">
           <p>Guest pass progress is temporary. Name a profile to keep it.</p>
@@ -424,43 +459,81 @@ export default function BattlePass({
         <aside
           className={`pass-overflow-reward ${currentSeason && level >= BATTLE_PASS_LEVELS ? "is-active" : ""}`}
           data-testid="pass-overflow-reward"
-          aria-label="What happens after level 30"
+          aria-label="What happens from level 30 onward"
         >
           <span className="pass-overflow-icon" aria-hidden="true">
-            <Coins size={18} />
+            <ChestMark size={18} />
           </span>
           <div className="pass-overflow-copy">
-            <span>Past level {BATTLE_PASS_LEVELS}</span>
+            <span>Level {BATTLE_PASS_LEVELS} &amp; beyond</span>
             <strong>
-              No level 31. Every extra BPEP pays{" "}
-              {formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP.
+              Every {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} extra BPEP banks 1{" "}
+              {overflowChestDef?.name ?? "Common Chest"}.
             </strong>
             <p>
-              The track ends at level {BATTLE_PASS_LEVELS}. Online rolls and
-              pass missions still earn BPEP, and each one past the end goes
-              straight into your wallet at{" "}
-              <b>{formatEP(BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP per BPEP</b>.
-              It is EP only: there are no extra looks, milestones or bonus tiers
-              after the track.
+              Both Level {BATTLE_PASS_LEVELS} tracks award a free{" "}
+              <b>{overflowChestDef?.name ?? "Common Chest"}</b>. Online rolls
+              and pass missions after Level {BATTLE_PASS_LEVELS} keep earning
+              BPEP and automatically bank another free{" "}
+              <b>{overflowChestDef?.name ?? "Common Chest"}</b> every{" "}
+              {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP. Banked chests stay
+              safe through Rebirth.
             </p>
+            <div className="pass-overflow-progress">
+              <progress
+                max={BATTLE_PASS_OVERFLOW_CHEST_BPEP}
+                value={overflowIntoNext}
+              />
+              <span>
+                {count(overflowIntoNext)} /{" "}
+                {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP to next Common
+                Chest
+              </span>
+            </div>
+            {bankedCommonChests > 0 && (
+              <div className="pass-overflow-actions">
+                {onOpenChest ? (
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() =>
+                      onOpenChest(BATTLE_PASS_OVERFLOW_CHEST_ID, {
+                        useBanked: true,
+                      })
+                    }
+                  >
+                    Open free Common Chest ({count(bankedCommonChests)} banked)
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => navigate?.("shop", "chests")}
+                  >
+                    Open in Shop → Chests ({count(bankedCommonChests)} banked)
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <dl className="pass-overflow-facts">
             <div>
-              <dt>Banked past the track</dt>
+              <dt>Banked past level {BATTLE_PASS_LEVELS}</dt>
               <dd data-testid="pass-overflow-banked">
                 {formatEP(overflow)} BPEP
               </dd>
             </div>
             <div>
-              <dt>Paid at that rate</dt>
-              <dd>
-                {formatEP(overflow * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              <dt>Earned from overflow</dt>
+              <dd data-testid="pass-overflow-chests">
+                {count(overflowEarnedChests)}{" "}
+                {overflowEarnedChests === 1 ? "Common Chest" : "Common Chests"}
               </dd>
             </div>
             <div>
-              <dt>Example</dt>
-              <dd>
-                500 BPEP = {formatEP(500 * BATTLE_PASS_OVERFLOW_EP_PER_BPEP)} EP
+              <dt>Free chests ready</dt>
+              <dd data-testid="pass-banked-chests">
+                {count(bankedCommonChests)} ready
               </dd>
             </div>
           </dl>
@@ -495,6 +568,8 @@ export default function BattlePass({
             >
               {inspectedDefinition.kind === "ep" ? (
                 <Coins size={40} />
+              ) : inspectedDefinition.kind === "chest" ? (
+                <ChestArt tier={inspectedChest?.tier ?? "common"} size={84} />
               ) : inspectedDefinition.kind === "pet-variant" ? (
                 <CreatureIcon pet="axolotl-prism" size={52} />
               ) : (

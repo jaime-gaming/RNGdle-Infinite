@@ -482,3 +482,36 @@
 .history-prune-actions .danger-button {
   margin-top: 0;
 }
+.activity-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 8px;
+}
+.activity-note-row .activity-note {
+  margin: 0;
+  flex: 1 1 280px;
+}
+.activity-compact-toggle {
+  margin-top: 0;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.activity-compact-toggle.is-active {
+  border-color: var(--text);
+  color: var(--text);
+}
+.activity-feed.is-compact > li:not(.activity-divider) {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  gap: 8px;
+  font-size: 12px;
+}
+.activity-feed.is-compact .activity-sub,
+.activity-feed.is-compact .activity-meta {
+  font-size: 11px;
+  line-height: 1.35;
+}

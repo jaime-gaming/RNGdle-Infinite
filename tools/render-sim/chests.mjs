@@ -2,11 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import React, { act, useState } from "react";
 import { createRoot } from "react-dom/client";
+import ChestOddsPage from "../../src/components/ChestOddsPage.jsx";
 import ChestsShelf from "../../src/components/ChestsShelf.jsx";
 import ChestOpening from "../../src/components/ChestOpening.jsx";
 import {
   CHESTS,
+  CHEST_AURAS,
+  CHEST_REWARD_TIERS,
   CHEST_SLOT_COUNT,
+  addBankedChests,
+  bankedChestCount,
   buildChestSlots,
   chestExpectedValue,
   tierAtLeast,
@@ -74,16 +79,20 @@ export async function run() {
   document.body.append(shelfHost);
   const shelfRoot = createRoot(shelfHost);
   let chosen = null;
+  let openedOdds = false;
   act(() =>
     shelfRoot.render(
       <SettingsProvider>
         <ChestsShelf
           balance={500_000}
           owned={[]}
-          chestStats={{ opened: 0, spent: 0, byTier: {} }}
+          chestStats={{ opened: 0, spent: 0, byTier: {}, banked: {} }}
           hasProfile
-          onOpenChest={(id) => {
-            chosen = id;
+          onOpenChest={(id, opts) => {
+            chosen = { id, opts };
+          }}
+          onOpenOdds={() => {
+            openedOdds = true;
           }}
           onRequestProfile={() => {}}
         />
@@ -92,21 +101,50 @@ export async function run() {
   );
   await settle();
   check(
-    shelfHost.querySelectorAll(".chest-card").length === 5,
-    "ChestsShelf renders all 5 chest cards",
+    shelfHost.querySelectorAll(".shop-card[data-chest-id]").length === 5,
+    "ChestsShelf renders all 5 chest cards in native .shop-card markup",
   );
-  const oddsBtn = shelfHost.querySelector(".chest-odds-toggle");
-  act(() => oddsBtn?.click());
+  check(
+    !/\b6\s+rolls\b/i.test(shelfHost.textContent ?? ""),
+    "ChestsShelf omits '6 rolls' copy",
+  );
+  const oddsLink = shelfHost.querySelector(".chest-odds-link");
+  act(() => oddsLink?.click());
   await settle();
   check(
-    !!shelfHost.querySelector(".chest-odds-list"),
-    "expanding rarity odds reveals conditional tier probabilities",
+    openedOdds && oddsLink?.getAttribute("href") === "/shop/chests/odds",
+    "Odds & rewards link routes to /shop/chests/odds",
   );
   const rareBuy = shelfHost.querySelector(
     '[data-chest-id="chest-rare"] .chest-buy-button',
   );
   act(() => rareBuy?.click());
-  check(chosen === "chest-rare", "clicking Open triggers chest purchase");
+  check(chosen?.id === "chest-rare", "clicking Open triggers chest purchase");
+
+  act(() =>
+    shelfRoot.render(
+      <SettingsProvider>
+        <ChestOddsPage
+          owned={["chest-brass"]}
+          chestStats={{
+            opened: 1,
+            spent: 125_000,
+            byTier: { common: 1 },
+            banked: { "chest-common": 2 },
+          }}
+          onBack={() => {}}
+        />
+      </SettingsProvider>,
+    ),
+  );
+  await settle();
+  check(
+    shelfHost.querySelectorAll("[data-odds-tier]").length ===
+      CHEST_REWARD_TIERS.length &&
+      shelfHost.querySelectorAll("[data-odds-aura]").length ===
+        CHEST_AURAS.length,
+    "ChestOddsPage lists all reward tiers and exclusive vault auras",
+  );
   act(() => shelfRoot.unmount());
 
   const at = Date.UTC(2027, 0, 10, 12);
@@ -116,7 +154,27 @@ export async function run() {
     balance: 1_000_000,
     totalEarned: 1_000_000,
     discovered: [],
+    chests: addBankedChests(undefined, "chest-common", 1),
   };
+  const freeSlots = buildChestSlots(
+    "chest-common",
+    table.drawForMinTier("common", CHEST_SLOT_COUNT),
+    { owned: [], pets: [], passActive: true },
+  );
+  const freeOpened = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:free-1",
+    chestId: "chest-common",
+    useBanked: true,
+    at,
+    slots: freeSlots,
+  });
+  check(
+    freeOpened.balance === 1_000_000 &&
+      freeOpened.pendingChest?.price === 0 &&
+      bankedChestCount(freeOpened.chests, "chest-common") === 0,
+    "banked free chest opens at 0 EP and consumes 1 banked count",
+  );
   const drawn = table.drawForMinTier("rare", CHEST_SLOT_COUNT);
   const slots = buildChestSlots("chest-rare", drawn, {
     owned: state.owned,

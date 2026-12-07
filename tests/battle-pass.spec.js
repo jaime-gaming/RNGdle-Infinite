@@ -14,6 +14,8 @@ import {
   BATTLE_PASS_FIRST_START,
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_XP,
+  BATTLE_PASS_OVERFLOW_CHEST_BPEP,
+  BATTLE_PASS_OVERFLOW_CHEST_ID,
   BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_REWARDS,
@@ -36,6 +38,7 @@ import {
   parseBattlePass,
   parseBoosts,
   passPeriodKey,
+  passOverflowChests,
   passOverflowEP,
   passRewardState,
   passRewardsFor,
@@ -46,8 +49,7 @@ import { allBadgeMetadata } from "../src/infinite-badges.js";
 import { PETS, petDrop, PET_DROP_CHANCE } from "../src/pets.js";
 import { auraProducts, shopProducts } from "../src/shop-data.js";
 
-// Only the RNGmas pass is live now; First Light is retired.
-const at = Date.UTC(2026, 11, 18, 12);
+const at = Date.UTC(2027, 0, 10, 12);
 const ids = allBadgeMetadata.map((badge) => badge.id);
 const saved = (page) => readSavedProgress(page);
 
@@ -94,10 +96,19 @@ test("pass progression targets a season-long pace and avoids extreme mission goa
   expect(BPEP_PER_LEVEL).toBe(500);
   expect(BATTLE_PASS_LEVELS * BPEP_PER_LEVEL).toBe(15_000);
   expect(BATTLE_PASS_MAX_XP).toBe(15_000);
-  expect(BATTLE_PASS_OVERFLOW_EP_PER_BPEP).toBe(100);
-  expect(passOverflowEP(BATTLE_PASS_MAX_XP - 1, 1)).toBe(0);
-  expect(passOverflowEP(BATTLE_PASS_MAX_XP - 1, 2)).toBe(100);
-  expect(passOverflowEP(BATTLE_PASS_MAX_XP, 2)).toBe(200);
+  expect(BATTLE_PASS_OVERFLOW_EP_PER_BPEP).toBe(0);
+  expect(BATTLE_PASS_OVERFLOW_CHEST_ID).toBe("chest-common");
+  expect(BATTLE_PASS_OVERFLOW_CHEST_BPEP).toBe(500);
+  expect(passOverflowEP(BATTLE_PASS_MAX_XP, 500)).toBe(0);
+  expect(
+    passOverflowChests({ xp: BATTLE_PASS_MAX_XP - 1, overflow: 0 }, 500),
+  ).toBe(0);
+  expect(
+    passOverflowChests({ xp: BATTLE_PASS_MAX_XP - 1, overflow: 0 }, 501),
+  ).toBe(1);
+  expect(passOverflowChests({ xp: BATTLE_PASS_MAX_XP, overflow: 499 }, 1)).toBe(
+    1,
+  );
   const high = PASS_MISSIONS.find(
     (mission) => mission.id === "pass-daily-high",
   );
@@ -122,8 +133,8 @@ test("the live season is manually scheduled and never advertises a successor", (
   expect(battlePassSeason(BATTLE_PASS_FIRST_START).id).toBe("season-3");
   expect(battlePassSeason(BATTLE_PASS_FIRST_START).active).toBe(true);
   const live = battlePassSeason(BATTLE_PASS_FIRST_START);
-  expect(live.name).toBe("Quiet Frost");
-  expect(battlePassSeason(Date.UTC(2027, 0, 2)).active).toBe(false);
+  expect(live.name).toBe("Chests, Chests, Chests!");
+  expect(battlePassSeason(Date.UTC(2027, 0, 30)).active).toBe(false);
   expect(live).not.toHaveProperty("nextName");
 
   const noRoll = emptyBattlePass();
@@ -262,7 +273,7 @@ test("season milestones are claimed once and old repeated claims are recovered",
   expect(() => applyProgress(recovered, action)).toThrow("already claimed");
 });
 
-test("only BPEP beyond the finished track converts into EP", () => {
+test("only BPEP beyond the finished track counts toward overflow Common Chests", () => {
   const mission = PASS_MISSIONS.find(
     (entry) => entry.id === "pass-milestone-rolls",
   );
@@ -273,27 +284,30 @@ test("only BPEP beyond the finished track converts into EP", () => {
     { type: "claim-pass-mission", id: mission.id, at },
   );
   const overflowBpep = mission.reward - 100;
-  // Flat conversion only: past level 30 there is no second reward rule.
-  const bonusEP = overflowBpep * BATTLE_PASS_OVERFLOW_EP_PER_BPEP;
+  const expectedChests = Math.floor(
+    overflowBpep / BATTLE_PASS_OVERFLOW_CHEST_BPEP,
+  );
   expect(claimed.battlePass.xp).toBe(BATTLE_PASS_MAX_XP);
   expect(claimed.battlePass.overflow).toBe(overflowBpep);
-  expect(claimed.balance).toBe(bonusEP);
-  expect(claimed.totalEarned).toBe(bonusEP);
+  expect(claimed.balance).toBe(0);
+  expect(claimed.totalEarned).toBe(0);
   expect(claimed.cycleEarnedEP).toBe(0);
+  expect(claimed.chests?.banked?.["chest-common"] ?? 0).toBe(expectedChests);
   expect(claimed.history.at(-1)).toMatchObject({
     type: "pass-mission",
     bpep: mission.reward,
-    ep: bonusEP,
+    ...(expectedChests > 0 ? { overflowChests: expectedChests } : {}),
   });
   expect(parseProgress(JSON.stringify(claimed)).history.at(-1)).toMatchObject({
     bpep: mission.reward,
-    ep: bonusEP,
+    ...(expectedChests > 0 ? { overflowChests: expectedChests } : {}),
   });
 });
 
-test("online rolls convert post-track BPEP into EP exactly once", () => {
+test("online rolls advance post-track overflow and bank a Common Chest every 500 BPEP once", () => {
   const pass = readyPass();
   pass.xp = BATTLE_PASS_MAX_XP;
+  pass.overflow = BATTLE_PASS_OVERFLOW_CHEST_BPEP - 1;
   const state = {
     ...emptyProgress(),
     profile: testProfile,
@@ -303,21 +317,11 @@ test("online rolls convert post-track BPEP into EP exactly once", () => {
   const settled = applyProgress(state, action);
   const rollEP = evaluate(1337).totalEP;
   expect(settled.battlePass.xp).toBe(BATTLE_PASS_MAX_XP);
-  expect(settled.balance).toBe(rollEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
-  expect(settled.totalEarned).toBe(rollEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
+  expect(settled.battlePass.overflow).toBe(BATTLE_PASS_OVERFLOW_CHEST_BPEP);
+  expect(settled.balance).toBe(rollEP);
   expect(settled.cycleEarnedEP).toBe(rollEP);
-  expect(settled.history.find((event) => event.id === action.id)).toMatchObject(
-    {
-      bpep: 1,
-      passEP: BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
-    },
-  );
-  expect(
-    parseProgress(JSON.stringify(settled)).history.find(
-      (event) => event.id === action.id,
-    ),
-  ).toMatchObject({ passEP: BATTLE_PASS_OVERFLOW_EP_PER_BPEP });
-  expect(applyProgress(settled, action).balance).toBe(settled.balance);
+  expect(settled.chests.banked["chest-common"]).toBe(1);
+  expect(applyProgress(settled, action).chests.banked["chest-common"]).toBe(1);
 });
 
 test("premium is an EP purchase, survives reload, and cannot be bought twice", () => {
@@ -1073,39 +1077,29 @@ test("before the first season the pass shows its opening date and locks Shop pur
   ).toBeDisabled();
 });
 
-test("past level 30 the only reward is flat EP, paid once per BPEP", () => {
+test("past level 30 overflow accumulates toward Common Chests without replaying receipts", () => {
   const pass = readyPass();
   pass.xp = BATTLE_PASS_MAX_XP;
-  pass.overflow = 149;
+  pass.overflow = 499;
   const state = {
     ...emptyProgress(),
     profile: testProfile,
     battlePass: pass,
   };
   const first = applyProgress(state, roll("posttrack-1", at));
-  expect(first.battlePass.overflow).toBe(150);
-  const rollEvent = first.history.find((event) => event.id === "posttrack-1");
-  // One BPEP past the track, one flat payout. No milestone bonus anywhere.
-  expect(rollEvent.passEP).toBe(BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
-  expect(rollEvent.passBonus).toBeUndefined();
-  expect(first.balance).toBe(
-    evaluate(1337).totalEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
-  );
+  expect(first.battlePass.overflow).toBe(500);
+  expect(first.chests.banked["chest-common"]).toBe(1);
+  expect(first.balance).toBe(evaluate(1337).totalEP);
 
-  // Replaying the same receipt must not pay again.
   const repeat = applyProgress(first, roll("posttrack-1", at));
   expect(repeat.balance).toBe(first.balance);
-  expect(repeat.battlePass.overflow).toBe(150);
+  expect(repeat.battlePass.overflow).toBe(500);
+  expect(repeat.chests.banked["chest-common"]).toBe(1);
 
-  // A later roll only pays its own BPEP, never a bonus for the banked total.
   const second = applyProgress(first, roll("posttrack-2", at + 1_000));
-  expect(
-    second.history.find((event) => event.id === "posttrack-2").passEP,
-  ).toBe(BATTLE_PASS_OVERFLOW_EP_PER_BPEP);
-  expect(second.battlePass.overflow).toBe(151);
-  expect(second.balance).toBe(
-    first.balance + evaluate(1337).totalEP + BATTLE_PASS_OVERFLOW_EP_PER_BPEP,
-  );
+  expect(second.battlePass.overflow).toBe(501);
+  expect(second.chests.banked["chest-common"]).toBe(1);
+  expect(second.balance).toBe(first.balance + evaluate(1337).totalEP);
 });
 
 test("a malformed overflow counter repairs to zero without touching the rest", () => {

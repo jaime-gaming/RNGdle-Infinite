@@ -55,9 +55,9 @@ const settle = (state, id, time, tier = "common", ep = 100) =>
     result: { number: 1, totalEP: ep, tier, badges: [] },
   });
 
-test("the log keeps 12,500 entries, and a new roll pushes out only the oldest entry nobody kept", () => {
-  expect(HISTORY_LIMIT).toBe(12_500);
-  expect(HISTORY_WARNING).toBe(10_000);
+test("the log keeps 20,000 entries, and a new roll pushes out only the oldest entry nobody kept", () => {
+  expect(HISTORY_LIMIT).toBe(20_000);
+  expect(HISTORY_WARNING).toBe(17_500);
 
   const history = [rollEntry(0), marker(1, 1), ...rolls(HISTORY_LIMIT - 2, 2)];
   expect(history).toHaveLength(HISTORY_LIMIT);

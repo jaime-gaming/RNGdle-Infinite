@@ -10,9 +10,9 @@
   gap: 12px;
   margin-bottom: 18px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--green) 28%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--pass-accent) 34%, var(--border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+  background: color-mix(in srgb, var(--pass-accent) 7%, var(--surface));
   color: var(--secondary);
   font-size: 12px;
   line-height: 1.55;
@@ -23,10 +23,10 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid color-mix(in srgb, var(--green) 26%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--pass-accent) 32%, var(--border));
   border-radius: 10px;
   background: var(--surface);
-  color: var(--green);
+  color: var(--pass-accent);
 }
 .pass-season-status p {
   margin: 0;
@@ -928,15 +928,74 @@
    looks like itself without editing this file. Percentages are the contrast
    budget that keeps light and dark both readable. */
 :root[data-pass-theme] {
-  --pass-accent: var(--season-accent, #7dd3fc);
-  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 78%, #06121a);
-  --pass-tint: color-mix(in srgb, var(--pass-accent) 10%, transparent);
-  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 20%, transparent);
-  --pass-line: color-mix(in srgb, var(--pass-accent) 40%, var(--border));
-  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 62%, var(--border));
+  --pass-accent: var(--season-accent, #ff9f1c);
+  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 72%, #241000);
+  --pass-tint: color-mix(in srgb, var(--pass-accent) 12%, transparent);
+  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 22%, transparent);
+  --pass-line: color-mix(in srgb, var(--pass-accent) 44%, var(--border));
+  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 68%, var(--border));
 }
 :root[data-pass-theme] .battle-pass {
-  --pass-accent: var(--season-accent, #7dd3fc);
+  --pass-accent: var(--season-accent, #ff9f1c);
+}
+.battle-pass[data-season="season-3"] {
+  --pass-accent: #ff9f1c;
+}
+.battle-pass[data-season="season-3"] .pass-hero {
+  border-color: color-mix(in srgb, #ff9f1c 48%, var(--border));
+  background:
+    radial-gradient(
+      ellipse at 92% 100%,
+      color-mix(in srgb, #ffb703 24%, transparent),
+      transparent 44%
+    ),
+    radial-gradient(
+      ellipse at 70% 0%,
+      color-mix(in srgb, #ff7b00 14%, transparent),
+      transparent 48%
+    ),
+    var(--surface);
+}
+.battle-pass[data-season="season-3"] .pass-hero-mark {
+  border-color: color-mix(in srgb, #ffb703 58%, var(--border));
+  background: color-mix(in srgb, #ff9f1c 14%, var(--bg));
+  color: #e67e00;
+}
+:root[data-theme="dark"] .battle-pass[data-season="season-3"] .pass-hero-mark {
+  color: #ffc247;
+}
+.pass-reward-chest .pass-reward-name {
+  color: var(--text);
+}
+.pass-reward-chest .pass-reward-name svg {
+  color: var(--pass-accent);
+}
+.pass-overflow-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+.pass-overflow-progress progress {
+  width: 100%;
+  max-width: 320px;
+  height: 7px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  accent-color: var(--pass-accent);
+}
+.pass-overflow-progress span {
+  font: 500 11px var(--roll-font);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pass-overflow-actions {
+  margin-top: 12px;
+}
+.pass-inspection-icon.is-chest .chest-art {
+  width: 78px;
+  height: auto;
 }
 :root[data-pass-theme] .header {
   border-bottom-color: color-mix(

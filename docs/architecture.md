@@ -17,11 +17,11 @@ RNGdle Infinite is a client-first React 19 + Vite 6 application backed by a Clou
 - **State & persistence (`src/progress.js`, `src/use-progress.js`, `src/history-log.js`, `src/history-tally.js`, `src/save-codec.js`)**
   - `applyProgress` is a pure reducer covering rolls, shop upgrades, skills, companions, tasks, Battle Pass, rebirths, prestige, rollback, fresh starts, bookmarks (`25` max), and atomic chests (`chest-buy`, `chest-reveal-slot`, `chest-complete`).
   - `parseAndRepairProgress` defensively repairs corrupted saves, enforces balance/earning invariants, restores permanent receipts, and preserves retired event records.
-  - History caps at `12,500` rows; evicted entries roll into `removedTotals` via `archiveRemoved` (`src/history-tally.js`).
-  - Saves compact through `rngvault3:` (key remapping + `fflate` compression) in `src/save-codec.js`.
+  - History caps at `20,000` rows (`17,500` warning); evicted entries roll into `removedTotals` via `archiveRemoved` (`src/history-tally.js`).
+  - Saves compact through `rngvault4:` (binary columnar roll encoding + raw avatar bytes + key remapping + `fflate` deflate + Base85) in `src/save-codec.js`, decoding legacy `rngvault3:`/`rngvault2:`/`rngvault1:` and plain JSON transparently.
 
 - **Edge API (`src/edge-worker.js`, `src/game-api.js`, `src/game-session.js`, `src/worker-firebase-auth.js`, `src/firestore-admin.js`)**
   - Handles `/api/game/status` and `/api/game/roll` with RS256 JWKS Firebase ID token verification, Firestore restriction reads, and per-user Durable Object cooldown enforcement.
   - Serves built SPA assets via Cloudflare `ASSETS` binding with fallback rules in `wrangler.jsonc` and cache/security headers in `public/_headers` (all HTML routes, including `/pass*`, use `Cache-Control: no-cache, must-revalidate`; `/version.json` uses `no-store`).
 
-_Documentation updated December 7, 2026._
+_Documentation updated January 3, 2027._

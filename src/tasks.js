@@ -629,9 +629,12 @@ export function activeTasks(tasks, cadence, at) {
 }
 
 function progressOf(slot, task) {
-  const total = slot.counts[task.metric] ?? 0;
-  if (isPeak(task.metric)) return total;
   const swap = slot.swaps.find((entry) => entry.in === task.id);
+  if (isPeak(task.metric)) {
+    if (swap && typeof swap.peak === "number") return swap.peak;
+    return slot.counts[task.metric] ?? 0;
+  }
+  const total = slot.counts[task.metric] ?? 0;
   return Math.max(0, total - (swap?.base ?? 0));
 }
 
@@ -697,21 +700,25 @@ export function taskSummary(tasks, at) {
 export function skipStatus(tasks, at) {
   const stored = tasks?.skip ?? emptySkip();
   const bought = skipPurchases(tasks);
-
+  const recent = bought.filter((when) => when + SKIP_WINDOW_MS > at);
   const daily = bought.length ? bought.at(-1) + SKIP_INTERVAL_MS - at : 0;
   const windowed =
     bought.length >= SKIP_WINDOW_LIMIT ? bought[0] + SKIP_WINDOW_MS - at : 0;
+  const waitMs = Math.max(0, daily, windowed);
+  const waitReason = waitMs <= 0 ? "" : windowed > daily ? "window" : "daily";
   return {
     tokens: Math.min(SKIP_HOLD_LIMIT, stored.tokens ?? 0),
     limit: SKIP_HOLD_LIMIT,
-    waitMs: Math.max(0, daily, windowed),
+    waitMs,
+    waitReason,
+    windowRemaining: Math.max(0, SKIP_WINDOW_LIMIT - recent.length),
   };
 }
 
 export function boughtSkip(tasks, at) {
   const stored = tasks?.skip ?? emptySkip();
   return {
-    tokens: Math.min(SKIP_HOLD_LIMIT, stored.tokens ?? 0) + 1,
+    tokens: Math.min(SKIP_HOLD_LIMIT, (stored.tokens ?? 0) + 1),
     bought: [...skipPurchases(tasks), at].slice(-SKIP_WINDOW_LIMIT),
   };
 }
@@ -743,11 +750,19 @@ export function recordTally(tasks, tally, at) {
         ? Math.max(counts[metric] ?? 0, amount)
         : addCapped(counts[metric], amount);
     }
+    const swaps = slot.swaps.map((entry) => {
+      if (typeof entry.peak !== "number") return entry;
+      const incoming = TASK_BY_ID.get(entry.in);
+      if (!incoming || !isPeak(incoming.metric)) return entry;
+      const amount = tally[incoming.metric] ?? 0;
+      const nextPeak = Math.max(entry.peak, amount);
+      return nextPeak === entry.peak ? entry : { ...entry, peak: nextPeak };
+    });
     next[cadence] = {
       period,
       counts,
       claimed: slot.claimed,
-      swaps: slot.swaps,
+      swaps,
       bonus: slot.bonus,
     };
   }
@@ -791,6 +806,19 @@ export function claimListBonus(tasks, cadence, at) {
   };
 }
 
+export function nextSkipCandidates(tasks, cadence, at) {
+  const slot = currentSlot(tasks, cadence, at);
+  const active = activeTaskIds(tasks, cadence, at);
+  const used = new Set(slot.swaps.map((swap) => swap.out));
+  return dealt(cadence, slot.period).filter(
+    (id) => !active.includes(id) && !used.has(id),
+  );
+}
+
+export function canSkipCadence(tasks, cadence, at) {
+  return nextSkipCandidates(tasks, cadence, at).length > 0;
+}
+
 export function skipTask(tasks, task, at) {
   const status = skipStatus(tasks, at);
   if (status.tokens < 1)
@@ -803,22 +831,26 @@ export function skipTask(tasks, task, at) {
     throw new Error("A claimed task cannot be skipped.");
   if (progressOf(slot, task) >= task.goal)
     throw new Error("Claim a finished task instead of skipping it.");
-  const used = new Set(slot.swaps.map((swap) => swap.out));
-  const incoming = dealt(task.cadence, slot.period).find(
-    (id) => !active.includes(id) && !used.has(id),
-  );
+  const candidates = nextSkipCandidates(tasks, task.cadence, at);
+  const incoming =
+    candidates.find((id) => TASK_BY_ID.get(id)?.metric !== task.metric) ??
+    candidates[0];
   if (!incoming) throw new Error("No other task is left for this reset.");
 
   const incomingTask = TASK_BY_ID.get(incoming);
-  const base = isPeak(incomingTask.metric)
-    ? 0
-    : (slot.counts[incomingTask.metric] ?? 0);
+  const swapEntry = isPeak(incomingTask.metric)
+    ? { out: task.id, in: incoming, base: 0, peak: 0 }
+    : {
+        out: task.id,
+        in: incoming,
+        base: slot.counts[incomingTask.metric] ?? 0,
+      };
   return {
     ...emptyTasks(),
     ...tasks,
     [task.cadence]: {
       ...slot,
-      swaps: [...slot.swaps, { out: task.id, in: incoming, base }],
+      swaps: [...slot.swaps, swapEntry],
     },
     skip: { ...(tasks?.skip ?? emptySkip()), tokens: status.tokens - 1 },
   };
@@ -830,6 +862,7 @@ function sanitizeSwaps(cadence, period, swaps) {
     ? dealt(cadence, period).slice(0, ACTIVE_PER_PERIOD[cadence])
     : [];
   for (const swap of swaps) {
+    const peakOk = swap?.peak === undefined || validAmount(swap.peak);
     const readable =
       !!swap &&
       typeof swap === "object" &&
@@ -837,12 +870,18 @@ function sanitizeSwaps(cadence, period, swaps) {
       isPoolId(cadence, swap.out) &&
       isPoolId(cadence, swap.in) &&
       validAmount(swap.base) &&
+      peakOk &&
       list.includes(swap.out) &&
       !list.includes(swap.in) &&
       !kept.some((entry) => entry.out === swap.in);
     if (!readable) continue;
     list[list.indexOf(swap.out)] = swap.in;
-    kept.push({ out: swap.out, in: swap.in, base: swap.base });
+    kept.push({
+      out: swap.out,
+      in: swap.in,
+      base: swap.base,
+      ...(swap.peak !== undefined ? { peak: swap.peak } : {}),
+    });
   }
   return kept;
 }

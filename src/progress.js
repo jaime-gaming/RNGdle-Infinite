@@ -5,9 +5,12 @@ import {
 import { unpackVaultSave } from "./save-codec.js";
 import {
   CHEST_SLOT_COUNT,
+  addBankedChests,
+  bankedChestCount,
   chestAuraById,
   chestById,
   chestHistorySummary,
+  consumeBankedChest,
   emptyChestStats,
   parseChestStats,
   parseGranted,
@@ -131,11 +134,13 @@ import {
   BATTLE_PASS_CURRENT_SEASON,
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_XP,
+  BATTLE_PASS_OVERFLOW_CHEST_ID,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_VARIANT,
   BPEP_PER_ROLL,
   passRewardsFor,
   battlePassSeason,
+  passOverflowChests,
   passOverflowEP,
   passOverflowAfter,
   claimPassMission,
@@ -606,6 +611,7 @@ export function parseAndRepairProgress(raw) {
         const definition = reward[track];
         if (
           definition.kind !== "ep" &&
+          definition.kind !== "chest" &&
           battlePass.claimed.includes(rewardKey(track, reward.level)) &&
           !owned.includes(definition.id)
         ) {
@@ -1159,16 +1165,22 @@ function grantPassReward(state, level, track, at, eventId = null) {
   const totalEarned = state.totalEarned + ep;
   if (!validAmount(balance) || !validAmount(totalEarned))
     throw new Error("EP balance limit reached.");
+  const isChest = reward.kind === "chest" && chestById.has(reward.chestId);
   const permanent =
-    reward.kind !== "ep" && !(state.owned ?? []).includes(reward.id);
-  // Some levels also hand out consumable boosts; the EP above is unchanged.
+    reward.kind !== "ep" &&
+    !isChest &&
+    !(state.owned ?? []).includes(reward.id);
   const boosts = reward.boost
     ? grantBoost(pass.boosts, reward.boost.id, reward.boost.charges, at)
     : (pass.boosts ?? emptyBoosts());
+  const chests = isChest
+    ? addBankedChests(state.chests, reward.chestId, reward.count ?? 1)
+    : state.chests;
   return {
     ...state,
     balance,
     totalEarned,
+    ...(isChest ? { chests } : {}),
     owned: permanent ? [...(state.owned ?? []), reward.id] : state.owned,
     battlePass: {
       ...pass,
@@ -1186,7 +1198,8 @@ function grantPassReward(state, level, track, at, eventId = null) {
         name: reward.name ?? `Level ${level} ${track} reward`,
         ep,
         ...(reward.boost ? { boostId: reward.boost.id } : {}),
-        ...(reward.kind !== "ep" ? { productId: reward.id } : {}),
+        ...(isChest ? { chestId: reward.chestId } : {}),
+        ...(reward.kind !== "ep" && !isChest ? { productId: reward.id } : {}),
       },
     ]),
   };
@@ -1476,7 +1489,12 @@ function applyEvent(state, action) {
       throw new Error("Finish opening your current chest first.");
     const chest = chestById.get(action.chestId);
     if (!chest) throw new Error("Choose a valid chest.");
-    if (state.balance < chest.price)
+    const usingBanked =
+      action.useBanked === true && bankedChestCount(state.chests, chest.id) > 0;
+    if (action.useBanked === true && !usingBanked)
+      throw new Error(`You have no free ${chest.name} banked.`);
+    const cost = usingBanked ? 0 : chest.price;
+    if (state.balance < cost)
       throw new Error(
         `You need ${chest.price.toLocaleString("en-US")} EP for a ${chest.name}.`,
       );
@@ -1511,13 +1529,17 @@ function applyEvent(state, action) {
         granted: null,
       };
     });
+    const nextChests = usingBanked
+      ? consumeBankedChest(state.chests, chest.id)
+      : state.chests;
     return {
       ...state,
-      balance: state.balance - chest.price,
+      balance: state.balance - cost,
+      ...(usingBanked ? { chests: nextChests } : {}),
       pendingChest: {
         id,
         chestId: chest.id,
-        price: chest.price,
+        price: cost,
         openedAt: at,
         slots,
       },
@@ -1541,6 +1563,7 @@ function applyEvent(state, action) {
     let owned = state.owned;
     let pets = state.pets;
     let battlePass = state.battlePass ?? emptyBattlePass();
+    let chests = state.chests ?? emptyChestStats();
     let granted = null;
     const reward = slot.reward;
 
@@ -1554,16 +1577,22 @@ function applyEvent(state, action) {
         const synced = ensurePassSeason(state, at).battlePass;
         const nextXp = Math.min(BATTLE_PASS_MAX_XP, synced.xp + reward.bpep);
         const overflow = passOverflowAfter(synced, reward.bpep);
-        const overflowSteps =
-          overflow.claimed - (synced.overflow?.claimed ?? 0);
-        const bonusEP = overflowSteps > 0 ? passOverflowEP(overflowSteps) : 0;
+        const bonusEP = passOverflowEP(synced.xp, reward.bpep);
+        const bonusChests = passOverflowChests(synced, reward.bpep);
         balance += bonusEP;
         totalEarned += bonusEP;
+        if (bonusChests > 0)
+          chests = addBankedChests(
+            chests,
+            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            bonusChests,
+          );
         battlePass = { ...synced, xp: nextXp, overflow };
         granted = {
           kind: "bpep",
           bpep: reward.bpep,
           ...(bonusEP > 0 ? { overflowEP: bonusEP } : {}),
+          ...(bonusChests > 0 ? { overflowChests: bonusChests } : {}),
         };
       } else {
         const fallbackEP = reward.bpep * 100;
@@ -1633,6 +1662,7 @@ function applyEvent(state, action) {
       totalEarned,
       owned,
       pets,
+      chests,
       battlePass,
       pendingChest: { ...pending, slots: nextSlots },
     };
@@ -1667,12 +1697,14 @@ function applyEvent(state, action) {
       ...state,
       pendingChest: null,
       chests: {
+        ...prevStats,
         opened: prevStats.opened + 1,
         spent: prevStats.spent + pending.price,
         byTier: {
           ...prevStats.byTier,
           [tierKey]: (prevStats.byTier?.[tierKey] ?? 0) + 1,
         },
+        banked: prevStats.banked ?? {},
       },
       history: appendHistory(state.history, [entry]),
     };
@@ -1740,14 +1772,24 @@ function applyEvent(state, action) {
     )
       throw new Error("This pass mission is already claimed.");
     const overflowEP = passOverflowEP(ready.battlePass.xp, mission?.reward);
-    // BPEP past the last level pays flat EP and banks the running total. There
-    // is no second reward rule to cross.
+    const overflowChests = passOverflowChests(
+      ready.battlePass,
+      mission?.reward,
+    );
     const overflow = passOverflowAfter(ready.battlePass, mission?.reward);
     const balance = ready.balance + overflowEP;
     const totalEarned = ready.totalEarned + overflowEP;
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
     const claimed = claimPassMission(ready.battlePass, action.id, at);
+    const chests =
+      overflowChests > 0
+        ? addBankedChests(
+            ready.chests,
+            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            overflowChests,
+          )
+        : ready.chests;
     const battlePass = {
       ...claimed,
       overflow,
@@ -1766,6 +1808,7 @@ function applyEvent(state, action) {
       ...ready,
       balance,
       totalEarned,
+      ...(overflowChests > 0 ? { chests } : {}),
       battlePass,
       history: appendHistory(ready.history, [
         {
@@ -1777,6 +1820,7 @@ function applyEvent(state, action) {
           name: mission.title,
           bpep: mission.reward,
           ...(overflowEP > 0 ? { ep: overflowEP } : {}),
+          ...(overflowChests > 0 ? { overflowChests } : {}),
         },
       ]),
     };
@@ -2113,6 +2157,7 @@ function applyEvent(state, action) {
         ? BPEP_PER_ROLL
         : 0;
     const passEP = passOverflowEP(pass.xp, rollBpep);
+    const passChests = passOverflowChests(pass, rollBpep);
     const overflow = passOverflowAfter(pass, rollBpep);
     const balance = state.balance + credited + passEP,
       totalEarned = state.totalEarned + credited + passEP;
@@ -2256,8 +2301,17 @@ function applyEvent(state, action) {
         productId: droppedPet,
         name: petById.get(droppedPet).name,
       });
+    const chests =
+      passChests > 0
+        ? addBankedChests(
+            state.chests,
+            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            passChests,
+          )
+        : state.chests;
     return {
       ...state,
+      ...(passChests > 0 ? { chests } : {}),
       history: appendHistory(state.history, events),
       tasks,
       battlePass,
@@ -2894,6 +2948,9 @@ function parseHistory(value) {
         ...(typeof e.productId === "string" && productById.has(e.productId)
           ? { productId: e.productId }
           : {}),
+        ...(typeof e.chestId === "string" && chestById.has(e.chestId)
+          ? { chestId: e.chestId }
+          : {}),
         ...(passBoostById(e.boostId) ? { boostId: e.boostId } : {}),
       };
     } else if (e.type === "pass-mission") {
@@ -2906,7 +2963,8 @@ function parseHistory(value) {
         e.name.length > 100 ||
         !validAmount(e.bpep) ||
         e.bpep < 1 ||
-        (e.ep !== undefined && !validAmount(e.ep))
+        (e.ep !== undefined && !validAmount(e.ep)) ||
+        (e.overflowChests !== undefined && !validAmount(e.overflowChests))
       )
         return [];
       next = {
@@ -2916,6 +2974,9 @@ function parseHistory(value) {
         name: e.name,
         bpep: e.bpep,
         ...(validAmount(e.ep) && e.ep > 0 ? { ep: e.ep } : {}),
+        ...(validAmount(e.overflowChests) && e.overflowChests > 0
+          ? { overflowChests: e.overflowChests }
+          : {}),
       };
     } else if (e.type === "boost") {
       if (
