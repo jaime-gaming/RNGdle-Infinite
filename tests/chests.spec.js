@@ -596,9 +596,11 @@ test("buying a chest in Shop -> Chests opens the dedicated full-screen vault wit
   for (let i = 0; i < 6; i += 1) {
     await page.getByTestId(`chest-digit-${i}`).click();
   }
-  await expect(page.getByTestId("chest-unlock-button")).toBeVisible();
-  await page.getByTestId("chest-unlock-button").click();
+  await expect(page.locator(".chest-rarity-pill")).toBeVisible();
+  await expect(page.locator(".chest-reward-pop")).toHaveCount(0);
+  await page.getByTestId("chest-vault").click();
   await expect(page.locator(".chest-collect-button")).toBeVisible();
+  await expect(page.locator(".chest-reward-pop")).toBeVisible();
   await page.locator(".chest-collect-button").click();
   await expect(page.locator("header.header")).toBeVisible();
 });

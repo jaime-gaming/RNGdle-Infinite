@@ -624,12 +624,9 @@ test("the strip's roll button never waits outside the stage and lands above the 
   await expectButtonPlaced(page, { hub: false });
 });
 
-test("a paid number's stats show the EP balance and share that number's own result", async ({
+test("a paid number's stats show the EP balance and omit manual share controls", async ({
   page,
-  context,
 }) => {
-  const six = SIX;
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await startSplitRoll(page, {
     draws: STACKED,
     seed: {
@@ -651,13 +648,8 @@ test("a paid number's stats show the EP balance and share that number's own resu
   await expect(detail.locator(".session-total")).toContainText(
     "Your EP balance",
   );
-  await detail.getByRole("button", { name: "Share", exact: true }).click();
-  await expect(
-    detail.getByRole("button", { name: "Copied result + link!", exact: true }),
-  ).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    buildShareText(evaluate(25663)),
-  );
+  await expect(detail.locator(".share-button")).toHaveCount(0);
+  expect(buildShareText(evaluate(25663))).toContain("RNGdle Infinite 🎲 25663");
 });
 
 test("identical skill picks are paid separately, and only their actual draw is marked best", async ({

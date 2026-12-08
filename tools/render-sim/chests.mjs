@@ -293,14 +293,16 @@ export async function run() {
   });
   check(repeatCheck === state, "digit reveal is idempotent (no double-credit)");
 
-  const unlockBtn = openHost.querySelector(
-    '[data-testid="chest-unlock-button"]',
-  );
+  const primedVault = openHost.querySelector('[data-testid="chest-vault"]');
   check(
-    !!unlockBtn && !openHost.querySelector('[data-testid="chest-reward-card"]'),
-    "chest pauses at primed state after 6 digits and requires manual Unlock chest click",
+    !!primedVault &&
+      primedVault.getAttribute("role") === "button" &&
+      !!openHost.querySelector(".chest-rarity-pill") &&
+      !openHost.querySelector('[data-testid="chest-unlock-button"]') &&
+      !openHost.querySelector('[data-testid="chest-reward-card"]'),
+    "chest pauses at primed state after 6 digits, shows rarity immediately, and opens on direct chest click",
   );
-  act(() => unlockBtn?.click());
+  act(() => primedVault?.click());
   await settle(2850);
 
   const midReparse = parseAndRepairProgress(JSON.stringify(state));
@@ -412,12 +414,13 @@ export async function run() {
   await settle();
   check(
     !!upgHost.querySelector(".chest-vault.chest-upgrade-vault") &&
-      !!upgHost.querySelector(".chest-upgrade-ladder") &&
-      upgHost.querySelectorAll(".chest-upgrade-seal-slot").length ===
+      !upgHost.querySelector(".chest-upgrade-ladder") &&
+      !upgHost.querySelector(".chest-upgrade-seal-slot") &&
+      upgHost.querySelectorAll('[data-testid="chest-upgrade-dot"]').length ===
         CHEST_UPGRADE_CLICKS &&
       !upgHost.querySelector(".chest-mute-button") &&
       !openHost.querySelector(".chest-mute-button"),
-    "ChestUpgrade renders the rarity ladder, 4 forge seal slots, and zero mute/audio controls",
+    "ChestUpgrade renders only the 4 strike dots without ladder or seal cards, and zero mute/audio controls",
   );
   for (let i = 0; i < CHEST_UPGRADE_CLICKS; i += 1) {
     const vaultBtn = upgHost.querySelector(

@@ -9,7 +9,6 @@ import {
   Check,
   Coins,
   FastForward,
-  LockOpen,
   Sparkles,
   Ticket,
   Zap,
@@ -474,7 +473,12 @@ export default function ChestOpening({
 
   if (!pendingChest) return null;
 
-  const rarityVisible = phase === "bursting" || phase === "rewarded";
+  const rarityVisible =
+    phase === "primed" ||
+    phase === "charging" ||
+    phase === "rumbling" ||
+    phase === "bursting" ||
+    phase === "rewarded";
   const lidOpen = phase === "bursting" || phase === "rewarded";
   const unlocking =
     phase === "charging" || phase === "rumbling" || phase === "bursting";
@@ -556,28 +560,8 @@ export default function ChestOpening({
             <p className="chest-readout-hint">
               {revealedCount === 0
                 ? "Spin each column to form your 6-digit number. Only number and rarity count."
-                : `${remainingCount} ${remainingCount === 1 ? "digit" : "digits"} left to set the combination.`}
+                : `${remainingCount} ${remainingCount === 1 ? "digit" : "digits"} left.`}
             </p>
-          ) : phase === "primed" ? (
-            <div className="chest-number-banner is-checking">
-              <span className="chest-number-drawn">
-                {formatChestNumber(pendingChest.number)}
-              </span>
-              <span className="chest-rarity-pill is-pending">
-                Combination locked · Ready to unseal
-              </span>
-            </div>
-          ) : phase === "charging" || phase === "rumbling" ? (
-            <div className="chest-number-banner is-checking">
-              <span className="chest-number-drawn">
-                {formatChestNumber(pendingChest.number)}
-              </span>
-              <span className="chest-rarity-pill is-pending">
-                {phase === "charging"
-                  ? "Engaging vault tumblers…"
-                  : "Unsealing vault…"}
-              </span>
-            </div>
           ) : (
             <div className={`chest-number-banner is-tier-${pendingChest.tier}`}>
               <span className="chest-number-drawn">
@@ -654,12 +638,30 @@ export default function ChestOpening({
             ]
               .filter(Boolean)
               .join(" ")}
+            data-testid="chest-vault"
             data-revealed={revealedCount}
+            role={phase === "primed" ? "button" : undefined}
+            tabIndex={phase === "primed" ? 0 : undefined}
+            aria-label={
+              phase === "primed"
+                ? `Open ${chest?.name ?? "chest"}`
+                : undefined
+            }
             onClick={phase === "primed" ? handleManualUnlock : undefined}
+            onKeyDown={
+              phase === "primed"
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      handleManualUnlock();
+                    }
+                  }
+                : undefined
+            }
           >
             {phase === "primed" && (
               <span className="chest-click-prompt is-large" aria-hidden="true">
-                Click to unlock!
+                Click chest to open
               </span>
             )}
             <div className="chest-vault-cavity" aria-hidden="true" />
@@ -767,20 +769,7 @@ export default function ChestOpening({
               {completing ? "Saving…" : "Collect & close"}
             </button>
           ) : phase === "primed" ? (
-            <div className="chest-dial-actions">
-              <button
-                type="button"
-                className="primary-button chest-unlock-button"
-                data-testid="chest-unlock-button"
-                onClick={handleManualUnlock}
-              >
-                <LockOpen size={16} aria-hidden="true" />
-                Unlock chest
-              </button>
-              <span className="chest-safe-note">
-                6-digit combination set &middot; click to unseal your reward.
-              </span>
-            </div>
+            <p className="chest-safe-note">Click the chest to open it.</p>
           ) : phase === "dialing" ? (
             <div className="chest-dial-actions">
               <p className="chest-manual-prompt">
@@ -791,16 +780,12 @@ export default function ChestOpening({
                     : `Click each reel one by one (${remainingCount} left)`}
               </p>
               <span className="chest-safe-note">
-                Manual opening · progress saves after each digit.
+                Progress saves after each digit.
               </span>
             </div>
           ) : (
             <p className="chest-safe-note" aria-live="polite">
-              {phase === "charging"
-                ? "Engaging vault tumblers…"
-                : phase === "rumbling"
-                  ? "Breaking vault seal…"
-                  : "Revealing reward!"}
+              Opening…
             </p>
           )}
         </div>

@@ -140,7 +140,8 @@ async function seed(page, logo) {
     ]) => {
       localStorage.setItem(key, value);
       localStorage.setItem(localPlayKey, "1");
-      localStorage.setItem("rng-preview-account-v07-8", "1");
+      localStorage.setItem("rng-theme", "dark");
+      localStorage.setItem("rng-preview-account-v07-9", "1");
       localStorage.setItem(historyKey, historyValue);
       localStorage.setItem(vaultKey, vaultValue);
 
@@ -194,7 +195,16 @@ async function hideAutoRoll(page) {
   });
 }
 
+const TRACKED_SHOTS = new Set([
+  "roll",
+  "result",
+  "shop",
+  "rebirth",
+  "save-recovery",
+]);
+
 async function shot(page, name, options = {}) {
+  if (process.env.SCREENSHOT_ALL !== "1" && !TRACKED_SHOTS.has(name)) return;
   await page.screenshot({
     path: new URL(`${name}.png`, OUT).pathname,
     ...options,
@@ -215,6 +225,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
+    colorScheme: "dark",
   });
 
   await mockOperationalStatus(page);

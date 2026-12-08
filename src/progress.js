@@ -30,6 +30,7 @@ import {
 import {
   normalizeEventBadgeIds,
   sanitizeDiscordHandle,
+  stripEventBioTags,
   verifiedEventBadgeIds,
 } from "./event-badges.js";
 
@@ -760,13 +761,17 @@ export function parseAndRepairProgress(raw) {
     if (createdAt !== stored.createdAt)
       note("profile creation date was unreadable, so it was reset.");
     const avatar = parseAvatar(stored.avatar);
-    const description =
+    const rawDescription =
       typeof stored.description === "string"
-        ? Array.from(stored.description)
-            .slice(0, PROFILE_DESCRIPTION_LIMIT)
-            .join("")
+        ? stripEventBioTags(stored.description)
         : "";
-    if (stored.description !== undefined && description !== stored.description)
+    const description = Array.from(rawDescription)
+      .slice(0, PROFILE_DESCRIPTION_LIMIT)
+      .join("");
+    if (
+      stored.description !== undefined &&
+      description !== rawDescription
+    )
       note(
         "profile description was unreadable or too long, so it was shortened.",
       );
@@ -2219,7 +2224,7 @@ function applyEvent(state, action) {
     if (!state.profile) throw new Error("Create a profile first.");
     const description =
       typeof action.description === "string"
-        ? Array.from(action.description)
+        ? Array.from(stripEventBioTags(action.description))
             .slice(0, PROFILE_DESCRIPTION_LIMIT)
             .join("")
         : "";

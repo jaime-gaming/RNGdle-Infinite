@@ -391,7 +391,7 @@ test("a full log says so, and the cap is shown in the summary", async ({
   );
 });
 
-test("the share and bookmark chips carry no words, but keep their names and their state", async ({
+test("the bookmark chip carries no words, but keeps its name and state", async ({
   page,
 }) => {
   await seedProgress(page, {
@@ -402,9 +402,8 @@ test("the share and bookmark chips carry no words, but keep their names and thei
   await page.goto("/history");
   await waitForApp(page);
   const row = page.locator('[data-event-type="roll"]').first();
-  const share = row.getByRole("button", { name: "Share roll 2" });
+  await expect(row.locator(".activity-share")).toHaveCount(0);
   const bookmark = row.getByRole("button", { name: "Bookmark roll 2" });
-  await expect(share).toHaveText("");
   await expect(bookmark).toHaveText("");
   await expect(bookmark).toHaveAttribute("aria-pressed", "false");
   await bookmark.click();

@@ -596,43 +596,65 @@
   gap: 6px;
   min-width: 0;
 }
-.profile-name-badges,
-.profile-bio-badges {
+.profile-name-badges {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   vertical-align: middle;
 }
 .event-badge-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 2.5px 9px 2.5px 6px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.4;
+  letter-spacing: 0.015em;
+  line-height: 1.35;
   color: var(--ev-accent, var(--text));
-  background: var(--ev-tint, var(--hover));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ev-accent, var(--text)) 20%, var(--surface)) 0%,
+    color-mix(in srgb, var(--ev-accent, var(--text)) 9%, var(--surface)) 100%
+  );
   border: 1px solid var(--ev-border, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.14);
   white-space: nowrap;
+  max-width: 100%;
+}
+.event-badge-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ev-accent, var(--text)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--ev-accent, var(--text)) 34%, transparent);
+  flex-shrink: 0;
+}
+.event-badge-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .event-badge-pill.is-compact {
-  padding: 1px 7px;
+  padding: 2px 8px 2px 4px;
   font-size: 10.5px;
 }
-.event-badge-pill.is-discord {
-  --ev-accent: #7289da;
-  --ev-tint: rgba(88, 101, 242, 0.14);
-  --ev-border: rgba(88, 101, 242, 0.42);
+.event-badge-pill.is-compact .event-badge-emblem {
+  width: 15px;
+  height: 15px;
 }
-.discord-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #5865f2;
+.event-badge-pill.is-discord {
+  --ev-accent: #818cf8;
+  --ev-tint: rgba(88, 101, 242, 0.16);
+  --ev-border: rgba(129, 140, 248, 0.46);
 }
 .profile-event-controls {
   margin-top: 10px;

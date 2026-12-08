@@ -27,11 +27,15 @@ import {
 } from "../src/progress.js";
 import {
   EVENT_BADGE_CATALOG,
-  insertEventTagInDescription,
-  parseDescriptionSegments,
+  stripEventBioTags,
   verifiedEventBadgeIds,
   visibleNameEventBadges,
 } from "../src/event-badges.js";
+import {
+  applySkillDropToGroups,
+  renameSkillGroup,
+  ungroupSkillGroup,
+} from "../src/settings.js";
 import {
   decodeShareCard,
   encodeShareCard,
@@ -86,10 +90,10 @@ test("online roll chest drops are lowered to 0.65% total in active season and EV
     expect(s3Ratios[i]).toBeLessThanOrEqual(s3Ratios[i - 1] + 0.002);
   }
 
-  expect(CHEST_AURA_SOFT_MULT).toBe(1.5);
+  expect(CHEST_AURA_SOFT_MULT).toBe(1.65);
   expect(SEASONAL_CHEST_UPGRADE_CHANCES).toEqual({
-    commonToRare: 0.15,
-    rareToEpic: 0.16,
+    commonToRare: 0.16,
+    rareToEpic: 0.17,
   });
 
   const pooledPets = new Set(Object.values(CHEST_PET_POOLS).flat());
@@ -332,19 +336,9 @@ test("historical event badges exclude Battle Pass seasons, verify participation,
   expect(verified).not.toContain("Season1");
   expect(verified).not.toContain("Season3");
 
-  const segs = parseDescriptionSegments(
-    "Hello @event:[RNGween2026,Season1,Season3,RNGmas2026] world",
-    verified,
-  );
-  const badgeSeg = segs.find((s) => s.type === "badges");
-  expect(badgeSeg.badges.map((b) => b.id)).toEqual(["RNGween2026"]);
-
-  expect(insertEventTagInDescription("Hi", "RNGween2026")).toBe(
-    "Hi @event:[RNGween2026]",
-  );
   expect(
-    insertEventTagInDescription("Hi @event:[RNGween2026]", "BlackFriday2026"),
-  ).toBe("Hi @event:[RNGween2026,BlackFriday2026]");
+    stripEventBioTags("Hello @event:[RNGween2026,Season1,Season3,RNGmas2026] world"),
+  ).toBe("Hello world");
 
   state = applyProgress(state, {
     type: "profile-event-badges",
@@ -526,21 +520,60 @@ test("discord worker endpoint validates webhook URL, auth, mentions and rate lim
     expect(shareRes.reason).toBe("unconfigured");
     expect(shareRes.text).toContain("888,888");
     expect(clientFetches).toBe(1);
+    const silentRes = await shareRollToDiscord({
+      idToken: "good-token",
+      username: "Jaime",
+      number: 888888,
+      tier: "mythic",
+      totalEP: 200000,
+      allowClipboardFallback: false,
+    });
+    expect(silentRes.ok).toBe(false);
+    expect(silentRes.mode).toBe("skipped");
+    expect(silentRes.reason).toBe("unconfigured");
   } finally {
     globalThis.fetch = originalFetch;
     resetDiscordWebhookStatusCache();
   }
 });
 
-test("follow-up 8 UI contracts: Cloud-gated Discord, hidden pity, pass-theme surfaces, and 4-seal chest forge", async ({
+test("custom skill rack groups support drag-grouping, renaming, and ungrouping", () => {
+  let groups = applySkillDropToGroups([], "trail", {
+    kind: "skill",
+    skillId: "surge",
+  });
+  expect(groups).toHaveLength(1);
+  expect(groups[0].skills).toEqual(["surge", "trail"]);
+  expect(groups[0].name).toBe("Group 1");
+
+  groups = applySkillDropToGroups(groups, "twice", {
+    kind: "group",
+    groupId: groups[0].id,
+  });
+  expect(groups[0].skills).toEqual(["surge", "trail", "twice"]);
+
+  groups = renameSkillGroup(groups, groups[0].id, "Wallet & Draws");
+  expect(groups[0].name).toBe("Wallet & Draws");
+
+  groups = applySkillDropToGroups(groups, "trail", { kind: "ungroup" });
+  expect(groups[0].skills).toEqual(["surge", "twice"]);
+
+  groups = ungroupSkillGroup(groups, groups[0].id);
+  expect(groups).toEqual([]);
+});
+
+test("follow-up 9 UI contracts: Cloud-gated Discord, hidden pity, pass-theme surfaces, and compact 4-dot chest upgrade", async ({
   page,
 }) => {
   await seedProgress(page, {
     profile: {
       ...testProfile,
+      description: "Collector @event:[RNGween2026]",
+      eventBadges: ["RNGween2026"],
       discordHandle: "legacy_handle",
       showDiscordBadge: true,
     },
+    events: { "rngween-2026": { at: Date.UTC(2026, 9, 25) } },
     balance: 1_000_000,
     totalEarned: 1_000_000,
     chests: {
@@ -559,6 +592,14 @@ test("follow-up 8 UI contracts: Cloud-gated Discord, hidden pity, pass-theme sur
   await waitForApp(page);
   await expect(page.getByTestId("discord-cloud-gate")).toBeVisible();
   await expect(page.locator("#profile-discord-handle")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("@event:[");
+  await expect(
+    page.locator('[data-event-badge="RNGween2026"] svg.event-badge-crest'),
+  ).toBeVisible();
+
+  await page.goto("/pass");
+  await waitForApp(page);
+  await expect(page.locator(".pass-overflow-actions")).toHaveCount(0);
 
   await page.goto("/shop/chests");
   await waitForApp(page);
@@ -583,6 +624,52 @@ test("follow-up 8 UI contracts: Cloud-gated Discord, hidden pity, pass-theme sur
   await waitForApp(page);
   await page.getByRole("button", { name: /Upgrade & open/i }).click();
   await expect(page.getByTestId("chest-upgrade")).toBeVisible();
-  await expect(page.locator(".chest-upgrade-ladder")).toBeVisible();
-  await expect(page.locator(".chest-upgrade-seal-slot")).toHaveCount(4);
+  await expect(page.locator(".chest-upgrade-ladder")).toHaveCount(0);
+  await expect(page.locator(".chest-upgrade-seal-slot")).toHaveCount(0);
+  await expect(page.getByTestId("chest-upgrade-dot")).toHaveCount(4);
+});
+
+test("skill rack supports drag-and-drop custom grouping, inline renaming, and ungrouping in the UI", async ({
+  page,
+}) => {
+  await seedProgress(page, {
+    profile: testProfile,
+    owned: ["skill-bay-1", "surge", "trail", "twice"],
+    skills: ["surge", "trail", "twice"],
+    equippedSkills: ["surge", "trail", "twice"],
+    balance: 50_000,
+    totalEarned: 50_000,
+  });
+
+  await page.goto("/");
+  await waitForApp(page);
+
+  const surgeSlot = page.locator('[data-skill="surge"]');
+  const trailSlot = page.locator('[data-skill="trail"]');
+  await expect(surgeSlot).toBeVisible();
+  await expect(trailSlot).toBeVisible();
+
+  await trailSlot.dragTo(surgeSlot);
+
+  const customStack = page.locator(".skill-stack.is-custom-group");
+  await expect(customStack).toHaveCount(1);
+  await customStack.locator(".skill-stack-bubble").click();
+  await expect(customStack.locator(".skill-group-title")).toHaveText("Group 1");
+
+  await customStack.getByRole("button", { name: "Rename Group 1" }).click();
+  await customStack.getByRole("textbox", { name: "Group name" }).fill("Core Combo");
+  await customStack.getByRole("button", { name: "Save" }).click();
+  await expect(customStack.locator(".skill-group-title")).toHaveText("Core Combo");
+
+  await page.reload();
+  await waitForApp(page);
+  const reloadedStack = page.locator(".skill-stack.is-custom-group");
+  await expect(reloadedStack).toHaveCount(1);
+  await reloadedStack.locator(".skill-stack-bubble").click();
+  await expect(reloadedStack.locator(".skill-group-title")).toHaveText("Core Combo");
+
+  await reloadedStack.getByRole("button", { name: "Ungroup Core Combo" }).click();
+  await expect(page.locator(".skill-stack.is-custom-group")).toHaveCount(0);
+  await expect(page.locator('[data-skill="surge"]')).toBeVisible();
+  await expect(page.locator('[data-skill="trail"]')).toBeVisible();
 });

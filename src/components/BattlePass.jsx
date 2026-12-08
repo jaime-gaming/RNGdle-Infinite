@@ -129,7 +129,6 @@ export default function BattlePass({
   cloudUser,
   openSignup,
   navigate,
-  onOpenChest,
 }) {
   const formatEP = useFormatEP();
   const pass = progress.battlePass ?? {
@@ -176,16 +175,9 @@ export default function BattlePass({
   const overflowChestDef = chestById.get(overflowChestId);
   const overflowChestName = overflowChestDef?.name ?? "Season Chest";
   const seasonChestDefs = seasonalBankableChestsForSeason(season.id);
-  const bankedSeasonChests = seasonChestDefs.filter(
-    (entry) => bankedChestCount(progress.chests, entry.id) > 0,
-  );
   const totalBankedSeasonChests = seasonChestDefs.reduce(
     (sum, entry) => sum + bankedChestCount(progress.chests, entry.id),
     0,
-  );
-  const bankedOverflowChests = bankedChestCount(
-    progress.chests,
-    overflowChestId,
   );
   const active = running;
   const queued = windows.filter((entry) => !entry.running);
@@ -525,10 +517,9 @@ export default function BattlePass({
               <b>{overflowChestName}</b>. Online rolls and pass missions after
               Level {BATTLE_PASS_LEVELS} keep earning BPEP and automatically
               bank another <b>{overflowChestName}</b> every{" "}
-              {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP — each one opens
-              with 4 clicks to upgrade its rarity (Common &rarr; Rare &rarr;
-              Epic). Seasonal chests cannot be bought and stay banked across
-              Rebirth.
+              {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP. Open banked chests
+              and view odds in Shop &rarr; Chests. Seasonal chests cannot be
+              bought and stay banked across Rebirth.
             </p>
             <div className="pass-overflow-progress">
               <progress
@@ -541,43 +532,6 @@ export default function BattlePass({
                 {overflowChestName}
               </span>
             </div>
-            {(bankedSeasonChests.length > 0 || bankedOverflowChests > 0) && (
-              <div className="pass-overflow-actions">
-                {bankedSeasonChests.map((entry) => {
-                  const qty = bankedChestCount(progress.chests, entry.id);
-                  return onOpenChest ? (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={
-                        entry.id === overflowChestId
-                          ? "primary-button"
-                          : "secondary-button"
-                      }
-                      onClick={() => onOpenChest(entry.id, { useBanked: true })}
-                    >
-                      Open {entry.name} ({count(qty)})
-                    </button>
-                  ) : (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => navigate?.("shop", "chests")}
-                    >
-                      {entry.name} ({count(qty)} ready)
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => navigate?.("shop", "chests", "odds")}
-                >
-                  Pass chest odds
-                </button>
-              </div>
-            )}
           </div>
           <dl className="pass-overflow-facts">
             <div>

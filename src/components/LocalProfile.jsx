@@ -17,12 +17,10 @@ import { shareCardData, shareCardUrl } from "../profile-card.js";
 import { publicProfileId, publicProfileUrl } from "../public-profile.js";
 import {
   EVENT_BADGE_CATALOG,
-  insertEventTagInDescription,
-  parseDescriptionSegments,
   sanitizeDiscordHandle,
+  stripEventBioTags,
   verifiedEventBadgeIds,
 } from "../event-badges.js";
-import { shareRollToDiscord } from "../discord-webhook.js";
 import { NameEventBadges } from "./EventBadges.jsx";
 import ProfileRecord from "./ProfileRecord.jsx";
 import "../profile.css";
@@ -276,16 +274,6 @@ export default function LocalProfile({
       ),
     [profile?.eventBadges, verifiedSet],
   );
-  const unverifiedDraftTokens = useMemo(() => {
-    const out = [];
-    for (const seg of parseDescriptionSegments(
-      descriptionDraft,
-      verifiedEvents,
-    )) {
-      if (seg.type === "unverified") out.push(...seg.tokens);
-    }
-    return out;
-  }, [descriptionDraft, verifiedEvents]);
   const [badgeBusy, setBadgeBusy] = useState(false);
   const [discordDraft, setDiscordDraft] = useState(
     profile?.discordHandle ?? "",
@@ -295,8 +283,6 @@ export default function LocalProfile({
   );
   const [discordBusy, setDiscordBusy] = useState(false);
   const [discordNote, setDiscordNote] = useState("");
-  const [discordShareBusy, setDiscordShareBusy] = useState(false);
-  const [discordShareNote, setDiscordShareNote] = useState("");
 
   useEffect(() => {
     setDiscordDraft(profile?.discordHandle ?? "");
@@ -347,49 +333,6 @@ export default function LocalProfile({
       setDiscordNote("Could not save Discord settings.");
     } finally {
       setDiscordBusy(false);
-    }
-  }
-
-  async function shareBestRollDiscord(best) {
-    if (discordShareBusy || !best || !profile) return;
-    if (!cloudAccount) {
-      setDiscordShareNote(
-        "Sign in to a Cloud Account to share rolls to Discord.",
-      );
-      return;
-    }
-    setDiscordShareBusy(true);
-    setDiscordShareNote("");
-    try {
-      const idToken =
-        typeof getIdToken === "function"
-          ? await getIdToken().catch(() => null)
-          : null;
-      const result = await shareRollToDiscord({
-        idToken,
-        username: profile.username,
-        discordHandle: profile.discordHandle ?? "",
-        showDiscordBadge: Boolean(profile.showDiscordBadge),
-        number: Number(best.number),
-        tier: best.tier,
-        totalEP: best.ep,
-        rolledAt: best.at ? Date.parse(best.at) : Date.now(),
-      });
-      if (result.mode === "webhook" && result.ok) {
-        setDiscordShareNote("Best roll posted to Discord!");
-      } else if (result.mode === "rate-limited") {
-        setDiscordShareNote(result.error);
-      } else if (result.ok) {
-        setDiscordShareNote(
-          result.reason === "unconfigured"
-            ? "Formatted roll copied — paste it into Discord. Direct server posting is not connected yet."
-            : "Formatted roll copied to clipboard for Discord.",
-        );
-      } else {
-        setDiscordShareNote("Could not share or copy this roll right now.");
-      }
-    } finally {
-      setDiscordShareBusy(false);
     }
   }
 
@@ -847,48 +790,8 @@ export default function LocalProfile({
                   {descriptionNote}
                 </p>
               )}
-              {unverifiedDraftTokens.length > 0 && (
-                <p className="profile-event-hint is-warn" role="status">
-                  Not shown publicly (unverified on this account):{" "}
-                  {unverifiedDraftTokens.join(", ")}
-                </p>
-              )}
               {verifiedEvents.length > 0 && (
                 <div className="profile-event-controls">
-                  <div className="profile-event-group">
-                    <span className="profile-event-label">
-                      Insert verified tag in description{" "}
-                      <code>@event:[...]</code>
-                    </span>
-                    <div className="profile-event-chips">
-                      {EVENT_BADGE_CATALOG.filter((b) =>
-                        verifiedSet.has(b.id),
-                      ).map((badge) => (
-                        <button
-                          key={badge.id}
-                          type="button"
-                          className="event-chip-btn"
-                          style={{
-                            "--ev-accent": badge.accent,
-                            "--ev-tint": badge.tint,
-                            "--ev-border": badge.border,
-                          }}
-                          onClick={() => {
-                            setDescriptionDraft((prev) =>
-                              insertEventTagInDescription(
-                                prev,
-                                badge.id,
-                                PROFILE_DESCRIPTION_LIMIT,
-                              ),
-                            );
-                            setDescriptionNote("");
-                          }}
-                        >
-                          + {badge.id}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                   <div className="profile-event-group">
                     <span className="profile-event-label">
                       Badges next to your name
@@ -963,12 +866,12 @@ export default function LocalProfile({
                     }}
                   />
                   <span>
-                    Show my Discord username badge on my profile &amp; shared
-                    rolls
+                    Show my Discord username badge on my profile &amp; best-roll
+                    highlights
                   </span>
                 </label>
                 <p className="profile-event-hint">
-                  Sharing rolls to Discord works automatically with your Cloud
+                  New personal-best rolls share automatically with your Cloud
                   Account using your RNGdle profile name — adding a Discord
                   username badge is completely optional.
                 </p>
@@ -984,12 +887,12 @@ export default function LocalProfile({
                 data-testid="discord-cloud-gate"
               >
                 <span className="profile-event-label">
-                  Discord badge &amp; roll sharing (Cloud Account)
+                  Discord badge &amp; best-roll highlights (Cloud Account)
                 </span>
                 <p className="profile-event-hint">
-                  Sign in to a Cloud Account to share rolls directly to Discord
-                  and optionally display a Discord username badge on your
-                  profile.
+                  Sign in to a Cloud Account for automatic personal-best roll
+                  highlights on Discord and an optional Discord username badge
+                  on your profile.
                 </p>
                 {typeof onOpenCloudAccount === "function" && (
                   <button
@@ -1075,20 +978,7 @@ export default function LocalProfile({
               ? "Export a profile card, or enable public sharing before copying a cloud profile link."
               : "Download or share a copy of your progress card."}
           </p>
-          {progress && (
-            <>
-              <ProfileRecord
-                record={record}
-                onShareBestDiscord={cloudAccount ? shareBestRollDiscord : null}
-                discordBusy={discordShareBusy}
-              />
-              {discordShareNote && (
-                <p className="profile-description-note" role="status">
-                  {discordShareNote}
-                </p>
-              )}
-            </>
-          )}
+          {progress && <ProfileRecord record={record} />}
           {canEdit && (
             <div className="account-danger">
               <button

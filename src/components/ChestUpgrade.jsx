@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import {
   CHEST_UPGRADE_CLICKS,
-  SEASONAL_CHEST_UPGRADE_CHANCES,
   chestById,
   seasonalChestIdForTier,
   tierLabel,
@@ -11,7 +10,6 @@ import ChestArt from "./ChestArt.jsx";
 import "../chests.css";
 
 const IDLE_PROMPT_MS = 1750;
-const TIER_TRACK = ["common", "rare", "epic"];
 
 const BURST_SPARKS = [
   { x: 18, dx: -52, dy: -94, delay: 0.0, size: 5 },
@@ -38,7 +36,6 @@ export default function ChestUpgrade({
 }) {
   const [kick, setKick] = useState(0);
   const [upgradeBanner, setUpgradeBanner] = useState(null);
-  const [lastOutcome, setLastOutcome] = useState(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [lastInteraction, setLastInteraction] = useState(() => Date.now());
   const bannerTimerRef = useRef(null);
@@ -90,7 +87,6 @@ export default function ChestUpgrade({
 
   useEffect(() => {
     if (clicks === 0) {
-      setLastOutcome(null);
       setUpgradeBanner(null);
     }
   }, [pendingUpgrade?.id, clicks]);
@@ -115,11 +111,6 @@ export default function ChestUpgrade({
     setLastInteraction(Date.now());
     setShowPrompt(false);
     setKick((value) => value + 1);
-    setLastOutcome({
-      clickIndex: clicks + 1,
-      tier: step.afterTier,
-      upgraded: step.upgraded,
-    });
     if (step.upgraded) {
       setUpgradeBanner(step.afterTier);
       if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
@@ -135,12 +126,6 @@ export default function ChestUpgrade({
 
   const didUpgrade = pendingUpgrade.finalTier !== "common";
   const sealLabel = seasonNumber === 3 ? "III" : `S${seasonNumber}`;
-  const nextChanceLabel =
-    currentTier === "common"
-      ? `${Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}% chance → Rare`
-      : currentTier === "rare"
-        ? `${Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic * 100)}% chance → Epic`
-        : "Maximum Epic rarity reached!";
 
   return (
     <section
@@ -169,7 +154,7 @@ export default function ChestUpgrade({
             <span className="chest-opening-eyebrow">
               {pendingUpgrade.level != null && pendingUpgrade.track
                 ? `Season ${seasonNumber} · Level ${pendingUpgrade.level} ${pendingUpgrade.track} reward`
-                : `Season ${seasonNumber} · Post-Lv. 30 overflow chest`}
+                : `Season ${seasonNumber} · Pass chest`}
             </span>
             <h1>{displayChest?.name ?? `Season ${seasonNumber} Chest`}</h1>
           </div>
@@ -205,38 +190,12 @@ export default function ChestUpgrade({
               </span>
             </div>
           ) : (
-            <div
-              className="chest-upgrade-ladder"
-              aria-label="Chest rarity ladder"
-            >
-              {TIER_TRACK.map((tier, idx) => {
-                const reached = TIER_TRACK.indexOf(currentTier) >= idx;
-                const active = currentTier === tier;
-                return (
-                  <React.Fragment key={tier}>
-                    {idx > 0 && (
-                      <ArrowRight
-                        size={14}
-                        className={`chest-upgrade-arrow ${reached ? "is-lit" : ""}`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span
-                      className={[
-                        "chest-upgrade-rung",
-                        `is-tier-${tier}`,
-                        reached ? "is-reached" : "",
-                        active ? "is-current" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                    >
-                      {active && <Sparkles size={12} aria-hidden="true" />}
-                      {tierLabel(tier)}
-                    </span>
-                  </React.Fragment>
-                );
-              })}
+            <div className={`chest-number-banner is-tier-${currentTier}`}>
+              <span
+                className={`chest-rarity-pill is-tier-${currentTier}`}
+              >
+                {tierLabel(currentTier)}
+              </span>
             </div>
           )}
         </div>
@@ -325,99 +284,41 @@ export default function ChestUpgrade({
               <span className="chest-body-corner is-bl" />
               <span className="chest-body-corner is-br" />
 
-              <span className="chest-upgrade-forge-panel">
-                <span className="chest-upgrade-emblem-wrap">
-                  <ChestArt
-                    tier={currentTier}
-                    seasonal
-                    seasonNumber={seasonNumber}
-                    size={58}
-                  />
-                  <span className="chest-upgrade-emblem-copy">
-                    <strong>{tierLabel(currentTier)} Rarity</strong>
-                    <small>
-                      {done
-                        ? `Guaranteed ${tierLabel(displayChest?.minTier ?? currentTier)}+ reward`
-                        : nextChanceLabel}
-                    </small>
-                  </span>
-                </span>
-
-                <span className="chest-upgrade-seals">
-                  {normalizedSteps.map((step, idx) => {
-                    const used = idx < clicks;
-                    const nextUp = idx === clicks && !done;
-                    return (
-                      <span
-                        key={idx}
-                        className={[
-                          "chest-upgrade-seal-slot",
-                          used ? "is-used" : "",
-                          used && step.upgraded
-                            ? `is-upgraded is-tier-${step.afterTier}`
-                            : "",
-                          nextUp ? "is-next" : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
-                      >
-                        <b>{idx + 1}</b>
-                        <small>
-                          {!used
-                            ? "Ready"
-                            : step.upgraded
-                              ? `${tierLabel(step.afterTier)}!`
-                              : "Hold"}
-                        </small>
-                      </span>
-                    );
-                  })}
-                </span>
-              </span>
-
-              <span className="chest-vault-plinth">
-                <span>SEASON {seasonNumber} FORGE</span>
-                <span className="chest-upgrade-pips">
-                  {normalizedSteps.map((step, idx) => {
-                    const hit = idx < clicks;
-                    return (
-                      <i
-                        key={idx}
-                        className={[
-                          hit ? "is-hit" : "",
-                          hit && step.upgraded
-                            ? `is-pip-${step.afterTier}`
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
-                      />
-                    );
-                  })}
-                </span>
+              <span className="chest-upgrade-forge-panel is-compact">
+                <ChestArt
+                  tier={currentTier}
+                  seasonal
+                  seasonNumber={seasonNumber}
+                  size={68}
+                />
               </span>
             </span>
           </button>
 
-          <div className="chest-upgrade-feedback" aria-live="polite">
-            {lastOutcome ? (
-              lastOutcome.upgraded ? (
-                <span className={`is-upgraded is-tier-${lastOutcome.tier}`}>
-                  Strike {lastOutcome.clickIndex}: Upgraded to{" "}
-                  {tierLabel(lastOutcome.tier)}!
-                </span>
-              ) : (
-                <span className="is-steady">
-                  Strike {lastOutcome.clickIndex}: Held at{" "}
-                  {tierLabel(lastOutcome.tier)}
-                </span>
-              )
-            ) : (
-              <span className="is-steady">
-                Tap the chest {CHEST_UPGRADE_CLICKS} times to forge a higher
-                rarity
-              </span>
-            )}
+          <div
+            className="chest-upgrade-dots"
+            data-testid="chest-upgrade-dots"
+            role="group"
+            aria-label={`${clicks} of ${CHEST_UPGRADE_CLICKS} strikes used`}
+          >
+            {normalizedSteps.map((step, idx) => {
+              const hit = idx < clicks;
+              const nextUp = idx === clicks && !done;
+              return (
+                <span
+                  key={idx}
+                  className={[
+                    "chest-upgrade-dot",
+                    hit ? "is-hit" : "",
+                    hit && step.upgraded ? `is-upgraded is-tier-${step.afterTier}` : "",
+                    nextUp ? "is-next" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  data-testid="chest-upgrade-dot"
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -447,8 +348,7 @@ export default function ChestUpgrade({
             </div>
           ) : (
             <p className="chest-safe-note">
-              Upgrades chest rarity only &middot; your 6-digit combination rolls
-              when opened.
+              Tap the chest {remaining} {remaining === 1 ? "more time" : "more times"} to finish upgrading.
             </p>
           )}
         </footer>

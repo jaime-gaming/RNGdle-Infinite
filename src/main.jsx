@@ -135,6 +135,8 @@ import {
 } from "./app-update.js";
 import { restoreVaultIfNeeded } from "./save-vault.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { allTimeTally } from "./profile-stats.js";
+import { shareRollToDiscord } from "./discord-webhook.js";
 import RebirthNav from "./components/RebirthNav";
 import MobileTabBar from "./components/MobileTabBar";
 import InstallApp from "./components/InstallApp";
@@ -510,6 +512,10 @@ function App() {
     setPickingGoal(false);
   }, [epoch]);
   async function completeRoll(result, id, cooldownUntil) {
+    const prevBestEp = allTimeTally(session).best?.ep ?? 0;
+    const wasAlreadySettled =
+      session.receipts?.includes(id) ||
+      session.history?.some((e) => e.type === "roll" && e.id === id);
     let drop = null;
     try {
       drop = petDrop(
@@ -539,6 +545,35 @@ function App() {
       markSeen();
       setSeenVersion(LATEST_VERSION);
     }
+    if (
+      outcome.ok &&
+      !wasAlreadySettled &&
+      auth.user &&
+      !auth.user.passwordRequired &&
+      Number.isFinite(result?.totalEP) &&
+      result.totalEP > prevBestEp
+    ) {
+      const profileSnapshot = session.profile;
+      Promise.resolve()
+        .then(async () => {
+          const idToken =
+            await firebaseAuth?.currentUser?.getIdToken().catch(() => null);
+          if (!idToken) return;
+          await shareRollToDiscord({
+            idToken,
+            username: profileSnapshot?.username || "Player",
+            discordHandle: profileSnapshot?.discordHandle || "",
+            showDiscordBadge: Boolean(profileSnapshot?.showDiscordBadge),
+            number: result.number,
+            tier: result.tier,
+            totalEP: result.totalEP,
+            badges: result.badges ?? [],
+            rolledAt: gameNow(),
+            allowClipboardFallback: false,
+          });
+        })
+        .catch(() => {});
+    }
     if (outcome.ok && drop) {
       notify({
         kind: "milestone",
@@ -556,9 +591,7 @@ function App() {
         notify({
           kind: "milestone",
           title: droppedChest.seasonal ? "Seasonal chest drop" : "Chest drop",
-          text: `${droppedChest.name} banked free in ${
-            droppedChest.seasonal ? "Battle Pass" : "Shop → Chests"
-          }.`,
+          text: `${droppedChest.name} banked free in Shop → Chests.`,
           icon: <ChestMark size={18} />,
         });
       }
@@ -2050,7 +2083,6 @@ function App() {
                   notify={notify}
                   openSignup={openAuth}
                   navigate={navigate}
-                  onOpenChest={handleOpenChest}
                 />
               </ErrorBoundary>
             )}

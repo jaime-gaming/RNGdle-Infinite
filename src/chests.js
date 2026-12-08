@@ -590,7 +590,7 @@ export const SEASONAL_UPGRADABLE_CHESTS_BY_SEASON = Object.freeze({
       accent: "#ff9f1c",
       seasonAuras: Object.freeze(["pass-zero-mark", "pass-silver-thread"]),
       blurb:
-        "Earned from Battle Pass Level 30 onward. Click 4 times on open to upgrade its rarity (Common → Rare → Epic) before drawing your number.",
+        "Earned on the Season 3 Battle Pass and every 500 overflow BPEP. Tap 4 times to upgrade its rarity before drawing your number.",
     }),
   ]),
 });
@@ -954,20 +954,20 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     common: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 46,
-        min: 16_000,
-        max: 32_000,
+        weight: 47,
+        min: 17_000,
+        max: 33_000,
         step: 2_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
         weight: 11,
-        min: 40_000,
-        max: 64_000,
+        min: 42_000,
+        max: 66_000,
         step: 4_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 23, min: 80, max: 150, step: 10 }),
+      Object.freeze({ kind: "bpep", weight: 22, min: 80, max: 150, step: 10 }),
       Object.freeze({
         kind: "boost",
         weight: 14,
@@ -1630,18 +1630,18 @@ function resolveRewardEntry(
   throw new Error("Unsupported chest reward entry.");
 }
 
-export const CHEST_AURA_SOFT_MULT = 1.5;
+export const CHEST_AURA_SOFT_MULT = 1.65;
 
 export const CHEST_PITY_THRESHOLDS = Object.freeze({
   shop: Object.freeze({
-    special: 7,
-    aura: 24,
-    auraSoftStart: 16,
+    special: 6,
+    aura: 20,
+    auraSoftStart: 13,
   }),
   seasonal: Object.freeze({
-    special: 6,
-    aura: 16,
-    auraSoftStart: 11,
+    special: 5,
+    aura: 14,
+    auraSoftStart: 9,
   }),
 });
 
@@ -2530,8 +2530,8 @@ export const CHEST_UPGRADE_CLICKS = 4;
 export const SEASONAL_UPGRADE_TIERS = Object.freeze(["common", "rare", "epic"]);
 
 export const SEASONAL_CHEST_UPGRADE_CHANCES = Object.freeze({
-  commonToRare: 0.15,
-  rareToEpic: 0.16,
+  commonToRare: 0.16,
+  rareToEpic: 0.17,
 });
 
 export function seasonalUpgradeDistribution(clicks = CHEST_UPGRADE_CLICKS) {

@@ -14,9 +14,7 @@ import PetParade from "./PetParade";
 import React, { useState, useEffect, useMemo, useRef, memo } from "react";
 import {
   Clock3,
-  Check,
   LayoutGrid,
-  Share2,
   Infinity as InfinityIcon,
 } from "lucide-react";
 import {
@@ -25,7 +23,7 @@ import {
   easeOutCubic,
   revealCueTimes,
 } from "../roll-timeline";
-import { groupResultBadges, formatEP, buildShareText } from "../roll-data";
+import { groupResultBadges, formatEP } from "../roll-data";
 import {
   prepareRolls,
   requestScoringStatus,
@@ -280,7 +278,6 @@ export default function RollExperience({
       : "";
     setSettleErrorReferenceCode(refCode);
   }
-  const [copied, setCopied] = useState(false);
   const [cooldown, setCooldown] = useState(() =>
     displayedCooldownSeconds(
       session.cooldownWindow,
@@ -303,10 +300,8 @@ export default function RollExperience({
   const previewSequence = useRef(0);
   const rankAlertRun = useRef(null);
   const rankAlertSent = useRef(null);
-  const shareButton = useRef(null);
   const rollSection = useRef(null);
   const creditCallback = useRef(onComplete);
-  const copiedTimer = useRef(null);
   const activeRun = useRef(null);
   activeRun.current = run?.id;
   const generateButton = useRef(null);
@@ -737,7 +732,6 @@ export default function RollExperience({
       active = false;
       clearTimeout(poll);
       mounted.current = false;
-      clearTimeout(copiedTimer.current);
     };
   }, []);
 
@@ -848,8 +842,6 @@ export default function RollExperience({
     }
     activeRun.current = committed.id;
     clearRollError();
-    clearTimeout(copiedTimer.current);
-    setCopied(false);
     setSettleError("");
     setSettleErrorReferenceCode("");
     setInstantCompletion(reducedMotion);
@@ -909,21 +901,6 @@ export default function RollExperience({
     );
     if (mounted.current && activeRun.current === run.id)
       recordSettlementError(outcome);
-  }
-  async function share(shared = result) {
-    const sharedRun = run.id;
-    try {
-      await navigator.clipboard.writeText(buildShareText(shared));
-      if (!mounted.current || activeRun.current !== sharedRun) return;
-      setCopied(true);
-      clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(false), 2500);
-    } catch {
-      notify({
-        kind: "error",
-        text: "The result could not be copied. Please try again.",
-      });
-    }
   }
 
   const rollAgainControl = (
@@ -1018,16 +995,8 @@ export default function RollExperience({
     </div>
   ) : null;
 
-  const shareRowFor = (shared) => (
+  const shareRowFor = () => (
     <div className="share-row">
-      <button
-        ref={shareButton}
-        className={`share-button ${!busy ? "is-highlighted" : ""}`}
-        onClick={() => share(shared)}
-      >
-        {copied ? <Check size={15} /> : <Share2 size={15} />}{" "}
-        {copied ? "Copied result + link!" : "Share"}
-      </button>
       <span>
         {busy ? (
           "REVEALING YOUR ROLL"

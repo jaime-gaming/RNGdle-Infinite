@@ -212,19 +212,35 @@ test("an Epic badge found on the roll page itself posts no notice, since the res
   ).toHaveCount(0);
 });
 
+import { BOOKMARK_LIMIT } from "../src/progress.js";
+
 test("a repeated error notice revives the card instead of inheriting its exit timer", async ({
   page,
 }) => {
-  const message = "The result could not be copied. Please try again.";
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: () => Promise.reject(new Error("blocked")) },
-    });
+  await pauseClockAt(page, Date.UTC(2027, 0, 10, 12));
+  const message = `You can keep up to ${BOOKMARK_LIMIT} bookmarked rolls. Remove one first.`;
+  const history = Array.from({ length: BOOKMARK_LIMIT + 1 }, (_, i) => ({
+    id: `roll:${i + 1}`,
+    type: "roll",
+    at: 1700000000000 + i * 1000,
+    number: 1000 + i,
+    tier: "common",
+    ep: 100,
+    badges: [],
+  }));
+  await seedProgress(page, {
+    profile: { id: "t1", username: "Tester", createdAt: 1700000000000 },
+    history,
+    bookmarks: history.slice(0, BOOKMARK_LIMIT).map((r) => r.id),
+    balance: 1000,
+    totalEarned: 1000,
   });
-  await showRoll(page, 1337);
-  const share = page.getByRole("button", { name: "Share", exact: true });
-  await share.evaluate((button) => button.click());
+  await page.goto("/history");
+  await waitForApp(page);
+  const unpinnedBookmark = page.getByRole("button", {
+    name: `Bookmark roll ${1000 + BOOKMARK_LIMIT}`,
+  });
+  await unpinnedBookmark.evaluate((button) => button.click());
   const notice = page.locator('.toast[data-kind="error"]');
   await expect(notice).toContainText(message);
   const life = toastLife({ kind: "error", text: message });
@@ -232,7 +248,7 @@ test("a repeated error notice revives the card instead of inheriting its exit ti
   await page.clock.runFor(life);
   await expect(notice).toHaveClass(/is-leaving/);
 
-  await share.evaluate((button) => button.click());
+  await unpinnedBookmark.evaluate((button) => button.click());
   await expect(notice).not.toHaveClass(/is-leaving/);
   await expect(notice.locator(".toast-count")).toHaveText("×2");
   await page.clock.runFor(300);
@@ -243,16 +259,32 @@ test("a repeated error notice revives the card instead of inheriting its exit ti
 test("a failure shows its own mark and alert role, and never the tick of a finished action", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: () => Promise.reject(new Error("blocked")) },
-    });
+  await pauseClockAt(page, Date.UTC(2027, 0, 10, 12));
+  const history = Array.from({ length: BOOKMARK_LIMIT + 1 }, (_, i) => ({
+    id: `roll:${i + 1}`,
+    type: "roll",
+    at: 1700000000000 + i * 1000,
+    number: 1000 + i,
+    tier: "common",
+    ep: 100,
+    badges: [],
+  }));
+  await seedProgress(page, {
+    profile: { id: "t1", username: "Tester", createdAt: 1700000000000 },
+    history,
+    bookmarks: history.slice(0, BOOKMARK_LIMIT).map((r) => r.id),
+    balance: 1000,
+    totalEarned: 1000,
   });
-  await showRoll(page, 1337);
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.goto("/history");
+  await waitForApp(page);
+  await page
+    .getByRole("button", { name: `Bookmark roll ${1000 + BOOKMARK_LIMIT}` })
+    .click();
   const failure = page.locator('.toast[data-kind="error"]');
-  await expect(failure).toContainText("The result could not be copied");
+  await expect(failure).toContainText(
+    `keep up to ${BOOKMARK_LIMIT} bookmarked rolls`,
+  );
   await expect(failure).toHaveAttribute("role", "alert");
   await expect(failure.locator(".toast-mark svg")).toHaveClass(
     /lucide-circle-alert/,

@@ -108,6 +108,7 @@ export async function shareRollToDiscord({
   badges = [],
   rolledAt = Date.now(),
   note = "",
+  allowClipboardFallback = true,
 }) {
   const text = formatDiscordRollText({
     username,
@@ -122,6 +123,9 @@ export async function shareRollToDiscord({
   if (idToken) {
     const status = await fetchDiscordWebhookStatus();
     if (!status.configured) {
+      if (!allowClipboardFallback) {
+        return { ok: false, mode: "skipped", reason: "unconfigured", text };
+      }
       const copied = await copyDiscordText(text);
       return { ok: copied, mode: "copied", reason: "unconfigured", text };
     }
@@ -164,12 +168,23 @@ export async function shareRollToDiscord({
       if (response.status === 503 || response.status === 404) {
         cachedStatus = { configured: false };
         cachedStatusAt = Date.now();
+        if (!allowClipboardFallback) {
+          return { ok: false, mode: "skipped", reason: "unconfigured", text };
+        }
         const copied = await copyDiscordText(text);
         return { ok: copied, mode: "copied", reason: "unconfigured", text };
       }
     } catch {}
   }
 
+  if (!allowClipboardFallback) {
+    return {
+      ok: false,
+      mode: "skipped",
+      reason: idToken ? "offline" : "guest",
+      text,
+    };
+  }
   const copied = await copyDiscordText(text);
   return {
     ok: copied,

@@ -5,7 +5,14 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Layers, Pencil, X } from "lucide-react";
+import {
+  SKILL_GROUP_NAME_LIMIT,
+  applySkillDropToGroups,
+  parseSkillGroups,
+  renameSkillGroup,
+  ungroupSkillGroup,
+} from "../settings.js";
 import { useSettings } from "../use-settings.jsx";
 import { skillById, skillEffectSummary, skillSourceLabel } from "../skills.js";
 import { rackReport } from "../rack.js";
@@ -23,7 +30,6 @@ import "../skills.css";
 import { gameNow } from "../game-clock.js";
 
 const CIRCLE_SIZE = 42;
-
 const FAMILY_STROKE = 5;
 
 function ChargeRing({ fraction, tint, size = CIRCLE_SIZE, children }) {
@@ -68,14 +74,81 @@ const AUTO_ROLL_COPY = {
   paused: "Paused while you browse. Your current roll will finish.",
 };
 
-function SkillCircle({ skill, active }) {
+function SkillCircle({
+  skill,
+  active,
+  draggable = false,
+  isDragging = false,
+  isDropTarget = false,
+  onDragStartSkill,
+  onDragEndSkill,
+  onDragOverSkill,
+  onDragLeaveSkill,
+  onDropOnSkill,
+  onRemoveFromGroup,
+}) {
   const petName = skill.definition.petId
     ? petById.get(skill.definition.petId)?.name
     : "";
   return (
     <div
-      className={`skill-slot tint-${skill.tint} ${skill.armed ? "is-armed" : ""} ${!skill.equipped ? "is-standby" : ""} ${active ? "is-firing" : ""}`}
+      className={[
+        "skill-slot",
+        `tint-${skill.tint}`,
+        skill.armed ? "is-armed" : "",
+        !skill.equipped ? "is-standby" : "",
+        active ? "is-firing" : "",
+        draggable ? "is-draggable" : "",
+        isDragging ? "is-dragging" : "",
+        isDropTarget ? "is-drop-target" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-skill={skill.id}
+      draggable={draggable || undefined}
+      onDragStart={
+        draggable
+          ? (event) => {
+              event.stopPropagation();
+              try {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", skill.id);
+              } catch {}
+              onDragStartSkill?.(skill.id);
+            }
+          : undefined
+      }
+      onDragEnd={draggable ? () => onDragEndSkill?.() : undefined}
+      onDragOver={
+        onDropOnSkill
+          ? (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onDragOverSkill?.(skill.id);
+            }
+          : undefined
+      }
+      onDragLeave={
+        onDropOnSkill
+          ? (event) => {
+              event.stopPropagation();
+              onDragLeaveSkill?.(skill.id);
+            }
+          : undefined
+      }
+      onDrop={
+        onDropOnSkill
+          ? (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              let id = "";
+              try {
+                id = event.dataTransfer.getData("text/plain");
+              } catch {}
+              onDropOnSkill(id, skill.id);
+            }
+          : undefined
+      }
       onClick={(event) => event.currentTarget.focus()}
       data-armed={skill.armed}
       data-equipped={skill.equipped}
@@ -91,6 +164,20 @@ function SkillCircle({ skill, active }) {
       <ChargeRing fraction={skill.charge / skill.charges} tint={skill.tint}>
         <SkillIcon icon={skill.icon} size={17} aria-hidden="true" />
       </ChargeRing>
+      {onRemoveFromGroup && (
+        <button
+          type="button"
+          className="skill-member-detach"
+          aria-label={`Remove ${skill.name} from group`}
+          title="Remove from group"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemoveFromGroup(skill.id);
+          }}
+        >
+          <X size={10} aria-hidden="true" />
+        </button>
+      )}
       <span className="skill-contribution" aria-hidden="true">
         {skill.armed
           ? skill.chip
@@ -106,6 +193,11 @@ function SkillCircle({ skill, active }) {
           {skill.charge} / {skill.charges} rolls ·{" "}
           {skillSourceLabel(skill.definition, petName)}
         </span>
+        {draggable && (
+          <span className="skill-tooltip-meta">
+            Drag onto another skill to group
+          </span>
+        )}
         <span className="skill-tooltip-state">
           {active
             ? "Firing on this roll"
@@ -166,9 +258,25 @@ const memberId = (member) =>
 const memberFraction = (member) =>
   member.kind === "skill" ? member.skill.charge / member.skill.charges : 1;
 
-function MemberCircle({ member, active }) {
+function MemberCircle({
+  member,
+  active,
+  draggable = false,
+  isDragging = false,
+  onDragStartSkill,
+  onDragEndSkill,
+  onRemoveFromGroup,
+}) {
   return member.kind === "skill" ? (
-    <SkillCircle skill={member.skill} active={active} />
+    <SkillCircle
+      skill={member.skill}
+      active={active}
+      draggable={draggable}
+      isDragging={isDragging}
+      onDragStartSkill={onDragStartSkill}
+      onDragEndSkill={onDragEndSkill}
+      onRemoveFromGroup={onRemoveFromGroup}
+    />
   ) : (
     <PassiveCircle passive={member.passive} />
   );
@@ -176,8 +284,32 @@ function MemberCircle({ member, active }) {
 
 const SLICE_GAP = 8;
 
-function SkillStack({ stackId, label, icon, members, firingSet }) {
+function SkillStack({
+  stackId,
+  label,
+  icon,
+  members,
+  firingSet,
+  custom = false,
+  isDropTarget = false,
+  draggedSkillId = "",
+  onDragStartSkill,
+  onDragEndSkill,
+  onDragOverGroup,
+  onDragLeaveGroup,
+  onDropOnGroup,
+  onRenameGroup,
+  onUngroup,
+  onRemoveMember,
+}) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(label);
+
+  useEffect(() => {
+    setDraftName(label);
+  }, [label]);
+
   const armed = members.some(
     (member) => member.kind === "skill" && member.skill.armed,
   );
@@ -195,13 +327,67 @@ function SkillStack({ stackId, label, icon, members, firingSet }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const slice = 360 / members.length;
+
+  const commitRename = () => {
+    const trimmed = draftName.trim();
+    if (trimmed && trimmed !== label) {
+      onRenameGroup?.(stackId, trimmed);
+    } else {
+      setDraftName(label);
+    }
+    setEditing(false);
+  };
+
   return (
     <div
-      className={`skill-stack ${armed ? "is-armed" : ""} ${firing ? "is-firing" : ""} ${open ? "is-open" : ""}`}
+      className={[
+        "skill-stack",
+        armed ? "is-armed" : "",
+        firing ? "is-firing" : "",
+        open || editing ? "is-open" : "",
+        custom ? "is-custom-group" : "",
+        isDropTarget ? "is-drop-target" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-stack={stackId}
+      data-custom-group={custom ? stackId : undefined}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+          setEditing(false);
+        }
       }}
+      onDragOver={
+        custom && onDropOnGroup
+          ? (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onDragOverGroup?.(stackId);
+            }
+          : undefined
+      }
+      onDragLeave={
+        custom && onDropOnGroup
+          ? (event) => {
+              event.stopPropagation();
+              onDragLeaveGroup?.(stackId);
+            }
+          : undefined
+      }
+      onDrop={
+        custom && onDropOnGroup
+          ? (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              let id = "";
+              try {
+                id = event.dataTransfer.getData("text/plain");
+              } catch {}
+              onDropOnGroup(id, stackId);
+            }
+          : undefined
+      }
     >
       <button
         type="button"
@@ -272,19 +458,92 @@ function SkillStack({ stackId, label, icon, members, firingSet }) {
         </span>
       </button>
       <div className="skill-stack-members">
-        {members.map((member) => (
-          <MemberCircle
-            key={memberId(member)}
-            member={member}
-            active={firingSet.has(memberId(member))}
-          />
-        ))}
+        {custom && (
+          <div className="skill-group-head">
+            {editing ? (
+              <form
+                className="skill-group-rename-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  commitRename();
+                }}
+              >
+                <input
+                  type="text"
+                  className="skill-group-rename-input"
+                  aria-label="Group name"
+                  value={draftName}
+                  maxLength={SKILL_GROUP_NAME_LIMIT}
+                  autoFocus
+                  onChange={(event) => setDraftName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.stopPropagation();
+                      setDraftName(label);
+                      setEditing(false);
+                    }
+                  }}
+                />
+                <button type="submit" className="skill-group-btn">
+                  Save
+                </button>
+              </form>
+            ) : (
+              <>
+                <strong className="skill-group-title">{label}</strong>
+                <div className="skill-group-actions">
+                  <button
+                    type="button"
+                    className="skill-group-btn"
+                    aria-label={`Rename ${label}`}
+                    title="Rename group"
+                    onClick={() => setEditing(true)}
+                  >
+                    <Pencil size={11} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="skill-group-btn"
+                    aria-label={`Ungroup ${label}`}
+                    title="Ungroup skills"
+                    onClick={() => {
+                      setOpen(false);
+                      onUngroup?.(stackId);
+                    }}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        <div className="skill-stack-row">
+          {members.map((member) => (
+            <MemberCircle
+              key={memberId(member)}
+              member={member}
+              active={firingSet.has(memberId(member))}
+              draggable={custom && member.kind === "skill"}
+              isDragging={
+                custom &&
+                member.kind === "skill" &&
+                draggedSkillId === member.skill.id
+              }
+              onDragStartSkill={onDragStartSkill}
+              onDragEndSkill={onDragEndSkill}
+              onRemoveFromGroup={
+                custom && member.kind === "skill" ? onRemoveMember : undefined
+              }
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function GroupCircles({ stackId, label, tint, icon, members, firingSet }) {
+function GroupCircles({ stackId, label, icon, members, firingSet }) {
   if (!members.length) return null;
   if (members.length === 1)
     return (
@@ -315,8 +574,11 @@ export default function SkillBar({
 }) {
   const { settings, update } = useSettings();
   const collapsed = settings.skillBarCollapsed;
+  const savedGroups = parseSkillGroups(settings.skillGroups);
   const itemsId = useId();
   const [open, setOpen] = useState(false);
+  const [draggedSkillId, setDraggedSkillId] = useState("");
+  const [dropTarget, setDropTarget] = useState("");
   const dock = useRef(null);
   const summary = useRef(null);
   useEffect(() => {
@@ -372,7 +634,7 @@ export default function SkillBar({
       media.removeEventListener("change", align);
       root.style.setProperty("--skill-dock-height", "0px");
     };
-  }, [progress, collapsed]);
+  }, [progress, collapsed, savedGroups.length]);
   if (!progress) return null;
   const report = rackReport(progress, gameNow());
   const equipped = report.equipped
@@ -415,17 +677,69 @@ export default function SkillBar({
       )
       .map((skill) => ({ kind: "skill", skill })),
   ];
-  const looseSkills = allSkills.filter(
+  const allLooseSkills = allSkills.filter(
     (skill) =>
       !skill.definition?.petId && skill.definition?.source !== "rebirth",
   );
+  const looseSkillMap = new Map(allLooseSkills.map((s) => [s.id, s]));
+
+  // Active custom groups are groups that have >= 2 currently equipped loose skills
+  const activeCustomGroups = [];
+  const groupedSkillIds = new Set();
+  for (const group of savedGroups) {
+    const present = group.skills
+      .map((id) => looseSkillMap.get(id))
+      .filter(Boolean);
+    if (present.length >= 2) {
+      activeCustomGroups.push({
+        id: group.id,
+        name: group.name,
+        members: present.map((skill) => ({ kind: "skill", skill })),
+      });
+      for (const s of present) groupedSkillIds.add(s.id);
+    }
+  }
+  const ungroupedLooseSkills = allLooseSkills.filter(
+    (skill) => !groupedSkillIds.has(skill.id),
+  );
+  const isDraggingGroupedSkill =
+    Boolean(draggedSkillId) && groupedSkillIds.has(draggedSkillId);
+
+  const handleDropAction = (incomingId, target) => {
+    const srcId = incomingId || draggedSkillId;
+    setDraggedSkillId("");
+    setDropTarget("");
+    if (!srcId) return;
+    const nextGroups = applySkillDropToGroups(savedGroups, srcId, target);
+    update({ skillGroups: nextGroups });
+  };
+
   const petId = petPassive?.petId ?? petSkill?.definition?.petId ?? null;
   return (
     <div
       ref={dock}
-      className={`skill-bar ${collapsed ? "is-collapsed" : ""} ${className}`}
+      className={`skill-bar ${collapsed ? "is-collapsed" : ""} ${draggedSkillId ? "is-dragging-active" : ""} ${className}`}
       role="group"
       aria-label="Skills"
+      onDragOver={
+        isDraggingGroupedSkill
+          ? (event) => {
+              event.preventDefault();
+            }
+          : undefined
+      }
+      onDrop={
+        isDraggingGroupedSkill
+          ? (event) => {
+              event.preventDefault();
+              let id = "";
+              try {
+                id = event.dataTransfer.getData("text/plain");
+              } catch {}
+              handleDropAction(id, { kind: "ungroup" });
+            }
+          : undefined
+      }
     >
       <button
         type="button"
@@ -446,17 +760,75 @@ export default function SkillBar({
       </button>
 
       <div className="skill-bar-items" id={itemsId} key={String(collapsed)}>
-        {looseSkills.map((skill) => (
+        {activeCustomGroups.map((group) => (
+          <SkillStack
+            key={group.id}
+            stackId={group.id}
+            label={group.name}
+            icon={<Layers size={15} aria-hidden="true" />}
+            members={group.members}
+            firingSet={firingSet}
+            custom
+            isDropTarget={dropTarget === `group:${group.id}`}
+            draggedSkillId={draggedSkillId}
+            onDragStartSkill={(id) => setDraggedSkillId(id)}
+            onDragEndSkill={() => {
+              setDraggedSkillId("");
+              setDropTarget("");
+            }}
+            onDragOverGroup={(gid) => setDropTarget(`group:${gid}`)}
+            onDragLeaveGroup={(gid) => {
+              if (dropTarget === `group:${gid}`) setDropTarget("");
+            }}
+            onDropOnGroup={(incomingId, gid) =>
+              handleDropAction(incomingId, { kind: "group", groupId: gid })
+            }
+            onRenameGroup={(gid, name) =>
+              update({ skillGroups: renameSkillGroup(savedGroups, gid, name) })
+            }
+            onUngroup={(gid) =>
+              update({ skillGroups: ungroupSkillGroup(savedGroups, gid) })
+            }
+            onRemoveMember={(skillId) =>
+              update({
+                skillGroups: applySkillDropToGroups(savedGroups, skillId, {
+                  kind: "ungroup",
+                }),
+              })
+            }
+          />
+        ))}
+        {ungroupedLooseSkills.map((skill) => (
           <SkillCircle
             key={skill.id}
             skill={skill}
             active={firingSet.has(skill.id)}
+            draggable={allLooseSkills.length >= 2}
+            isDragging={draggedSkillId === skill.id}
+            isDropTarget={
+              dropTarget === `skill:${skill.id}` && draggedSkillId !== skill.id
+            }
+            onDragStartSkill={(id) => setDraggedSkillId(id)}
+            onDragEndSkill={() => {
+              setDraggedSkillId("");
+              setDropTarget("");
+            }}
+            onDragOverSkill={(tid) => {
+              if (draggedSkillId && draggedSkillId !== tid) {
+                setDropTarget(`skill:${tid}`);
+              }
+            }}
+            onDragLeaveSkill={(tid) => {
+              if (dropTarget === `skill:${tid}`) setDropTarget("");
+            }}
+            onDropOnSkill={(incomingId, tid) =>
+              handleDropAction(incomingId, { kind: "skill", skillId: tid })
+            }
           />
         ))}
         <GroupCircles
           stackId="pet"
           label="Pet"
-          tint="green"
           icon={
             petId ? (
               <CreatureIcon pet={petId} size={17} aria-hidden="true" />
@@ -470,7 +842,6 @@ export default function SkillBar({
         <GroupCircles
           stackId="rebirth"
           label="Rebirth"
-          tint="green"
           icon={<LegendMark size={17} aria-hidden="true" />}
           members={rebirthMembers}
           firingSet={firingSet}

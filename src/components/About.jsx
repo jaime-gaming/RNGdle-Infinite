@@ -67,9 +67,9 @@ export default function About({ navigate, progress }) {
       title: "Community and Discord",
       points: [
         "The Discord server is where updates, screenshots and number hunts are shared. The invite in the header and footer opens it in a new tab.",
-        "Cloud Account players can share rolls to Discord directly using their RNGdle profile name, and optionally display a Discord username badge on their profile. Local-only saves do not connect to Discord.",
+        "Cloud Account players automatically post new personal-best rolls to Discord using their RNGdle profile name, and can optionally display a Discord username badge on their profile. Local-only saves do not connect to Discord.",
         "Do not post your sign-in email or anything that identifies your account in the server. Staff never ask for passwords or verification codes.",
-        "If you want to share a run, use your public profile link or Cloud Account roll sharing; nothing is published unless you choose to.",
+        "If you want to share your profile, use your public profile link or progress card link; nothing is published unless you choose to.",
       ],
     },
     {

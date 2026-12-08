@@ -1,3 +1,6 @@
+import { RNGMAS_COSMETICS } from "./rngmas.js";
+import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
+
 export const EVENT_BADGE_CATALOG = Object.freeze([
   Object.freeze({
     id: "RNGween2026",
@@ -61,14 +64,8 @@ const RNGWEEN_OWNED = new Set([
 ]);
 
 const RNGMAS_OWNED = new Set([
-  "rngmas-frost",
-  "rngmas-ember",
-  "rngmas-hollow",
-  "rngmas-golem",
-  "rngmas-newyear",
-  "rngmas-gingerbread",
-  "rngmas-star",
-  "rngmas-golden-ticket",
+  ...RNGMAS_COSMETICS.map((item) => item.id),
+  ...WINTER_COMPANION_SKINS.map((item) => item.id),
 ]);
 
 export function resolveEventBadge(token) {
@@ -113,6 +110,11 @@ export function verifiedEventBadgeIds(state) {
   const out = [];
 
   const participatedRngween =
+    Boolean(state.rngweenLimited?.skinEarned) ||
+    Boolean(state.rngweenLimited?.finaleEarned) ||
+    (Array.isArray(state.rngweenLimited?.auras) &&
+      state.rngweenLimited.auras.length > 0) ||
+    hasEventActivity(state.tasks?.rngween) ||
     hasEventActivity(events["rngween-2026"]) ||
     [...RNGWEEN_OWNED].some((id) => owned.has(id)) ||
     history.some(
@@ -122,6 +124,9 @@ export function verifiedEventBadgeIds(state) {
   if (participatedRngween) out.push("RNGween2026");
 
   const participatedRngmas =
+    Boolean(state.rngmas?.participant) ||
+    (Array.isArray(state.rngmas?.auras) && state.rngmas.auras.length > 0) ||
+    (Array.isArray(state.rngmas?.skins) && state.rngmas.skins.length > 0) ||
     hasEventActivity(events["rngmas-2026"]) ||
     [...RNGMAS_OWNED].some((id) => owned.has(id)) ||
     history.some(
@@ -135,6 +140,9 @@ export function verifiedEventBadgeIds(state) {
   if (participatedRngmas) out.push("RNGmas2026");
 
   const participatedBlackFriday =
+    Boolean(state.blackFriday?.skinEarned) ||
+    (typeof state.blackFriday?.stamps === "number" &&
+      state.blackFriday.stamps > 0) ||
     owned.has("blackout-2026") ||
     hasEventActivity(events["black-friday-2026"]) ||
     history.some(
@@ -154,83 +162,14 @@ export function visibleNameEventBadges(selectedIds, verifiedIds) {
     .filter(Boolean);
 }
 
-const BIO_TAG_RE = /@event:\[([^\]]{1,160})\]/gi;
+const BIO_TAG_RE = /@event:\[[^\]]{0,160}\]/gi;
 
-export function parseDescriptionSegments(text, verifiedIds = []) {
-  const source = typeof text === "string" ? text : "";
-  if (!source) return [];
-  const verified = new Set(normalizeEventBadgeIds(verifiedIds));
-  const segments = [];
-  let cursor = 0;
-  BIO_TAG_RE.lastIndex = 0;
-  let match;
-  while ((match = BIO_TAG_RE.exec(source)) !== null) {
-    if (match.index > cursor) {
-      segments.push({ type: "text", value: source.slice(cursor, match.index) });
-    }
-    const rawTokens = match[1]
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    const badges = [];
-    const unverified = [];
-    const seen = new Set();
-    for (const token of rawTokens) {
-      const badge = resolveEventBadge(token);
-      if (badge && verified.has(badge.id)) {
-        if (!seen.has(badge.id)) {
-          seen.add(badge.id);
-          badges.push(badge);
-        }
-      } else {
-        unverified.push(token);
-      }
-    }
-    if (badges.length > 0) {
-      segments.push({ type: "badges", badges });
-    }
-    if (unverified.length > 0 && badges.length === 0) {
-      segments.push({ type: "unverified", tokens: unverified });
-    }
-    cursor = match.index + match[0].length;
-  }
-  if (cursor < source.length) {
-    segments.push({ type: "text", value: source.slice(cursor) });
-  }
-  return segments;
-}
-
-export function insertEventTagInDescription(description, badgeId, limit = 200) {
-  const badge = resolveEventBadge(badgeId);
-  if (!badge) return typeof description === "string" ? description : "";
-  const source = typeof description === "string" ? description : "";
-  BIO_TAG_RE.lastIndex = 0;
-  const first = BIO_TAG_RE.exec(source);
-  if (first) {
-    const existing = first[1]
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-    const hasAlready = existing.some(
-      (item) => resolveEventBadge(item)?.id === badge.id,
-    );
-    const nextList = hasAlready
-      ? existing.filter((item) => resolveEventBadge(item)?.id !== badge.id)
-      : [...existing, badge.id];
-    const replacement =
-      nextList.length > 0 ? `@event:[${nextList.join(",")}]` : "";
-    const updated = (
-      source.slice(0, first.index) +
-      replacement +
-      source.slice(first.index + first[0].length)
-    )
-      .replace(/ {2,}/g, " ")
-      .trim();
-    return Array.from(updated).slice(0, limit).join("");
-  }
-  const tag = `@event:[${badge.id}]`;
-  const joined = source.trim() ? `${source.trim()} ${tag}` : tag;
-  return Array.from(joined).length <= limit ? joined : source;
+export function stripEventBioTags(text) {
+  if (typeof text !== "string" || !text) return "";
+  return text
+    .replace(BIO_TAG_RE, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
 }
 
 export const DISCORD_HANDLE_RE = /^[a-z0-9._]{2,32}$/i;

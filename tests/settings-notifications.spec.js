@@ -57,6 +57,7 @@ test("settings default to a quiet, unchanged game and are keyed separately from 
     confirmPurchases: true,
     autoRollDefault: false,
     offlineSummary: "full",
+    skillGroups: [],
   });
   expect(parseSettings(null)).toEqual(defaultSettings);
 

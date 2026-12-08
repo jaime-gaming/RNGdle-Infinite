@@ -42,7 +42,6 @@ import {
   tierLabel,
 } from "../chests.js";
 import { ChestMark } from "./game-icons.jsx";
-import { shareRollToDiscord } from "../discord-webhook.js";
 import "../activity.css";
 import "../chests.css";
 
@@ -177,7 +176,6 @@ export default function ActivityFeed({
   const [filter, setFilter] = useState("All activity"),
     [limit, setLimit] = useState(50);
   const [expandedGroups, setExpandedGroups] = useState(() => ({}));
-  const [discordBusyId, setDiscordBusyId] = useState("");
   const [compact, setCompact] = useState(() => {
     try {
       return localStorage.getItem(COMPACT_STORAGE_KEY) === "1";
@@ -194,8 +192,6 @@ export default function ActivityFeed({
       return next;
     });
   };
-  const [copiedId, setCopiedId] = useState("");
-  const copiedTimer = useRef(null);
   const [query, setQuery] = useState(""),
     [tier, setTier] = useState("all");
 
@@ -322,75 +318,6 @@ export default function ActivityFeed({
       ).length,
     [history],
   );
-
-  async function shareRollDiscord(event) {
-    if (discordBusyId) return;
-    if (!cloudUser) {
-      notify?.({
-        kind: "warning",
-        title: "Cloud Account required",
-        text: "Sign in to a Cloud Account to share rolls to Discord.",
-      });
-      return;
-    }
-    setDiscordBusyId(event.id);
-    try {
-      const idToken =
-        typeof getIdToken === "function"
-          ? await getIdToken().catch(() => null)
-          : null;
-      const result = await shareRollToDiscord({
-        idToken,
-        username: progress.profile?.username || "Player",
-        discordHandle: progress.profile?.discordHandle || "",
-        showDiscordBadge: Boolean(progress.profile?.showDiscordBadge),
-        number: event.number,
-        tier: event.tier,
-        totalEP: event.ep ?? 0,
-        badges: event.badges ?? [],
-        rolledAt: event.at,
-      });
-      if (result.mode === "webhook" && result.ok) {
-        notify?.({
-          kind: "done",
-          title: "Shared to Discord",
-          text: `Posted roll ${event.number.toLocaleString("en-US")} (${tierLabel(event.tier)}).`,
-        });
-      } else if (result.mode === "rate-limited") {
-        notify?.({ kind: "warning", text: result.error });
-      } else if (result.ok) {
-        notify?.({
-          kind: "done",
-          title: "Copied for Discord",
-          text:
-            result.reason === "unconfigured"
-              ? "Copied to clipboard — paste into Discord (direct server posting is not connected yet)."
-              : "Discord highlight copied to clipboard.",
-        });
-      } else {
-        notify?.({
-          kind: "error",
-          text: "Could not share or copy this roll right now.",
-        });
-      }
-    } finally {
-      setDiscordBusyId("");
-    }
-  }
-
-  async function shareRoll(event) {
-    try {
-      await navigator.clipboard.writeText(buildShareTextFromHistory(event));
-      setCopiedId(event.id);
-      clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopiedId(""), 2200);
-    } catch {
-      notify?.({
-        kind: "error",
-        text: "The result could not be copied. Please try again.",
-      });
-    }
-  }
 
   async function confirmPrune() {
     if (!pending) return;
@@ -884,16 +811,6 @@ export default function ActivityFeed({
                                 }
                               />
                             </button>
-                            <button
-                              type="button"
-                              className="activity-share"
-                              onClick={() => shareRollDiscord(entry)}
-                              disabled={discordBusyId === entry.id}
-                              aria-label={`Share roll ${entry.number} to Discord`}
-                              title="Share to Discord"
-                            >
-                              <Send size={13} />
-                            </button>
                           </span>
                         </li>
                       ))}
@@ -1159,41 +1076,6 @@ export default function ActivityFeed({
                                   }
                                 />
                               </button>
-                              <button
-                                type="button"
-                                className={`activity-share ${
-                                  copiedId === event.id ? "is-copied" : ""
-                                }`}
-                                onClick={() => shareRoll(event)}
-                                aria-label={
-                                  copiedId === event.id
-                                    ? `Copied roll ${event.number} result and link`
-                                    : `Share roll ${event.number}`
-                                }
-                                title={
-                                  copiedId === event.id
-                                    ? "Copied result + link"
-                                    : "Share this roll"
-                                }
-                              >
-                                {copiedId === event.id ? (
-                                  <Check size={15} aria-hidden="true" />
-                                ) : (
-                                  <Share2 size={15} aria-hidden="true" />
-                                )}
-                              </button>
-                              {cloudUser && (
-                                <button
-                                  type="button"
-                                  className="activity-share activity-discord-share"
-                                  disabled={discordBusyId === event.id}
-                                  onClick={() => shareRollDiscord(event)}
-                                  aria-label={`Share roll ${event.number} to Discord`}
-                                  title="Share to Discord"
-                                >
-                                  <Send size={14} aria-hidden="true" />
-                                </button>
-                              )}
                             </div>
                           </div>
                         </div>
@@ -1304,10 +1186,8 @@ export default function ActivityFeed({
                       </p>
                     ) : event.type === "chest-drop" ? (
                       <p className="activity-transaction">
-                        <strong>Free drop</strong> · banked in{" "}
-                        {chestById.get(event.chestId)?.seasonal
-                          ? "Battle Pass"
-                          : "Shop → Chests"}
+                        <strong>Free drop</strong> · banked in Shop &rarr;
+                        Chests
                       </p>
                     ) : event.type === "chest-open" ? (
                       <>

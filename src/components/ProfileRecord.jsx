@@ -1,6 +1,6 @@
 import { PROFILE_PIN_PREVIEW_LIMIT } from "../history-log.js";
 import React, { useEffect, useState } from "react";
-import { Bookmark, History, Send, Sparkles } from "lucide-react";
+import { Bookmark, History, Sparkles } from "lucide-react";
 import { BOOKMARK_LIMIT } from "../progress.js";
 import { prestigeShown } from "../rebirth.js";
 import { ProfileDescriptionText } from "./EventBadges.jsx";
@@ -20,12 +20,7 @@ export function when(at) {
   });
 }
 
-export default function ProfileRecord({
-  record,
-  shared = false,
-  onShareBestDiscord = null,
-  discordBusy = false,
-}) {
+export default function ProfileRecord({ record, shared = false }) {
   const [expanded, setExpanded] = useState(false);
   useEffect(() => setExpanded(false), [record.name]);
   const best = record.best;
@@ -71,17 +66,6 @@ export default function ProfileRecord({
               <small>
                 {best.tier.toUpperCase()} · {when(best.at)}
               </small>
-              {!shared && typeof onShareBestDiscord === "function" && (
-                <button
-                  type="button"
-                  className="secondary-button profile-discord-share-btn"
-                  disabled={discordBusy}
-                  onClick={() => onShareBestDiscord(best)}
-                >
-                  <Send size={13} aria-hidden="true" />
-                  {discordBusy ? "Sharing…" : "Share to Discord"}
-                </button>
-              )}
             </>
           ) : (
             <small>

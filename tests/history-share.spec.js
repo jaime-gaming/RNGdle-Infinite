@@ -55,11 +55,9 @@ test("an archived roll states its own circumstances and invents nothing", () => 
   expect(unknown).toContain("12,000 EP");
 });
 
-test("History offers a share action for rolls, and only for rolls", async ({
+test("History omits manual roll share buttons while keeping bookmarks", async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await seedProgress(page, {
     ...emptyProgress(),
     history: [
@@ -78,35 +76,20 @@ test("History offers a share action for rolls, and only for rolls", async ({
   await waitForApp(page);
   const row = page.locator('[data-event-type="roll"]');
   await expect(
-    row.getByRole("button", { name: "Share roll 604827" }),
+    row.getByRole("button", { name: "Bookmark roll 604827" }),
   ).toBeVisible();
-
+  await expect(row.locator(".activity-share")).toHaveCount(0);
   await expect(
     page.locator('[data-event-type="purchase"] .activity-share'),
   ).toHaveCount(0);
-
-  const share = row.getByRole("button", { name: "Share roll 604827" });
-  await expect(share).toHaveText("");
-  await share.click();
-
-  await expect(
-    row.getByRole("button", {
-      name: "Copied roll 604827 result and link",
-      exact: true,
-    }),
-  ).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    buildShareTextFromHistory(archived),
-  );
 });
 
-test("the archive share reuses the palette of the live share control", () => {
+test("manual roll sharing controls are absent from Roll and History", () => {
   const source = fs.readFileSync("src/components/ActivityFeed.jsx", "utf8");
-  expect(source).toContain("buildShareTextFromHistory");
-  expect(source).toContain("`Share roll ${event.number}`");
+  expect(source).not.toContain("`Share roll ${event.number}`");
 
   const roll = fs.readFileSync("src/components/RollExperience.jsx", "utf8");
-  expect(roll.match(/async function share\(/g)).toHaveLength(1);
+  expect(roll.match(/async function share\(/g)).toBeNull();
 });
 
 test("a rebirth opens a new cycle in the log without erasing the old one", () => {
@@ -213,10 +196,10 @@ test("History keeps every cycle and draws a line where each rebirth opened one",
 
   await expect(page.locator('[data-event-type="roll"]')).toHaveCount(2);
   await expect(
-    page.getByRole("button", { name: "Share roll 777777" }),
+    page.getByRole("button", { name: "Bookmark roll 777777" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Share roll 123456" }),
+    page.getByRole("button", { name: "Bookmark roll 123456" }),
   ).toBeVisible();
 
   const order = await page.evaluate(() =>

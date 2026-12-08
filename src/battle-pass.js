@@ -389,21 +389,21 @@ export const BATTLE_PASS_REWARDS = Array.from(
 const SEASON_3_CHEST_STOPS = Object.freeze({
   free: Object.freeze({
     6: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     14: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     22: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     30: {
@@ -415,33 +415,33 @@ const SEASON_3_CHEST_STOPS = Object.freeze({
   }),
   premium: Object.freeze({
     4: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     12: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     16: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     24: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     27: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
     30: {

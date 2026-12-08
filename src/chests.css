@@ -535,6 +535,21 @@
   transition: transform 0.48s cubic-bezier(0.2, 0.9, 0.28, 1);
 }
 
+.chest-vault[role="button"] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.chest-vault[role="button"]:hover {
+  transform: translateY(-2px);
+}
+
+.chest-vault[role="button"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--co-tier) 80%, #fff);
+  outline-offset: 6px;
+  border-radius: 28px;
+}
+
 .chest-vault.is-kick-a {
   animation: co-kick-a 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3076,6 +3091,63 @@
 
 .chest-upgrade-pips i.is-hit.is-pip-epic {
   background: #a855f7;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
+}
+
+.chest-upgrade-forge-panel.is-compact {
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 2dvh, 20px);
+}
+
+.chest-upgrade-dots {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(12, 8, 4, 0.72);
+  border: 1px solid rgba(255, 209, 102, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+}
+
+.chest-upgrade-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 1.4, 0.35, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.chest-upgrade-dot.is-next {
+  border-color: #ffd166;
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
+}
+
+.chest-upgrade-dot.is-hit {
+  transform: scale(1.2);
+  border-color: #fff;
+  background: #cbd5e1;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+}
+
+.chest-upgrade-dot.is-hit.is-upgraded.is-tier-rare {
+  background: #3b82f6;
+  border-color: #93c5fd;
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.85);
+}
+
+.chest-upgrade-dot.is-hit.is-upgraded.is-tier-epic {
+  background: #a855f7;
+  border-color: #d8b4fe;
   box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
 }
 

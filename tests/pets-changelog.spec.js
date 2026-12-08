@@ -398,12 +398,12 @@ test("every companion wears its own colour and has its own face", async () => {
   expect(icon).toContain("petById.get(pet)?.accent");
 });
 
-test("share is the single copy action and carries the link with it", () => {
+test("share format carries the link while manual copy controls are absent from Roll", () => {
   const source = fs.readFileSync("src/components/RollExperience.jsx", "utf8");
 
   expect(source).not.toContain("share-link");
   expect(source).not.toContain("copyLink");
-  expect(source.match(/async function share\(/g)).toHaveLength(1);
+  expect(source.match(/async function share\(/g)).toBeNull();
   expect(source).not.toContain("Game link");
   const text = buildShareText(evaluate(1337));
   expect(text).toContain(GAME_URL);
