@@ -11,24 +11,59 @@ import {
 } from "./chests.js";
 import { readCloudOwner } from "./cloud-save.js";
 import { gameNow } from "./game-clock.js";
+import { allBadgeMetadata } from "./infinite-badges.js";
 import { LOCAL_PLAY_KEY } from "./local-play.js";
 import { packDeviceSave } from "./local-save.js";
+import { PETS } from "./pets.js";
 import { PROGRESS_KEY, emptyProgress, parseProgress } from "./progress.js";
+import { RNGMAS_ID, emptyRngmas } from "./rngmas.js";
+import { productById } from "./shop-data.js";
+import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-3";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-4";
 
-const TARGET_EP = 50_000_000;
+const TARGET_EP = 250_000_000;
+const TARGET_TOTAL_EARNED = 500_000_000;
+const TARGET_CYCLE_EARNED = 100_000_000;
+const TARGET_REBIRTHS = 6;
+const TARGET_ULTRA_REBIRTHS = 3;
+const TARGET_ROLLBACKS = 1;
+const EXCLUDED_OWNED_IDS = new Set(["task-skip", "battle-pass-premium"]);
 const TARGET_BANKED = Object.freeze({
-  "chest-common": 5,
-  "chest-rare": 3,
-  "chest-epic": 2,
-  "chest-mythic": 1,
-  "chest-godly": 1,
-  "chest-s3-common": 4,
-  "chest-s3-rare": 2,
-  "chest-s3-epic": 1,
+  "chest-common": 15,
+  "chest-rare": 10,
+  "chest-epic": 8,
+  "chest-mythic": 5,
+  "chest-godly": 5,
+  "chest-s3-common": 12,
+  "chest-s3-rare": 8,
+  "chest-s3-epic": 5,
 });
+
+function buildMaxOwned(existing = []) {
+  const merged = new Set(existing);
+  for (const id of productById.keys()) {
+    if (!EXCLUDED_OWNED_IDS.has(id)) merged.add(id);
+  }
+  return [...merged];
+}
+
+function buildMaxEquippedSkills(existing = [], owned = [], unlocked = []) {
+  if (Array.isArray(existing) && existing.length > 0) return existing;
+  const maxSlots = skillSlots(owned);
+  const picked = [];
+  let taken = 0;
+  for (const id of unlocked) {
+    if (skillTakesSlot(id)) {
+      if (taken >= maxSlots) continue;
+      taken += 1;
+    }
+    picked.push(id);
+    if (taken >= maxSlots) break;
+  }
+  return picked;
+}
 
 export function applyPreviewAccountResources() {
   if (!import.meta.env?.DEV) return;
@@ -70,29 +105,85 @@ export function applyPreviewAccountResources() {
       }
     }
 
+    const owned = buildMaxOwned(base.owned);
+    const pets = [
+      ...new Set([...(base.pets ?? []), ...PETS.map((pet) => pet.id)]),
+    ];
+    const skills = [
+      ...new Set([...(base.skills ?? []), ...SKILLS.map((skill) => skill.id)]),
+    ];
+    const discovered = [
+      ...new Set([
+        ...(base.discovered ?? []),
+        ...allBadgeMetadata.map((badge) => badge.id),
+      ]),
+    ];
+
     const prevPass = {
       ...emptyBattlePass(),
       ...(base.battlePass ?? {}),
       seasonId: BATTLE_PASS_CURRENT_SEASON.id,
     };
     let boosts = prevPass.boosts;
-    boosts = grantBoost(boosts, "boost-spark", 2, now);
-    boosts = grantBoost(boosts, "boost-surge", 2, now);
-    boosts = grantBoost(boosts, "boost-overdrive", 1, now);
+    boosts = grantBoost(boosts, "boost-spark", 5, now);
+    boosts = grantBoost(boosts, "boost-surge", 5, now);
+    boosts = grantBoost(boosts, "boost-overdrive", 5, now);
 
     const prevTasks = base.tasks ?? emptyTasks();
     const nextBalance = Math.max(base.balance ?? 0, TARGET_EP);
-    const nextTotalEarned = Math.max(base.totalEarned ?? 0, nextBalance);
+    const nextTotalEarned = Math.max(
+      base.totalEarned ?? 0,
+      TARGET_TOTAL_EARNED,
+      nextBalance,
+    );
+    const nextCycleEarned = Math.max(
+      base.cycleEarnedEP ?? 0,
+      TARGET_CYCLE_EARNED,
+    );
+    const prevEvents =
+      base.events && typeof base.events === "object" ? base.events : {};
     const next = {
       ...base,
       balance: nextBalance,
       totalEarned: nextTotalEarned,
+      cycleEarnedEP: nextCycleEarned,
+      discovered,
+      owned,
+      equipped:
+        base.equipped && base.equipped !== "none"
+          ? base.equipped
+          : "pass-silver-thread",
+      pets,
+      activePet:
+        base.activePet && base.activePet !== "none"
+          ? base.activePet
+          : (PETS[0]?.id ?? "none"),
+      skills,
+      equippedSkills: buildMaxEquippedSkills(
+        base.equippedSkills,
+        owned,
+        skills,
+      ),
+      rebirths: Math.max(base.rebirths ?? 0, TARGET_REBIRTHS),
+      ultraRebirths: Math.max(base.ultraRebirths ?? 0, TARGET_ULTRA_REBIRTHS),
+      rollbacks: Math.max(base.rollbacks ?? 0, TARGET_ROLLBACKS),
       chests,
+      rngmas: {
+        ...emptyRngmas(),
+        ...(base.rngmas ?? {}),
+        participant: true,
+      },
+      events: {
+        ...prevEvents,
+        [RNGMAS_ID]: prevEvents[RNGMAS_ID] ?? {
+          at: Date.UTC(2026, 11, 10, 12),
+        },
+      },
       battlePass: {
         ...prevPass,
         xp: Math.max(prevPass.xp ?? 0, BATTLE_PASS_MAX_XP),
         premium: true,
-        overflow: Math.max(prevPass.overflow ?? 0, 1_250),
+        overflow: Math.max(prevPass.overflow ?? 0, 2_250),
         boosts,
       },
       tasks: {

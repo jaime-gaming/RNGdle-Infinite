@@ -64,55 +64,287 @@
    surfaces stay near-grey so scores, rarities and auras keep their contrast;
    the seasonal hue arrives through --pass-accent mixes rather than a hand-picked
    palette per season. */
-:root[data-pass-theme] {
+:root[data-pass-theme],
+:root[data-theme="dark"][data-pass-theme] {
   --pass-accent: var(--season-accent, #ff9f1c);
+  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 68%, #fff6e5);
+  --pass-tint: color-mix(in srgb, var(--pass-accent) 13%, transparent);
+  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 24%, transparent);
+  --pass-line: color-mix(in srgb, var(--pass-accent) 36%, #3a2d1f);
+  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 64%, #3a2d1f);
   --primary: var(--pass-accent);
   --accent: var(--pass-accent);
   color-scheme: dark;
-  --bg: color-mix(in srgb, var(--pass-accent) 7%, #101317);
-  --surface: color-mix(in srgb, var(--pass-accent) 4%, #171b20);
-  --hover: color-mix(in srgb, var(--pass-accent) 9%, #1c2127);
-  --border: color-mix(in srgb, var(--pass-accent) 14%, #2c333b);
-  --text: #eef2f6;
-  --secondary: #b9c2cc;
-  --muted: #8b95a1;
-  --green: color-mix(in srgb, var(--pass-accent) 55%, #9ae6c9);
-  --green-bg: color-mix(in srgb, var(--pass-accent) 15%, #171b20);
-  --danger: #f2a6a6;
-  --danger-border: #f2a6a666;
-  --warning: #f0c674;
-  --rank-exceptional: #f3d27d;
-  --rank-excellent: #8fdcb7;
-  --rank-above: #7fd0cf;
-  --rank-below: #eeb08c;
-  --rank-low: #ef9797;
-  --scrim: #0009;
-  --scrim-strong: #0007;
-  --button: #eef2f6;
-  --shadow: 0 10px 34px #00000055;
+  --bg: color-mix(in srgb, var(--pass-accent) 6%, #130f0a);
+  --surface: color-mix(in srgb, var(--pass-accent) 5%, #1c1610);
+  --hover: color-mix(in srgb, var(--pass-accent) 11%, #261d14);
+  --border: color-mix(in srgb, var(--pass-accent) 20%, #382b1d);
+  --text: #faf3e8;
+  --secondary: #d7c7b0;
+  --muted: #a69378;
+  --input-hint: #a69378;
+  --green: color-mix(in srgb, var(--pass-accent) 76%, #ffe0a3);
+  --green-bg: color-mix(in srgb, var(--pass-accent) 17%, #1c1610);
+  --danger: #f5a9a9;
+  --danger-border: #f5a9a966;
+  --warning: #ffd166;
+  --rank-exceptional: #ffd166;
+  --rank-excellent: #6ee7b7;
+  --rank-above: #5eead4;
+  --rank-below: #fdba74;
+  --rank-low: #fca5a5;
+  --scrim: #090603b8;
+  --scrim-strong: #09060388;
+  --button: var(--pass-accent);
+  --shadow: 0 10px 30px #06040280;
   background-color: var(--bg);
   color: var(--text);
+  scrollbar-color: color-mix(in srgb, var(--pass-accent) 38%, #382b1d) var(--bg);
 }
-:root[data-pass-theme],
-:root[data-pass-theme] body {
-  background-image:
+:root[data-pass-theme]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
     radial-gradient(
-      ellipse at 12% 0%,
-      color-mix(in srgb, var(--pass-accent) 12%, transparent),
-      transparent 34rem
+      ellipse 44rem 26rem at 14% -4%,
+      color-mix(in srgb, var(--pass-accent) 18%, transparent),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse at 92% 48%,
-      color-mix(in srgb, var(--pass-accent) 7%, transparent),
-      transparent 42rem
+      ellipse 38rem 28rem at 88% 12%,
+      color-mix(in srgb, var(--pass-accent) 9%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 46rem 30rem at 50% 108%,
+      color-mix(in srgb, var(--pass-accent) 11%, transparent),
+      transparent 70%
     ),
     linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--pass-accent) 5%, #101317),
-      color-mix(in srgb, var(--pass-accent) 2%, #12161a) 62%,
-      #101317
+      180deg,
+      color-mix(in srgb, var(--pass-accent) 4%, #15100b),
+      var(--bg) 42%,
+      #0f0c08
     );
-  background-attachment: fixed;
+}
+:root[data-pass-theme] body {
+  background: transparent;
+  color: var(--text);
+}
+:root[data-pass-theme] ::selection {
+  background: color-mix(in srgb, var(--pass-accent) 36%, transparent);
+  color: #fffaf0;
+}
+:root[data-pass-theme] .header {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--pass-accent) 24%, var(--border));
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}
+:root[data-pass-theme] .header nav button.active,
+:root[data-pass-theme] .header nav button.active:hover {
+  background: color-mix(in srgb, var(--pass-accent) 18%, var(--surface));
+  color: var(--pass-accent-ink);
+  border-color: color-mix(in srgb, var(--pass-accent) 42%, var(--border));
+}
+:root[data-pass-theme] .header nav button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+:root[data-pass-theme] footer {
+  border-top-color: color-mix(in srgb, var(--pass-accent) 20%, var(--border));
+}
+:root[data-pass-theme] .mobile-tabbar {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-top-color: color-mix(in srgb, var(--pass-accent) 28%, var(--border));
+}
+:root[data-pass-theme] .mobile-tabbar-disc {
+  color: #1c1104;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--pass-accent) 72%, #fff0c4),
+    var(--pass-accent)
+  );
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 8px 20px color-mix(in srgb, var(--pass-accent) 36%, transparent);
+}
+:root[data-pass-theme] .mobile-more-menu {
+  background: var(--surface);
+  border-color: var(--pass-line);
+}
+:root[data-pass-theme] .header nav button.is-pass-live {
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme] .header nav button.is-pass-live.active,
+:root[data-pass-theme] .header nav button.is-pass-live.active:hover {
+  color: var(--pass-accent-ink);
+  box-shadow: inset 0 -2px 0 var(--pass-accent);
+}
+:root[data-pass-theme] .pet-card,
+:root[data-pass-theme] .skill-card,
+:root[data-pass-theme] .wardrobe-look,
+:root[data-pass-theme] .shop-filters,
+:root[data-pass-theme] .auto-roll-control {
+  background: var(--surface);
+  border-color: var(--border);
+}
+:root[data-pass-theme] .pet-card:hover,
+:root[data-pass-theme] .skill-card:hover,
+:root[data-pass-theme] .wardrobe-look:hover {
+  border-color: var(--pass-line);
+}
+:root[data-pass-theme] .wardrobe-look.is-selected,
+:root[data-pass-theme] .wardrobe-look.is-equipped {
+  border-color: var(--pass-line-strong);
+}
+:root[data-pass-theme] .chest-seasonal-strip {
+  border-color: var(--pass-line-strong);
+  background:
+    radial-gradient(
+      ellipse at 0% 50%,
+      color-mix(in srgb, var(--pass-accent) 16%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
+}
+:root[data-pass-theme] .odds-table thead th {
+  background: color-mix(in srgb, var(--pass-accent) 8%, var(--bg));
+  color: var(--secondary);
+}
+:root[data-pass-theme] .primary-button {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pass-accent) 82%, #ffe39f),
+    var(--pass-accent)
+  );
+  color: #1c1104;
+  border-color: color-mix(in srgb, var(--pass-accent) 70%, #fff0c7);
+  font-weight: 650;
+}
+:root[data-pass-theme] .primary-button:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pass-accent) 70%, #fff0c4),
+    color-mix(in srgb, var(--pass-accent) 88%, #ffd166)
+  );
+  color: #140c02;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--pass-accent) 28%, transparent);
+}
+:root[data-pass-theme] .secondary-button {
+  background: color-mix(in srgb, var(--pass-accent) 5%, var(--surface));
+  border-color: var(--border);
+  color: var(--text);
+}
+:root[data-pass-theme] .secondary-button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--pass-line);
+}
+:root[data-pass-theme] .roll-experience .generate {
+  background: #140e08;
+  color: #fff7e8;
+  --cta-a: var(--pass-accent);
+  --cta-b: #ffd166;
+  animation: none;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--pass-accent) 34%, transparent),
+    0 6px 24px #06040288;
+}
+:root[data-pass-theme] .roll-experience .generate::before {
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--pass-accent) 92%, #b45309),
+    #ffd166 50%,
+    var(--pass-accent)
+  );
+}
+:root[data-pass-theme] .roll-experience .generate::after {
+  background: linear-gradient(180deg, #1b130b, #120c07);
+}
+:root[data-pass-theme] .roll-experience .generate:hover:not(:disabled) {
+  color: #fffaf0;
+  box-shadow:
+    0 0 26px color-mix(in srgb, var(--pass-accent) 50%, transparent),
+    0 8px 28px #06040299;
+}
+:root[data-pass-theme] .page-icon,
+:root[data-pass-theme] .page-icon.gold {
+  background: color-mix(in srgb, var(--pass-accent) 13%, var(--surface));
+  border-color: var(--pass-line);
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme] .shop-controls {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--pass-accent) 22%,
+    var(--border)
+  );
+}
+:root[data-pass-theme] .shop-wallet,
+:root[data-pass-theme] .shop-tile,
+:root[data-pass-theme] .shop-card,
+:root[data-pass-theme] .settings-group,
+:root[data-pass-theme] .modal,
+:root[data-pass-theme] .appearance-menu,
+:root[data-pass-theme] .toast {
+  border-color: var(--border);
+  background: var(--surface);
+}
+:root[data-pass-theme] .shop-tile:hover,
+:root[data-pass-theme] .shop-card:hover {
+  border-color: var(--pass-line);
+  box-shadow: 0 8px 22px #06040255;
+}
+:root[data-pass-theme] .shop-card.is-equipped,
+:root[data-pass-theme] .shop-card.is-owned {
+  border-color: color-mix(in srgb, var(--pass-accent) 42%, var(--border));
+}
+:root[data-pass-theme] .shop-tile-icon {
+  background: color-mix(in srgb, var(--pass-accent) 12%, var(--bg));
+  border-color: color-mix(in srgb, var(--pass-accent) 28%, var(--border));
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme] input,
+:root[data-pass-theme] select,
+:root[data-pass-theme] textarea,
+:root[data-pass-theme] progress {
+  accent-color: var(--pass-accent);
+}
+:root[data-pass-theme] .pet-button.is-buy {
+  background: var(--pass-accent);
+  color: #1c1104;
+  border-color: transparent;
+}
+:root[data-pass-theme] .odds-scope-switch button.is-active {
+  background: var(--pass-accent);
+  color: #1c1104;
+}
+:root[data-pass-theme] .appearance-option[aria-checked="true"] {
+  background: color-mix(in srgb, var(--pass-accent) 18%, var(--surface));
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme]
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--pass-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-pass-theme] .header,
+  :root[data-pass-theme] .shop-tile,
+  :root[data-pass-theme] .primary-button {
+    transition:
+      background-color 0.22s ease,
+      color 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
 }
 body {
   margin: 0;

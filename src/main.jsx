@@ -235,7 +235,7 @@ const RARITY_NAME = {
   epic: "Epic",
   anomaly: "Anomaly",
   mythic: "Mythic",
-  godly: "GODLY",
+  godly: "Godly",
 };
 const CLOUD_STATUS_COPY = {
   "checking-auth": "Checking your account",
@@ -799,7 +799,7 @@ function App() {
         themeMeta.setAttribute(
           "content",
           isPassTheme
-            ? "#181410"
+            ? "#130f0a"
             : isRngmasTheme
               ? "#0e1726"
               : resolved === "dark"

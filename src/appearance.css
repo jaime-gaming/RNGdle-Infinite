@@ -17,6 +17,18 @@
 .appearance-trigger[aria-expanded="true"] {
   background: var(--hover);
 }
+.appearance-trigger[data-temporary-theme-option] {
+  border-color: color-mix(
+    in srgb,
+    var(--season-accent, #ff9f1c) 52%,
+    var(--border)
+  );
+  color: color-mix(in srgb, var(--season-accent, #ff9f1c) 76%, var(--text));
+}
+.appearance-trigger .tone,
+.appearance-option .tone {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+}
 .appearance-menu {
   position: absolute;
   z-index: 65;

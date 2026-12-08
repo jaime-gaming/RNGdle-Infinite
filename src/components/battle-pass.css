@@ -929,11 +929,11 @@
    budget that keeps light and dark both readable. */
 :root[data-pass-theme] {
   --pass-accent: var(--season-accent, #ff9f1c);
-  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 72%, #241000);
-  --pass-tint: color-mix(in srgb, var(--pass-accent) 12%, transparent);
-  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 22%, transparent);
-  --pass-line: color-mix(in srgb, var(--pass-accent) 44%, var(--border));
-  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 68%, var(--border));
+  --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 68%, #fff6e5);
+  --pass-tint: color-mix(in srgb, var(--pass-accent) 13%, transparent);
+  --pass-tint-strong: color-mix(in srgb, var(--pass-accent) 24%, transparent);
+  --pass-line: color-mix(in srgb, var(--pass-accent) 38%, var(--border));
+  --pass-line-strong: color-mix(in srgb, var(--pass-accent) 64%, var(--border));
 }
 :root[data-pass-theme] .battle-pass {
   --pass-accent: var(--season-accent, #ff9f1c);
@@ -1012,22 +1012,22 @@
     radial-gradient(
       ellipse at 92% 100%,
       color-mix(in srgb, var(--pass-accent) 22%, transparent),
-      transparent 36%
+      transparent 42%
     ),
     radial-gradient(
-      ellipse at 73% 10%,
-      color-mix(in srgb, var(--pass-accent) 12%, transparent),
-      transparent 38%
+      ellipse at 72% 4%,
+      color-mix(in srgb, var(--pass-accent) 14%, transparent),
+      transparent 40%
     ),
-    radial-gradient(
-      ellipse at 12% 0%,
-      color-mix(in srgb, var(--pass-accent) 8%, transparent),
-      transparent 30rem
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--pass-accent) 7%, var(--surface)),
+      var(--surface) 64%
     );
   border-color: var(--pass-line);
   box-shadow:
     inset 3px 0 var(--pass-line-strong),
-    0 12px 34px color-mix(in srgb, #000 26%, transparent);
+    0 10px 28px color-mix(in srgb, #000 32%, transparent);
 }
 :root[data-pass-theme] .pass-level.is-milestone {
   border-color: var(--pass-line-strong);
@@ -1224,27 +1224,6 @@
 .pass-boosts,
 .pass-archive {
   border-radius: 16px;
-}
-:root[data-pass-theme] .pass-hero {
-  background:
-    radial-gradient(
-      ellipse at 92% 8%,
-      color-mix(in srgb, var(--pass-accent) 15%, transparent),
-      transparent 38%
-    ),
-    linear-gradient(
-      115deg,
-      color-mix(in srgb, var(--pass-accent) 6%, var(--surface)),
-      var(--surface) 65%
-    );
-}
-:root[data-pass-theme] .pass-hero-mark {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--pass-accent) 22%, var(--surface)),
-    var(--surface)
-  );
-  color: var(--pass-accent-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pass-hero-mark {

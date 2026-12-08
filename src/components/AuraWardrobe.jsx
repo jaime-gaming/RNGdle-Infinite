@@ -25,6 +25,7 @@ const FAMILY_LABELS = {
   void: "Void",
   randomness: "Randomness",
   "battle-pass": "Battle Pass",
+  vault: "Vault",
   rngmas: "RNGmas",
   legacy: "Legacy",
   "black-friday": "Black Friday",

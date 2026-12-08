@@ -34,7 +34,7 @@ const TIER_LABELS = Object.freeze({
   epic: "Epic",
   anomaly: "Anomaly",
   mythic: "Mythic",
-  godly: "GODLY",
+  godly: "Godly",
 });
 
 const TIER_COLORS = Object.freeze({
@@ -174,7 +174,7 @@ export const CHEST_AURAS = Object.freeze([
     swatch: ["#43131b", "#fb923c"],
     icon: "ember",
     description:
-      "Dark forged bronze with a solar astrolabe ring, winged crest and rising warm embers. Pulled from Mythic or GODLY chest draws.",
+      "Dark forged bronze with a solar astrolabe ring, winged crest and rising warm embers. Pulled from Mythic or Godly chest draws.",
   }),
   Object.freeze({
     id: "chest-sovereign",
@@ -188,7 +188,7 @@ export const CHEST_AURAS = Object.freeze([
     swatch: ["#261905", "#facc15"],
     icon: "spark",
     description:
-      "Obsidian and bullion box with a counter-rotating sunburst engraving, stepped cornice trim and a crown crest. Pulled from GODLY chest draws.",
+      "Obsidian and bullion box with a counter-rotating sunburst engraving, stepped cornice trim and a crown crest. Pulled from Godly chest draws.",
   }),
 ]);
 
@@ -452,7 +452,7 @@ export const CHESTS = Object.freeze([
     shopAvailable: true,
     seasonal: false,
     accent: "#94a3b8",
-    blurb: "Any number from Common to GODLY.",
+    blurb: "Any number from Common to Godly.",
   }),
   Object.freeze({
     id: "chest-rare",
@@ -491,20 +491,20 @@ export const CHESTS = Object.freeze([
     shopAvailable: true,
     seasonal: false,
     accent: "#ec4899",
-    blurb: "Mythic and GODLY numbers only. Includes Gilded Sunfire.",
+    blurb: "Mythic and Godly numbers only. Includes Gilded Sunfire.",
   }),
   Object.freeze({
     id: "chest-godly",
     tier: "godly",
     minTier: "godly",
-    name: "GODLY Chest",
-    shortName: "GODLY",
+    name: "Godly Chest",
+    shortName: "Godly",
     price: 6_000_000,
     referenceValue: 6_000_000,
     shopAvailable: true,
     seasonal: false,
     accent: "#eab308",
-    blurb: "GODLY numbers only. Top caches and Sovereign Crown.",
+    blurb: "Godly numbers only. Top caches and Sovereign Crown.",
   }),
 ]);
 
@@ -527,7 +527,7 @@ export const SEASONAL_CHESTS_BY_SEASON = Object.freeze({
       accent: "#ff9f1c",
       seasonAuras: Object.freeze(["pass-zero-mark", "pass-silver-thread"]),
       blurb:
-        "Earned only in the Season 3 Battle Pass. Draws Common to GODLY with seasonal pass rewards and a chance at Season 3 auras.",
+        "Earned only in the Season 3 Battle Pass. Draws Common to Godly with seasonal pass rewards and a chance at Season 3 auras.",
     }),
     Object.freeze({
       id: "chest-s3-rare",

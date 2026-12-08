@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { BATTLE_PASS_TEMPORARY_THEMES } from "../battle-pass.js";
 import { FROSTFALL_KEEPSAKE_THEME } from "../rngmas.js";
+import { ChestMark } from "./game-icons.jsx";
 import "../appearance.css";
 
 const THEMES = [
@@ -17,6 +18,10 @@ const THEMES = [
   ["system", "System", Monitor],
   ["dark", "Dark", Moon],
 ];
+
+const TEMPORARY_THEME_ICONS = {
+  "season-3-pass": ChestMark,
+};
 
 const ALL_TEMPORARY_THEME_IDS = new Set(
   BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
@@ -37,7 +42,7 @@ export default function AppearanceMenu({
     ? BATTLE_PASS_TEMPORARY_THEMES.map((entry) => [
         entry.id,
         entry.label,
-        Sunrise,
+        TEMPORARY_THEME_ICONS[entry.id] ?? Sunrise,
       ])
     : [];
   const permanentOptions = frostfallKeepsake

@@ -1,4 +1,5 @@
-:root[data-rngmas-theme] {
+:root[data-rngmas-theme],
+:root[data-theme="dark"][data-rngmas-theme] {
   --pass-accent: var(--season-accent, #7dd3fc);
   --primary: var(--pass-accent);
   --accent: var(--pass-accent);

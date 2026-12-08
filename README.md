@@ -11,7 +11,7 @@ Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six
 ## How to play
 
 1. Press **Roll** to draw a random number between `0` and `1,000,000`.
-2. Every number earns **EP** based on its rarity tier — from **Trash** up to **GODLY** — plus matching property badges.
+2. Every number earns **EP** based on its rarity tier — from **Trash** up to **Godly** — plus matching property badges.
 3. Spend EP in the **Shop** on faster roll cadence, charged **Skills**, **Auras**, **Chests**, **Offline Roller**, and automation tools.
 4. Complete daily, weekly, and season **Tasks** for bonus EP and Battle Pass experience (**BPEP**).
 5. Push past milestones with **Rebirth**, **Prestige**, **Rollback**, and **Fresh Start**.
@@ -29,7 +29,7 @@ Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six
 
 ## Chests
 
-Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **GODLY**.
+Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **Godly**.
 
 - Purchasing a chest opens a dedicated full-screen vault styled to match your active theme and the chest's rarity.
 - Click each of the **6 rectangular slots** individually to roll a real number at or above the chest's rarity tier.

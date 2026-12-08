@@ -1,16 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  ArrowLeft,
-  Check,
-  Coins,
-  FastForward,
-  Heart,
-  Package,
-  Palette,
-  Sparkles,
-  Ticket,
-  Zap,
-} from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { BATTLE_PASS_CURRENT_SEASON, passBoostById } from "../battle-pass.js";
 import {
   CHESTS,
@@ -50,19 +39,8 @@ function formatPercent(probability) {
   return `${pct.toFixed(3)}%`;
 }
 
-function rewardIcon(entry) {
-  if (entry.kind === "ep" && entry.variant === "cache")
-    return <Sparkles size={13} aria-hidden="true" />;
-  if (entry.kind === "ep") return <Coins size={13} aria-hidden="true" />;
-  if (entry.kind === "bpep") return <Ticket size={13} aria-hidden="true" />;
-  if (entry.kind === "boost") return <Zap size={13} aria-hidden="true" />;
-  if (entry.kind === "skip")
-    return <FastForward size={13} aria-hidden="true" />;
-  if (entry.kind === "chest") return <Package size={13} aria-hidden="true" />;
-  if (entry.kind === "pet") return <Heart size={13} aria-hidden="true" />;
-  if (entry.kind === "shop-aura" || entry.kind === "season-aura")
-    return <Palette size={13} aria-hidden="true" />;
-  return <Sparkles size={13} aria-hidden="true" />;
+function formatWeightPercent(pct) {
+  return `${pct.toFixed(pct % 1 === 0 ? 0 : 1)}%`;
 }
 
 function rewardDescription(entry, formatEP) {
@@ -70,34 +48,34 @@ function rewardDescription(entry, formatEP) {
     const label = entry.variant === "cache" ? "EP Cache" : "EP";
     return {
       title: `${formatEP(entry.min)} – ${formatEP(entry.max)} ${label}`,
-      note: `Steps of ${formatEP(entry.step)} EP`,
+      note: `${formatEP(entry.step)} EP steps`,
     };
   }
   if (entry.kind === "bpep") {
     return {
       title: `${entry.min.toLocaleString("en-US")} – ${entry.max.toLocaleString("en-US")} BPEP`,
-      note: `Off-season: ${CHEST_BPEP_FALLBACK_EP} EP per BPEP`,
+      note: `Off-season: ${CHEST_BPEP_FALLBACK_EP} EP each`,
     };
   }
   if (entry.kind === "boost") {
     const boost = passBoostById(entry.boostId);
     const qty = entry.charges === 1 ? "1 charge" : `${entry.charges} charges`;
     return {
-      title: `${boost?.name ?? entry.boostId} (${qty})`,
-      note: boost ? `×${boost.mult} banked EP · ${boost.minutes}m` : "",
+      title: `${boost?.name ?? entry.boostId} · ${qty}`,
+      note: boost ? `×${boost.mult} banked EP for ${boost.minutes}m` : "",
     };
   }
   if (entry.kind === "skip") {
     return {
       title: `${entry.count ?? 1} Task Skip`,
-      note: `If at max held (4): +${formatEP(entry.duplicateEP)} EP`,
+      note: `At cap (4): +${formatEP(entry.duplicateEP)} EP`,
     };
   }
   if (entry.kind === "chest") {
     const target = chestById.get(entry.chestId);
     return {
-      title: `Bonus ${target?.name ?? entry.chestId}`,
-      note: "Banked free; kept across Rebirth",
+      title: target?.name ?? entry.chestId,
+      note: "Banked free · kept across Rebirth",
     };
   }
   if (entry.kind === "pet") {
@@ -109,22 +87,22 @@ function rewardDescription(entry, formatEP) {
   if (entry.kind === "shop-aura") {
     const count = (SHOP_AURA_POOLS[entry.poolTier] ?? []).length;
     return {
-      title: `${tierLabel(entry.poolTier)} Shop aura (${count} in pool)`,
+      title: `${tierLabel(entry.poolTier)} Shop aura (${count})`,
       note: `All owned: +${formatEP(entry.duplicateEP)} EP`,
     };
   }
   if (entry.kind === "season-aura") {
     const aura = seasonAuraById.get(entry.auraId);
     return {
-      title: `${aura?.name ?? entry.auraId} (Season 3 aura)`,
-      note: `Already owned: +${formatEP(entry.duplicateEP)} EP`,
+      title: `${aura?.name ?? entry.auraId}`,
+      note: `Season pass aura · duplicate +${formatEP(entry.duplicateEP)} EP`,
     };
   }
   if (entry.kind === "aura") {
     const aura = chestAuraById.get(entry.auraId);
     return {
-      title: `${aura?.name ?? entry.auraId} (Vault aura)`,
-      note: `Already owned: +${formatEP(entry.duplicateEP)} EP`,
+      title: `${aura?.name ?? entry.auraId}`,
+      note: `Vault aura · duplicate +${formatEP(entry.duplicateEP)} EP`,
     };
   }
   return { title: "Reward", note: "" };
@@ -137,6 +115,10 @@ function ChestSummaryCards({ chests, formatEP }) {
         const dist = tierDistributionForChest(chest);
         const mix = chestRewardMix(chest);
         const ev = expectedChestValue(chest);
+        const topRow = dist.at(-1);
+        const epShare = mix
+          .filter((row) => row.id === "ep" || row.id === "cache")
+          .reduce((sum, row) => sum + row.probability, 0);
         return (
           <article
             key={chest.id}
@@ -147,68 +129,90 @@ function ChestSummaryCards({ chests, formatEP }) {
                 tier={chest.tier}
                 seasonal={Boolean(chest.seasonal)}
                 seasonNumber={chest.seasonNumber ?? 3}
-                size={52}
+                size={46}
               />
-              <div>
+              <div className="odds-chest-heading">
                 <h3>{chest.name}</h3>
-                <span>
+                <span className="odds-chest-price">
                   {chest.seasonal
-                    ? "Pass only · not sold"
+                    ? "Battle Pass only"
                     : `${formatEP(chest.price)} EP`}
                 </span>
               </div>
             </div>
 
-            <div className="odds-chest-metrics">
+            <dl className="odds-chest-specs">
               <div>
-                <small>Floor</small>
-                <strong>{tierLabel(chest.minTier)}+</strong>
+                <dt>Floor</dt>
+                <dd>{tierLabel(chest.minTier)}+</dd>
               </div>
               <div>
-                <small>Avg. return</small>
-                <strong>{formatEP(Math.round(ev.expectedEP))} EP</strong>
+                <dt>Avg. value</dt>
+                <dd>{formatEP(Math.round(ev.expectedEP))}</dd>
               </div>
               <div>
-                <small>{chest.seasonal ? "Ref. ratio" : "EV ratio"}</small>
-                <strong>{(ev.ratio * 100).toFixed(1)}%</strong>
+                <dt>{chest.seasonal ? "Ref. return" : "Return"}</dt>
+                <dd>{(ev.ratio * 100).toFixed(1)}%</dd>
               </div>
-            </div>
+            </dl>
 
-            <div className="odds-bar-block">
-              <div className="odds-bar-label">
-                <span>Number rarity odds</span>
-                <span>{dist.length} tiers</span>
+            <div className="odds-bar-group">
+              <div className="odds-bar-block">
+                <div className="odds-bar-label">
+                  <span>Number rarity</span>
+                  <span>
+                    {topRow
+                      ? `${topRow.label} ${formatPercent(topRow.probability)}`
+                      : ""}
+                  </span>
+                </div>
+                <div
+                  className="odds-stacked-bar"
+                  role="img"
+                  aria-label={dist
+                    .map(
+                      (row) => `${row.label} ${formatPercent(row.probability)}`,
+                    )
+                    .join(", ")}
+                >
+                  {dist.map((row) => (
+                    <span
+                      key={row.tier}
+                      style={{
+                        width: `${Math.max(row.probability * 100, 0.8)}%`,
+                        backgroundColor: tierColor(row.tier),
+                      }}
+                      title={`${row.label}: ${formatPercent(row.probability)}`}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="odds-stacked-bar" role="presentation">
-                {dist.map((row) => (
-                  <span
-                    key={row.tier}
-                    style={{
-                      width: `${Math.max(row.probability * 100, 0.8)}%`,
-                      backgroundColor: tierColor(row.tier),
-                    }}
-                    title={`${row.label}: ${formatPercent(row.probability)}`}
-                  />
-                ))}
-              </div>
-            </div>
 
-            <div className="odds-bar-block">
-              <div className="odds-bar-label">
-                <span>Reward mix</span>
-                <span>1 per chest</span>
-              </div>
-              <div className="odds-stacked-bar" role="presentation">
-                {mix.map((row) => (
-                  <span
-                    key={row.id}
-                    style={{
-                      width: `${Math.max(row.probability * 100, 0.8)}%`,
-                      backgroundColor: row.color,
-                    }}
-                    title={`${row.label}: ${formatPercent(row.probability)}`}
-                  />
-                ))}
+              <div className="odds-bar-block">
+                <div className="odds-bar-label">
+                  <span>Reward mix</span>
+                  <span>EP {formatPercent(epShare)}</span>
+                </div>
+                <div
+                  className="odds-stacked-bar"
+                  role="img"
+                  aria-label={mix
+                    .map(
+                      (row) => `${row.label} ${formatPercent(row.probability)}`,
+                    )
+                    .join(", ")}
+                >
+                  {mix.map((row) => (
+                    <span
+                      key={row.id}
+                      style={{
+                        width: `${Math.max(row.probability * 100, 0.8)}%`,
+                        backgroundColor: row.color,
+                      }}
+                      title={`${row.label}: ${formatPercent(row.probability)}`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </article>
@@ -243,9 +247,11 @@ function TierMatrix({ chests }) {
       <table className="odds-table">
         <thead>
           <tr>
-            <th>Drawn rarity</th>
+            <th scope="col">Rarity</th>
             {chests.map((chest) => (
-              <th key={chest.id}>{chest.shortName}</th>
+              <th key={chest.id} scope="col" className="is-num">
+                {chest.shortName}
+              </th>
             ))}
           </tr>
         </thead>
@@ -253,7 +259,7 @@ function TierMatrix({ chests }) {
           {rows.map((row) => (
             <tr key={row.tier}>
               <td>
-                <span className="odds-tier-dot-label">
+                <span className="odds-tier-label">
                   <i style={{ backgroundColor: tierColor(row.tier) }} />
                   {row.label}
                 </span>
@@ -261,12 +267,12 @@ function TierMatrix({ chests }) {
               {row.values.map((prob, idx) => (
                 <td
                   key={chests[idx].id}
-                  className={prob === 0 ? "is-zero" : ""}
+                  className={`is-num${prob === 0 ? " is-zero" : ""}`}
                 >
                   {prob === 0 ? (
                     "—"
                   ) : (
-                    <div className="odds-cell-bar">
+                    <div className="odds-cell-meter">
                       <span
                         className="odds-cell-fill"
                         style={{
@@ -300,42 +306,46 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
       {CHEST_REWARD_TIERS.map((tier) => {
         const entries = tableMap[tier] ?? [];
         const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
+        const accent = tierColor(tier);
         return (
           <article
             key={tier}
             className={`odds-tier-card is-tier-${tier}`}
+            style={{ "--tier-accent": accent }}
             data-odds-tier={markDataAttr ? tier : undefined}
           >
             <header className="odds-tier-head">
               <h3>
-                <i style={{ backgroundColor: tierColor(tier) }} />
+                <i style={{ backgroundColor: accent }} />
                 {tierLabel(tier)}
               </h3>
-              <span>{entries.length} drops</span>
+              <span>{entries.length} entries</span>
             </header>
             <ul className="odds-tier-list">
               {entries.map((entry, idx) => {
                 const pct = total > 0 ? (entry.weight / total) * 100 : 0;
                 const copy = rewardDescription(entry, formatEP);
                 const cat = rewardCategoryOf(entry);
-                const color = categoryColor.get(cat) ?? tierColor(tier);
+                const color = categoryColor.get(cat) ?? accent;
                 return (
                   <li key={idx} className="odds-tier-row">
                     <div className="odds-tier-row-top">
                       <span className="odds-tier-row-title">
-                        <span className="odds-row-ico" style={{ color }}>
-                          {rewardIcon(entry)}
-                        </span>
-                        {copy.title}
+                        <i
+                          className="odds-cat-swatch"
+                          style={{ backgroundColor: color }}
+                          aria-hidden="true"
+                        />
+                        <span>{copy.title}</span>
                       </span>
                       <span className="odds-tier-row-pct">
-                        {pct.toFixed(pct % 1 === 0 ? 0 : 1)}%
+                        {formatWeightPercent(pct)}
                       </span>
                     </div>
                     <div className="odds-micro-bar" aria-hidden="true">
                       <span
                         style={{
-                          width: `${Math.max(1.5, pct)}%`,
+                          width: `${Math.max(1.2, pct)}%`,
                           backgroundColor: color,
                         }}
                       />
@@ -399,12 +409,12 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             onBack();
           }}
         >
-          <ArrowLeft size={14} aria-hidden="true" /> Back to Chests
+          <ArrowLeft size={14} aria-hidden="true" /> Chests
         </a>
         <div
           className="odds-scope-switch"
           role="tablist"
-          aria-label="Chest category"
+          aria-label="Chest tables"
         >
           <button
             type="button"
@@ -413,7 +423,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             className={tableScope === "shop" ? "is-active" : ""}
             onClick={() => setTableScope("shop")}
           >
-            Shop chests ({CHESTS.length})
+            Shop chests
           </button>
           <button
             type="button"
@@ -422,53 +432,69 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             className={tableScope === "season" ? "is-active" : ""}
             onClick={() => setTableScope("season")}
           >
-            Season {currentSeason.index} pass chests ({seasonalChests.length})
+            Season {currentSeason.index} pass
           </button>
         </div>
       </div>
 
       <header className="odds-header">
+        <p className="eyebrow">DROP RATES</p>
         <h1>Chest odds &amp; rewards</h1>
-        <p>
-          Each chest holds {CHEST_DIGIT_COUNT} vertical digit wheels that form
-          one number between 0 and 1,000,000 at or above the chest floor. Once
-          all six digits stop, its exact rarity determines the reward table and
-          the chest opens with one reward. Only number and rarity count; badges,
-          skills and companions do not apply.
+        <p className="odds-lead">
+          Each chest draws one number uniformly from 0 to 1,000,000 at or above
+          its floor across {CHEST_DIGIT_COUNT} digit wheels. The number&apos;s
+          rarity selects the table below and grants one reward. Badges, skills
+          and companions do not apply.
         </p>
       </header>
 
-      <div className="odds-legend" aria-label="Reward color key">
-        {activeLegend.map((cat) => (
-          <span key={cat.id} className="odds-legend-chip">
-            <i style={{ backgroundColor: cat.color }} />
-            {cat.label}
-          </span>
-        ))}
+      <div className="odds-keys" aria-label="Chart keys">
+        <div className="odds-key-row">
+          <span className="odds-key-label">Rarities</span>
+          <div className="odds-key-items">
+            {CHEST_REWARD_TIERS.map((tier) => (
+              <span key={tier} className="odds-key-item">
+                <i style={{ backgroundColor: tierColor(tier) }} />
+                {tierLabel(tier)}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="odds-key-row">
+          <span className="odds-key-label">Rewards</span>
+          <div className="odds-key-items">
+            {activeLegend.map((cat) => (
+              <span key={cat.id} className="odds-key-item">
+                <i style={{ backgroundColor: cat.color }} />
+                {cat.label}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       {tableScope === "shop" ? (
         <>
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Shop chests at a glance</h2>
-              <span>Bought with EP · Uniform draw over matching numbers</span>
+              <h2>Shop chests</h2>
+              <span>{CHESTS.length} tiers · purchased with EP</span>
             </div>
             <ChestSummaryCards chests={CHESTS} formatEP={formatEP} />
           </section>
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Number rarity matrix</h2>
-              <span>Chance the 6-digit number lands in each tier</span>
+              <h2>Number rarity odds</h2>
+              <span>Exact probability from the scoring table</span>
             </div>
             <TierMatrix chests={CHESTS} />
           </section>
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Shop chest rewards by rarity</h2>
-              <span>Weights sum to 100% in every tier</span>
+              <h2>Reward tables</h2>
+              <span>By rolled number rarity</span>
             </div>
             <RewardTierGrid
               tableMap={CHEST_REWARD_TABLES}
@@ -479,10 +505,9 @@ export default function ChestOddsPage({ owned = [], onBack }) {
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Vault exclusive auras</h2>
+              <h2>Vault auras</h2>
               <span>
-                {ownedVaultCount}/{CHEST_AURAS.length} owned · Permanent, kept
-                across Rebirth
+                {ownedVaultCount} / {CHEST_AURAS.length} owned · permanent
               </span>
             </div>
             <div className="odds-aura-grid">
@@ -525,14 +550,18 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                         )}
                       </div>
                       <p>{aura.description}</p>
-                      <div className="odds-aura-rates">
+                      <dl className="odds-aura-rates">
                         {chestRates.map((rate) => (
-                          <span key={rate.name}>
-                            {rate.name}: {formatPercent(rate.p)}
-                          </span>
+                          <div key={rate.name}>
+                            <dt>{rate.name}</dt>
+                            <dd>{formatPercent(rate.p)}</dd>
+                          </div>
                         ))}
-                        <span>Dup: +{formatEP(aura.duplicateEP)} EP</span>
-                      </div>
+                        <div>
+                          <dt>Duplicate</dt>
+                          <dd>+{formatEP(aura.duplicateEP)}</dd>
+                        </div>
+                      </dl>
                     </div>
                   </article>
                 );
@@ -542,14 +571,15 @@ export default function ChestOddsPage({ owned = [], onBack }) {
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Regular Shop aura pools</h2>
+              <h2>Shop aura pools</h2>
               <span>
-                {ownedShopCount}/{SHOP_AURA_CATALOG.length} owned · Unowned
-                auras are picked first
+                {ownedShopCount} / {SHOP_AURA_CATALOG.length} owned · unowned
+                drawn first
               </span>
             </div>
             <p className="odds-section-note">
-              Retired and event-only auras never drop from regular chests.
+              Only permanent Shop auras are eligible. Retired and event-only
+              auras do not drop here.
             </p>
             <div className="odds-shop-pools">
               {Object.entries(SHOP_AURA_POOLS).map(([poolTier, ids]) => {
@@ -566,17 +596,17 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                     <header className="odds-pool-head">
                       <h3>
                         <i style={{ backgroundColor: tierColor(poolTier) }} />
-                        {tierLabel(poolTier)} pool
+                        {tierLabel(poolTier)}
                       </h3>
-                      <span>{items.length} auras</span>
+                      <span>{items.length}</span>
                     </header>
-                    <ul className="odds-pool-chips">
+                    <ul className="odds-pool-list">
                       {items.map((aura) => {
                         const isOwned = ownedSet.has(aura.id);
                         return (
                           <li
                             key={aura.id}
-                            className={`odds-pool-chip${isOwned ? " is-owned" : ""}`}
+                            className={`odds-pool-item${isOwned ? " is-owned" : ""}`}
                           >
                             <span
                               className="odds-pool-swatch"
@@ -585,8 +615,14 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                               }}
                               aria-hidden="true"
                             />
-                            <span>{aura.name}</span>
-                            {isOwned && <Check size={11} aria-hidden="true" />}
+                            <span className="odds-pool-name">{aura.name}</span>
+                            {isOwned && (
+                              <Check
+                                size={12}
+                                className="odds-pool-check"
+                                aria-label="Owned"
+                              />
+                            )}
                           </li>
                         );
                       })}
@@ -602,35 +638,29 @@ export default function ChestOddsPage({ owned = [], onBack }) {
           <section className="odds-section">
             <div className="odds-section-head">
               <h2>
-                Season {currentSeason.index} pass chests · {currentSeason.name}
+                Season {currentSeason.index} · {currentSeason.name}
               </h2>
-              <span>
-                Earned only in the Battle Pass · Replaced every season
-              </span>
+              <span>Battle Pass only · not sold for EP</span>
             </div>
             <p className="odds-section-note">
-              Seasonal chests cannot be purchased with EP. Banked chests remain
-              in your account until you open them, even after Rebirth or season
-              end.
+              Pass chests rotate with each season. Banked chests stay on your
+              account until opened, including across Rebirth.
             </p>
             <ChestSummaryCards chests={seasonalChests} formatEP={formatEP} />
           </section>
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Number rarity matrix</h2>
-              <span>Chance the 6-digit number lands in each tier</span>
+              <h2>Number rarity odds</h2>
+              <span>Exact probability from the scoring table</span>
             </div>
             <TierMatrix chests={seasonalChests} />
           </section>
 
           <section className="odds-section">
             <div className="odds-section-head">
-              <h2>Season {currentSeason.index} aura drop rates</h2>
-              <span>
-                Current season pass auras only · Unlocks early or pays duplicate
-                EP
-              </span>
+              <h2>Season {currentSeason.index} pass auras</h2>
+              <span>Active season only · permanent</span>
             </div>
             <div className="odds-aura-grid">
               {seasonalAuras.map((aura) => {
@@ -673,17 +703,21 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                         )}
                       </div>
                       <p>
-                        Drops from {tierLabel(aura.minTier)} or higher numbers
-                        inside Season {currentSeason.index} pass chests.
+                        Available from {tierLabel(aura.minTier)} or higher draws
+                        in Season {currentSeason.index} pass chests.
                       </p>
-                      <div className="odds-aura-rates">
+                      <dl className="odds-aura-rates">
                         {chestRates.map((rate) => (
-                          <span key={rate.name}>
-                            {rate.name}: {formatPercent(rate.p)}
-                          </span>
+                          <div key={rate.name}>
+                            <dt>{rate.name}</dt>
+                            <dd>{formatPercent(rate.p)}</dd>
+                          </div>
                         ))}
-                        <span>Dup: +{formatEP(aura.duplicateEP)} EP</span>
-                      </div>
+                        <div>
+                          <dt>Duplicate</dt>
+                          <dd>+{formatEP(aura.duplicateEP)}</dd>
+                        </div>
+                      </dl>
                     </div>
                   </article>
                 );
@@ -694,8 +728,8 @@ export default function ChestOddsPage({ owned = [], onBack }) {
           {seasonalTable && (
             <section className="odds-section">
               <div className="odds-section-head">
-                <h2>Season {currentSeason.index} reward table by rarity</h2>
-                <span>Weights sum to 100% in every tier</span>
+                <h2>Season {currentSeason.index} reward tables</h2>
+                <span>By rolled number rarity</span>
               </div>
               <RewardTierGrid
                 tableMap={seasonalTable}

@@ -51,7 +51,7 @@
     meta.setAttribute(
       "content",
       choice === "season-3-pass" && document.documentElement.dataset.passTheme
-        ? "#181410"
+        ? "#130f0a"
         : resolved === "dark"
           ? "#101317"
           : "#fafafa",

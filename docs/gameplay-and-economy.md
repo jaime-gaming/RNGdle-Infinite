@@ -13,7 +13,7 @@ Every normal roll draws uniformly from `1,000,001` integers (`0` through `1,000,
 | Epic     |  22,293 |     50,003 |  5.00% |
 | Anomaly  |  35,469 |     39,997 |  4.00% |
 | Mythic   | 162,292 |      7,925 |  0.79% |
-| GODLY    | 500,000 |      2,075 |  0.21% |
+| Godly    | 500,000 |      2,075 |  0.21% |
 
 ## Chests (`src/chests.js`)
 
@@ -27,7 +27,7 @@ Shop chests live in **Shop → Chests** (`/shop/chests`) and are bought solely w
 | Rare Chest   | `chest-rare`   |    480,000 | Rare+    |   249,970 |          0.607 |           0.544 |
 | Epic Chest   | `chest-epic`   |    950,000 | Epic+    |   100,000 |          0.575 |           0.523 |
 | Mythic Chest | `chest-mythic` |  3,200,000 | Mythic+  |    10,000 |          0.587 |           0.549 |
-| GODLY Chest  | `chest-godly`  |  6,000,000 | GODLY    |     2,075 |          0.576 |           0.536 |
+| Godly Chest  | `chest-godly`  |  6,000,000 | Godly    |     2,075 |          0.576 |           0.536 |
 
 ### Season 3 Battle Pass chests (pass-only, non-purchasable)
 

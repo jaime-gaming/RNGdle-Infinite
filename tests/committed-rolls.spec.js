@@ -208,7 +208,7 @@ test("invalid pending data is rejected, and temporary recovery never restores sp
   expect(recoverUnsavedRolls(recovered, temporary)).toBe(recovered);
 });
 
-test("GODLY starts at 500,000 EP with exact population odds, ten seeded stars and the supplied palette", async ({
+test("Godly starts at 500,000 EP with exact population odds, ten seeded stars and the supplied palette", async ({
   page,
 }) => {
   expect(manifest.tiers.findLast((t) => 499999 >= t.minEP).id).toBe("mythic");
