@@ -356,8 +356,10 @@ export default function ActivityFeed({
           title: "Copied for Discord",
           text:
             result.reason === "guest"
-              ? "Sign in for direct posting — formatted roll copied to clipboard."
-              : "Discord highlight copied to clipboard.",
+              ? "Formatted roll copied to clipboard for Discord."
+              : result.reason === "unconfigured"
+                ? "Copied to clipboard — paste into Discord (direct server posting is not connected yet)."
+                : "Discord highlight copied to clipboard.",
         });
       } else {
         notify?.({

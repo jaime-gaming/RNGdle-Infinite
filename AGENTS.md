@@ -38,37 +38,25 @@ Black Friday 2026 is retired. `src/black-friday.js` keeps only the limited
 (`{ id, spent, stamps, skinEarned }`); there is no sale UI, pricing or branding
 left. `sale-reward` history rows stay parseable and visible.
 
-RNGmas 2026 and the Battle Pass are the live event exceptions. RNGmas runs from
-1 December 2026 to 2 January 2027 (UTC) in `src/rngmas.js`: the temporary
-Frostfall theme in the Appearance menu (December 1–January 2, after First Light), a 24-door advent calendar on
-`/shop/rngmas`, and five weekly activities. The shop shelf presents the advent tree, reward collection, gift market and exchange; weekly chapters and missions live in Tasks. A door is claimable only on its December UTC day; door 24 pays the Gingerbread aura and the
-Christmas Day-only star pays the RNGmas Star aura. Golem Smash uses the next normal online roll as damage after preparing a paid strike.
-`progress.rngmas` (`{ id, claimed, ornaments, frostfallKeepsake, finale,
-golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`) is
-part of the save contract and survives every reset, like permanent cosmetics.
-`ornaments.claimed` holds the four ornament-track receipts; `frostfallKeepsake`
-is derived from the full-tree receipt and keeps the Frostfall theme in the
-Appearance menu after the event closes.
-
-RNGmas combines RNGween mission/aura art with Black Friday-style offer cards and a stall-visit passport; neither retired event is reactivated. The page
-decoration is `src/components/RngmasDecor.jsx`: a fixed, `aria-hidden`,
-`pointer-events: none` layer behind `#root` (which gets `isolation: isolate`),
-aligned under the header, that sets `data-season="rngmas"` while the season is
-live and takes it away afterwards. It draws snow banks, pines, gifts, bells,
-garlands and a 22-flake snowfall; `is-reduced-motion` keeps the picture and
-drops every animation. The eight actively offered event auras and three winter pass auras use
-`src/components/RngmasAura.jsx` plus `src/rngmas-auras.css`, which reuse the
-shared `.aura-*` ornament rules from `rngween-auras.css` (seal, filigree,
-crest, guardians, motes) instead of Black Friday's flat box paint. Keep new
-event art in that shape: hand-drawn marks in `game-icons.jsx`, SVG ornaments,
-CSS keyframes, and a reduced-motion path for each.
+RNGmas 2026 and New Year's Eve 2026 are retired (as of `v0.7`, 3 January 2027).
+`src/rngmas.js` is parse-only: active advent doors, weekly activities, golem
+smash, snow decorations, NYE hourly multipliers, Gift Cabin, winter sandboxes
+and the unused `three` dependency are removed. Earned permanent winter auras,
+companion skins (`src/winter-companions.js`), the permanent `Frostfall (keepsake)`
+theme (`src/frostfall-keepsake.css`), legacy winter history rows
+(`winter-daily`, `winter-ornament`, `advent-claim`, `winter-cabin`,
+`winter-reward`, `winter-market`, `winter-exchange`, `golem-smash`,
+`golem-reward`), `progress.rngmas` receipts and internal `events["rngmas-2026"]`
+participation markers remain part of the save contract and survive every reset.
+New rolls never stamp `events["rngmas-2026"]`.
 
 Dev builds honour
 `VITE_GAME_PREVIEW_AT` (a UTC epoch in milliseconds) to shift the shared game
 clock for previews; production ignores that variable, and Playwright forces it
-off so date-sensitive tests remain deterministic. A preview must never be pinned to a stale season: `.env.test`
-and `.env.development` both leave the clock at 0 (the real calendar day), and
-only `npm run sandbox:winter` freezes a date, by passing it in the environment.
+off so date-sensitive tests remain deterministic. `.env.test` and
+`.env.development` both leave the clock at `0` (the real calendar day).
+`src/preview-seed.js` seeds local synthetic accounts strictly under
+`import.meta.env.DEV` and must never enter production `dist/` bundles.
 
 Browsing never needs an account. `cloudGameAccess` may refuse persistent play,
 but Shop, Pass, Tasks, Badges and History still render for a visitor with no
@@ -85,65 +73,43 @@ retry loops quiet and bounded: anything that reschedules itself must keep its
 timer in a ref, clear it on cleanup, and stop after a fixed number of attempts
 (`PASS_SWITCH_RETRIES`).
 
-Frostfall and the RNGmas pass share one seasonal accent for their interfaces.
-`RNGMAS_TEMPORARY_THEMES` entries carry an `accent`, `main.jsx` writes it to
-`--season-accent`, and `rngmas.css` mixes every surface from it. The RNGmas
-2026 Battle Pass does not offer a separate page-wide appearance theme; a future
-season may opt in through its own configuration. Adding a Frostfall skin means
-adding an accent, not a separate palette.
+Audio is strictly limited to user-controlled notification sounds
+(`src/notifications.js`). Do not add gameplay, chest, or upgrade sound effects.
 
-New Year's Eve (`src/new-year.js`) runs an hourly world event across all of
-31 December UTC. Each hour has its own name, accent and EP multiplier
-(`NEW_YEAR_HOURS`), rising to ×5 in the last hour, and it costs the player
-nothing: `newYearMultiplier` is a free factor that stacks on top of their own
-boosts. A roll keeps the rate of the hour it was rolled in, so a late save never
-loses an event it earned. `src/components/NewYearBanner.jsx` + `new-year.css`
-render the countdown above the header, one day before and during the event, and
-must stay a single small ticking leaf so the boards do not re-render each
-second. Special & Limiteds banners
-and wardrobe filters appear only when the save owns an event aura. Aura cards
-have a rarity preview. Moving reveal digits are lighter than landed digits
-using opacity only, without adding backgrounds, borders, underlines or other
-decorations.
+Special & Limiteds banners and wardrobe filters appear only when the save owns
+an event aura. Aura cards have a rarity preview. Moving reveal digits are
+lighter than landed digits using opacity only, without adding backgrounds,
+borders, underlines or other decorations. Keep new event/vault aura art built
+in code: hand-drawn marks in `game-icons.jsx`, SVG ornaments (`VaultAura.jsx`,
+`RngmasAura.jsx`), CSS keyframes and a reduced-motion path for each.
 
 The Battle Pass (`src/battle-pass.js`) uses individually configured season
 end dates or durations. Only launched seasons are listed; a successor requires
 an explicit code update, and the interface must not reveal its name or date in
-advance. Only the RNGmas pass runs (December 1 – January 2 UTC); First Light is
-retired and no pass covers the dates before it. The live season's accent is
-shared by `/pass` and the active Pass navigation animation. A pass-specific
-temporary theme is opt-in per season; RNGmas 2026 does not offer one (the
-separate Frostfall appearance theme remains). Every pass mission — daily,
-weekly and season milestones — is listed on the Tasks page in its own section;
-`/pass` keeps the reward track. BPEP advances the pass but is not a shop wallet. Once
-the 15,000-BPEP track is complete, every additional BPEP earned from an online
-roll or mission automatically converts to 100 EP; BPEP left over from the
-reward that completes the track converts too. The optional premium track is
-bought with EP, never real money. Levels 5, 15 and
-25 add a consumable boost charge (the premium track pays two) without touching
-their EP, the season milestone `pass-season-boost` pays one more, and one charge
-a day can be bought for `PASS_BOOST_PRICE` EP. Windows run one at a time and
-queue behind each other (`boostWindows`, `activateBoost`, `BOOST_QUEUE_LIMIT`):
-a charge of the running boost extends its own window, a different boost waits
-its turn, and only the running window multiplies banked roll EP through
-`boostMultiplier(progress, skills, at)`. Past level 30, `progress.battlePass.overflow`
-counts the BPEP banked after the track for display only: the flat 100 EP per
-BPEP is the whole rule, with no milestone table, bonus tier or extra cosmetic.
-Keep it that way — a second reward rule past the end is what made the panel
-confusing. Charges and the overflow
-counter survive a season change, Rebirth, Prestige, Rollback and Fresh Start. Reward tracks are visible,
-each reward claims once, and earned rewards are delivered automatically when a
-season closes. `progress.battlePass` survives Rebirth, Prestige, Rollback and
-Fresh Start. The pass and other dated gameplay use the shared
-`VITE_GAME_PREVIEW_AT` dev clock; production ignores it, and Playwright overrides
-it to keep tests on the real fixture time. Pass auras and the Prism Axolotl
-variant are permanent cosmetics once
-claimed. `rebirthKeptPurchases` in `src/rebirth.js` mirrors the reducer's keep
-rule (aura or `passReward`); the Rebirth page and Fresh Start read it instead of
-guessing from product kinds, so a `pet-variant` is never listed as handed back.
-Badge gates round up over `BADGE_TOTAL`, so each rung prints the exact badge
-count beside the round share (`badgeGatePercent`) and never the nominal slice.
-Only rolls fund a cycle gate.
+advance. **Season 3 (`season-3`, _Chests, Chests, Chests!_)** runs from
+**January 3, 2027 to January 30, 2027 at 00:00 UTC** (`#ff9f1c`, opt-in site-wide
+`season-3-pass` theme via `public/theme-init.js`). Seasons 1 (_First Light_)
+and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`). Every pass mission —
+daily, weekly and season milestones — is listed on the Tasks page in its own
+section; `/pass` keeps the reward track and banked seasonal chest launchers.
+BPEP advances the pass (`30` levels × `500 BPEP` = `15,000 BPEP`) and is not a
+shop wallet. Past level 30, every `500` overflow BPEP grants `1` free banked
+**Season 3 Chest** (`chest-s3-common`). Every track chest stop displays
+`Season 3 Chest` and opens a full-screen 4-click rarity upgrade stage
+(`ChestUpgrade.jsx`, same vault chest with 6 small decorative digit slots) that
+can upgrade **only chest rarity** (`Common → Rare → Epic`), never the rolled
+number. The optional premium track is bought with EP (`2,000,000 EP`), never
+real money. Boost windows run one at a time and queue behind each other
+(`boostWindows`, `activateBoost`, `BOOST_QUEUE_LIMIT`). Charges, banked chests
+and overflow survive season change, Rebirth, Prestige, Rollback and Fresh Start.
+Reward tracks are visible, each reward claims once, and earned rewards deliver
+automatically when a season closes. `progress.battlePass` survives Rebirth,
+Prestige, Rollback and Fresh Start. Pass auras (`Vault Latch`, `Gilded Seam`)
+and previously earned companion variants stay permanent once claimed.
+`rebirthKeptPurchases` in `src/rebirth.js` mirrors the reducer's keep rule (aura
+or `passReward`). Badge gates round up over `BADGE_TOTAL`, so each rung prints
+the exact badge count beside the round share (`badgeGatePercent`). Only rolls
+fund a cycle gate.
 
 Original project material is licensed under CC BY-NC 4.0; third-party assets
 and dependencies retain their own licenses and notices. See `LICENSE` and
@@ -173,13 +139,14 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   data, records repairs and backs up original bytes. New fields need a default
   in `emptyProgress()`, defensive parsing, and a malformed-save test.
 - **Compressed primary saves.** `writeDeviceSave` always writes the bounded
-  gzip, compact-key, Base85 envelope (older Base64 and plain JSON saves remain
-  readable); a failed write leaves the previous save untouched. Always read
-  via `parseProgress`/`parseAndRepairProgress` (or decode with
-  `unpackVaultSave` for raw JSON consumers). Never delete history, recovery
-  slots or owner markers to fit a new save. The activity log keeps 12,500
-  entries and warns at 10,000. Rebirth markers, bookmarked rolls and event
-  records are protected from cap pruning and bulk deletion.
+  `rngvault4:` deflate, columnar-roll, compact-key, Base85 envelope (older
+  `rngvault3:`/`rngvault2:`/`rngvault1:` and plain JSON saves remain readable);
+  a failed write leaves the previous save untouched. Always read via
+  `parseProgress`/`parseAndRepairProgress` (or decode with `unpackVaultSave` for
+  raw JSON consumers). Never delete history, recovery slots or owner markers to
+  fit a new save. The activity log keeps `20,000` entries and warns at `17,500`.
+  Rebirth markers, bookmarked rolls (`25` max) and event records are protected
+  from cap pruning and bulk deletion.
 - **Cloud save precedence is deliberate.** On first Firebase sign-in, import an
   unowned local save only when that user's Firestore document is missing. Never
   copy a save marked as belonging to another auth user. Reconcile durable game
@@ -249,10 +216,9 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   service-account credentials in source or build output.
 - **UTC for calendar labels.** Daily/weekly task periods use UTC (`Date.UTC`,
   `getUTC*`, `timeZone: "UTC"`). Gameplay timers use `gameNow()` in
-  `src/game-clock.js`; `Date.now()` is for non-gating timestamps. The event-gated
-  systems are RNGmas (`src/rngmas.js`) and the individually scheduled Battle
-  Pass seasons (`src/battle-pass.js`). Nothing else gates gameplay by calendar
-  date.
+  `src/game-clock.js`; `Date.now()` is for non-gating timestamps. The active
+  date-gated system is the individually scheduled Battle Pass
+  (`src/battle-pass.js`). Retired event markers remain parse-only.
 - **Routes are client paths.** `src/router.js` owns paths such as `/shop/auras`
   and `/profile/<username>`. The Worker serves the app at the domain root; its `assets.not_found_handling: single-page-application` serves
   `index.html` for direct route loads, and `public/_headers` keeps HTML and the
@@ -264,7 +230,7 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   task collection.
 - `rngweenLimited` keeps the permanent aura and Hexbound ownership receipts;
   currency, temporary purchases and retired gameplay state are discarded.
-- `events` stores attendance timestamps. The retired RNGween marker remains parse-only; RNGmas records the first successful online roll or valid event action during its live window. Attendance survives every reset, including Fresh Start.
+- `events` stores attendance timestamps. Retired event markers (`rngween-2026`, `black-friday-2026`, `rngmas-2026`) remain parse-only and verify profile event tags in `src/event-badges.js` (`RNGween2026`, `BlackFriday2026`, `RNGmas2026`; Battle Pass seasons are not event badges). Attendance survives every reset, including Fresh Start.
 - `rngween-*` activity rows stay parseable, visible in history and included in
   historical totals. Their event modules, shops and actions are retired.
 - `preservePermanentCosmetics` protects owned cosmetics when same-profile
@@ -287,11 +253,6 @@ golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`)
   so the wardrobe can show it, and `parseRngmas` re-derives `frostfallKeepsake`
   from the `ornaments-24` receipt. Junk or foreign records are repaired to an
   empty one.
-- `rngmas.festival.daily` (`src/winter-daily.js`) stores one UTC day key, the
-  per-task counts, the collected final digits and the claimed task ids. A
-  record from another day resets on parse; counts are bounded by each task's
-  goal. Three tasks rotate per day from `WINTER_DAILY_POOL`, and the reducer
-  claims them through `claim-winter-daily` exactly once.
 - `advent-claim`, `golem-smash` and `golem-reward` activity rows stay parseable
   and visible in history.
 - `battlePass` keeps the current season, BPEP, premium flag, claimed rewards,
@@ -368,31 +329,33 @@ golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`)
 
 ## Source map
 
-| Path                                             | Responsibility                                                              |
-| ------------------------------------------------ | --------------------------------------------------------------------------- |
-| `src/main.jsx`                                   | App shell, routes, roll wiring and account/profile presentation.            |
-| `src/progress.js`                                | Save format, migrations, repair, reducer and legacy receipt parsing.        |
-| `src/use-progress.js`                            | Local persistence and transactional cloud reconciliation.                   |
-| `src/firebase.js`, `src/use-firebase-auth.js`    | Firebase clients, email/Google auth and provider linking.                   |
-| `src/cloud-save.js`                              | Firestore CRUD, save comparison and browser ownership/cache/recovery.       |
-| `firestore.rules`                                | Per-UID Firestore access policy.                                            |
-| `src/roll.worker.js`, `src/random.js`            | Worker-based roll scoring and random source.                                |
-| `src/badges.js`, `src/infinite-badges.js`        | Badge definitions, families and metadata.                                   |
-| `src/pets.js`, `src/skills.js`, `src/rebirth.js` | Companions, skills, rebirth, prestige and rollback rules.                   |
-| `src/tasks.js`, `src/history-tally.js`           | Daily/weekly tasks and historical profile totals.                           |
-| `src/shop-data.js`                               | Products, shelves, aura families and timing upgrades.                       |
-| `src/rngmas.js`, `src/use-rngmas.js`             | RNGmas schedule, advent calendar, golems and rewards.                       |
-| `src/winter-daily.js`                            | UTC daily task rotation, progress and claim helpers.                        |
-| `src/rngmas.css`, `src/rngmas-auras.css`         | RNGmas shelf, snow decoration and winter aura art.                          |
-| `src/changelog.js`, `src/app-update.js`          | Release notes, unseen-version marker and update identity.                   |
-| `src/components/`                                | Game, account and profile UI.                                               |
-| `src/*.css`                                      | Feature styles; `src/mobile.css` is loaded last.                            |
-| `tests/`                                         | Playwright specs; `tests/helpers/` contains shared test setup.              |
-| `tools/`                                         | Worker builds and smoke tests, data preparation and audits.                 |
-| `wrangler.jsonc`                                 | Cloudflare Worker name, `dist/` static assets, SPA fallback, custom domain. |
-| `public/_headers`                                | Update-safe static caching and security headers on the Worker.              |
-| `wrangler.jsonc`                                 | Worker bindings, route, observability and deployment configuration.         |
-| `media/`                                         | README screenshots generated by `tools/screenshots.mjs`.                    |
+| Path                                             | Responsibility                                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `src/main.jsx`                                   | App shell, routes, roll wiring and account/profile presentation.                        |
+| `src/progress.js`                                | Save format, migrations, repair, reducer and legacy receipt parsing.                    |
+| `src/use-progress.js`                            | Local persistence and transactional cloud reconciliation.                               |
+| `src/firebase.js`, `src/use-firebase-auth.js`    | Firebase clients, email/Google auth and provider linking.                               |
+| `src/cloud-save.js`                              | Firestore CRUD, save comparison and browser ownership/cache/recovery.                   |
+| `firestore.rules`                                | Per-UID Firestore access policy.                                                        |
+| `src/roll.worker.js`, `src/random.js`            | Worker-based roll scoring and random source.                                            |
+| `src/badges.js`, `src/infinite-badges.js`        | Badge definitions, families and metadata.                                               |
+| `src/pets.js`, `src/skills.js`, `src/rebirth.js` | Companions, skills, rebirth, prestige and rollback rules.                               |
+| `src/tasks.js`, `src/history-tally.js`           | Daily/weekly tasks and historical profile totals.                                       |
+| `src/shop-data.js`                               | Products, shelves, aura families and timing upgrades.                                   |
+| `src/chests.js`, `src/chests.css`                | Shop & seasonal chest tables, pity, drops, tier pet pools and full-screen vault styles. |
+| `src/event-badges.js`, `src/discord-webhook.js`  | Verified historical event markers and optional cached Discord webhook sharing client.   |
+| `src/discord-api.js`, `src/roll-arbiter.js`      | Worker Discord webhook endpoints and multi-device Cloud roll timestamp arbitration.     |
+| `src/rngmas.js`, `src/frostfall-keepsake.css`    | Parse-only retired RNGmas compatibility and permanent Frostfall keepsake theme.         |
+| `src/rngmas-auras.css`, `src/vault-auras.css`    | Winter aura art and unified Vault/Season 3 overflowing aura frames.                     |
+| `src/changelog.js`, `src/app-update.js`          | Release notes, unseen-version marker and update identity.                               |
+| `src/components/`                                | Game, account and profile UI.                                                           |
+| `src/*.css`                                      | Feature styles; `src/mobile.css` is loaded last.                                        |
+| `tests/`                                         | Playwright specs; `tests/helpers/` contains shared test setup.                          |
+| `tools/`                                         | Worker builds and smoke tests, data preparation and audits.                             |
+| `wrangler.jsonc`                                 | Cloudflare Worker name, `dist/` static assets, SPA fallback, custom domain.             |
+| `public/_headers`                                | Update-safe static caching and security headers on the Worker.                          |
+| `wrangler.jsonc`                                 | Worker bindings, route, observability and deployment configuration.                     |
+| `media/`                                         | README screenshots generated by `tools/screenshots.mjs`.                                |
 
 ## Commands
 
@@ -487,10 +450,9 @@ Playwright uses `CHROMIUM_PATH` when provided. Some environments need
 Chromium binary. Keep realistic reveal/cooldown timing in tests; set a longer
 test timeout rather than changing game timers.
 
-RNGmas gates calendar doors and golem weeks by date. Specs that assert exact
-advent windows, golem HP or rewards pin the virtual clock — `page.clock.install()`
-with a fixed time, or `pauseClockAt` inside `tests/rngmas.spec.js` — and must
-never depend on the real calendar date.
+Battle Pass seasons gate active availability by UTC date. Specs that assert
+season boundaries or rewards pin the virtual clock (`page.clock.install()` or
+`gameNow` overrides) and must never depend on the real calendar date.
 
 ## Product rules
 
@@ -514,10 +476,10 @@ never depend on the real calendar date.
   validation, presentation and pinned tests.
 - **Profile URLs** use `/profile/<username>`; bare `/profile` is the guest or
   account setup page. The profile logo is uploaded by clicking its picture.
-- **History remains valuable.** The log keeps 12,500 entries and warns at
-  10,000. Automatic caps and bulk deletion preserve rebirth markers, bookmarked
-  rolls and event receipts; removed roll totals stay archived. Fresh Start
-  retains event receipts while clearing ordinary history.
+- **History remains valuable.** The log keeps `20,000` entries and warns at
+  `17,500`. Automatic caps and bulk deletion preserve rebirth markers, bookmarked
+  rolls (`25` max) and event receipts; removed roll totals stay archived. Fresh
+  Start retains event receipts while clearing ordinary history.
 - **Presentation settings do not affect odds, EP, prices or timings.** Offline
   rolls pay EP and enter history; skills charge online only.
 - **Offline Roller pays on its own screen.** `src/components/OfflineRewards.jsx`
@@ -606,11 +568,13 @@ rather than guessing.
 
 - **Bug fixes never rewrite release notes.** Preserve all existing `src/changelog.js` entries verbatim during a bug fix. Record implementation/QA notes separately. Presentation-only capitalization is fine; add release notes only for an explicitly requested new release.
 
-## v0.7 status summary
+## v0.7 status summary (2027-01-03)
 
-- **Chests (`src/chests.js`, `src/components/ChestOpening.jsx`, `src/components/ChestsShelf.jsx`, `src/components/ChestArt.jsx`, `src/chests.css`):** Five compact rarity vaults (`chest-common`, `chest-rare`, `chest-epic`, `chest-mythic`, `chest-godly`) bought with EP in **Shop → Chests** (`/shop/chests`). Buying a chest opens the dedicated full-screen vault view (hiding `<header>`, `<footer>`, and `<MobileTabBar>`) with six individually clickable rectangular slots showing numbers and rarity only (no badges, skills, or companions applied). `pendingChest` commits atomically across reloads (`chest-buy`, idempotent `chest-reveal-slot`, `chest-complete`); payouts never pad `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly in `spent`.
+- **Chests (`src/chests.js`, `src/components/{ChestOpening,ChestUpgrade,ChestsShelf,ChestOddsPage,ChestArt}.jsx`, `src/chests.css`):** Five compact rarity vaults (`chest-common` `165k`, `chest-rare` `480k`, `chest-epic` `950k`, `chest-mythic` `3.2M`, `chest-godly` `6.0M` EP) bought with EP in **Shop → Chests** (`/shop/chests`), plus non-purchasable seasonal pass chests (`chest-s3-common`, `chest-s3-rare`, `chest-s3-epic`) and full odds charts at `/shop/chests/odds`. Opening enters a silent `100dvh` full-screen stage with **six manual single-digit wheels** forming **one rolled number** and granting **one reward** (numbers and rarity only; no `"Spin all"` button; inactivity `"Click!"` nudge). Claiming a Battle Pass `Season 3 Chest` opens the silent 4-click rarity upgrade stage (`ChestUpgrade.jsx`) on the same vault chest with **six small decorative digit slots**, upgrading only chest rarity (`Common → Rare` `15%`, `Rare → Epic` `16%`; `52.20%`/`36.20%`/`11.60%`). Companion drops use tier-scoped `CHEST_PET_POOLS`; separate `shop`/`seasonal` pity counters persist (`7`/`6` special, `16`/`11` soft `×1.5`, `24`/`16` hard aura); normal online rolls can drop chests (`0.45%` shop + `0.20%` seasonal = `0.65%` combined; offline excluded). Base EV ratios are monotonically `0.619` → `0.539` (Shop) and `0.615` → `0.564` (Season 3). `pendingChest` and `pendingChestUpgrade` commit atomically; payouts never pad `cycleEarnedEP`; `history-tally.js` counts `chest-open` strictly in `spent`.
 - **RNGmas 2026 & NYE 2026 retirement (`src/rngmas.js`, `src/frostfall-keepsake.css`):** Active gameplay, decorations, sandboxes, New Year's Eve multiplier, and unused `three` package are removed. Parse-only `src/rngmas.js` preserves earned permanent auras, companion skins (`src/winter-companions.js`), `Frostfall (keepsake)` theme, legacy winter history rows, and internal-only `events["rngmas-2026"]`. New rolls do not stamp `events["rngmas-2026"]`.
-- **Battle Pass Season 3 (_Quiet Frost_, `src/battle-pass.js`):** Active `2027-01-02` → `2027-02-01` UTC (`#a5b4fc`) with `pass-zero-mark` (free 10), `pass-silver-thread` (premium 20), and `pass-horizon-crown` (premium 30). Seasons 1 (_First Light_) and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`), keeping earned cosmetics, history, and archive labels readable. `passRewardsFor` always resolves to the live season; `parseAndRepairProgress` guards receipt repair by `seasonId`.
+- **Battle Pass Season 3 (_Chests, Chests, Chests!_, `src/battle-pass.js`):** Active `2027-01-03` → `2027-01-30` UTC (`#ff9f1c`, optional global `season-3-pass` theme via `public/theme-init.js`) with `pass-zero-mark` (_Vault Latch_, free 10), `pass-silver-thread` (_Gilded Seam_, premium 20), 10 unified `Season 3 Chest` track stops, and `1` free `Season 3 Chest` per `500` overflow BPEP past level 30. Seasons 1 (_First Light_) and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`). `passRewardsFor` always resolves to the live season; `parseAndRepairProgress` guards receipt repair by `seasonId`.
+- **Profiles, verified event markers & optional Discord sharing (`src/event-badges.js`, `src/discord-api.js`, `src/discord-webhook.js`):** Verified historical special-event markers (`RNGween2026`, `BlackFriday2026`, `RNGmas2026` only — no Battle Pass season badges) render as inline `@event:[...]` bio pills and toggleable username badges. Optional Worker webhook endpoints (`GET /api/discord/status`, `POST /api/discord/share` with `DISCORD_WEBHOOK_URL`) fall back to zero-error clipboard sharing via cached status checks when unconfigured.
+- **Tasks, History, Saves & Audio:** `36` daily / `38` weekly tasks across `25` metrics (`125k`/`650k` bonuses); `20,000`-entry history (`rngvault4:`, `17,500` warning) with collapsible offline batches, slim log rows, and category cleanup; `src/roll-arbiter.js` multi-device Cloud roll arbitration; audio strictly limited to notification sounds (`src/notifications.js`).
 - **Docs (`docs/`):** Structured technical documentation lives in `docs/README.md`, `docs/architecture.md`, `docs/gameplay-and-economy.md`, `docs/cloud-and-security.md`, and `docs/releasing.md`.
 
 ## Integrated Cloud fallback patch
@@ -640,166 +604,6 @@ exhausted-budget recovery and the actual hook timer boundary. Client tests rejec
 invalid timing, skills and error-envelope security changes while preserving the
 request ID. Live binding/secret availability still needs a production check;
 local tests cannot certify it.
-
-## December 1 launch and weekly economy
-
-First Light ends and the RNGmas pass/Frostfall begin on December 1 UTC. RNGmas
-ends January 2 UTC; the dev preview stays December 17. Weeks: Golem Smash,
-Christmas market, Snowcoin exchange, Gift workshop and Midnight countdown.
-The market opens December 1 and adds stalls over time; the exchange opens December 15. Both stay available
-until the event ends, independently of their chapter's expiring aura claim.
-
-One primary settled online roll earns one Snowcoin; Auto-Roll counts, offline
-and extra skill results do not. The wallet caps at 1,000,000. Exchange is one-way,
-10,000 EP per coin, maximum 200 converted per event. Each market offer grants
-boost charges once; three distinct purchases complete the market chapter and
-100 converted coins complete the exchange chapter. These two chapters grant
-no EP. `snowcoinsEarned`, `snowcoinsExchanged` and distinct `marketPurchases`
-are durable reconciliation dimensions; the decreasing wallet is not. Never
-merge currencies from different profiles. Retain legacy chapter IDs, counts,
-auras and historical rows. Currency and receipts survive resets and reloads.
-New `winter-exchange` and `winter-market` history rows are parsed defensively.
-
-An ended maintenance window overrides stale provider flags. While maintenance
-is active, the normal draw path commits locally without first requesting a Cloud
-roll or activating an outage marker; backup/publishing/deletion remain paused.
-Keep account ownership and known server restrictions intact. The render integrity
-suite exercises the real status store and progress hook for this path.
-
-## Winter zones and universal Christmas mode
-
-Appearance always exposes Christmas mode under its TEMPORAL group, alongside
-available temporary themes. It is a `menuitemcheckbox` with an independent visual
-switch, persistent device setting, accessible description and existing menu
-keyboard support. It does not change the selected color theme. Decoration is
-still event-gated; the preference is configurable outside the event. Never hide
-all seasonal scenery at the phone/tablet breakpoint: scale ornaments and keep
-snow banks and lights behind the content without intercepting input.
-
-`WinterChapters` renders five linked chapter destinations in Tasks. Each
-`?event=rngmas&week=<id>` page has its own scene and can be opened directly;
-other chapters can be explored, but only the live chapter awards its aura. The market and exchange live in Shop and remain usable after their chapter ends until January 2. Summaries
-distinguish collected, ready, live, upcoming and closed states. The stall passport derives its marks
-from existing purchase receipts, not a new stamp currency.
-
-Chapter rewards now use `week.coins`, `week.boost` and `week.charges`: Golem
-50 coins + 2 Overdrive; market 15 + 2 Spark; exchange 25 + 2 Surge; workshop
-35 + 2 Surge; countdown 50 + 3 Overdrive. Existing auras and EP amounts remain.
-Currency/boosts are granted atomically with the completion receipt. Legacy claims
-are never replayed for extra bonuses, and parser repairs never mint those bonuses.
-No new save fields, odds changes, price discounts on base products or cooldown
-changes were introduced. All new scene, expansion and switch motion has a
-reduced-motion path. Keep source/release changelog history untouched.
-
-## Launch preparation: festival
-
-Christmas mode shows its name, date range, on/off state and activation switch
-under TEMPORAL, without an explanatory paragraph. Keep its existing accessible
-checkbox state, persistence and responsive decoration behavior.
-
-`src/winter-festival.js` defines three season-long tasks, four explicitly timed
-live activities. RNGmas offers eight event auras, five companion skins and one
-full-tree keepsake aura, plus three separate pass auras. Historical aura identities stay parseable but
-are not offered by new missions or the market. The saved `rngmas.festival` record has bounded roll/
-7-containing counters, distinct final digits, task claims and per-live-window
-count/digit/claim receipts. Default, parse and compare all dimensions. Main online
-settlement updates it once; extra skill/offline rolls never count. The gift drive
-is four paid 5-Snowcoin in-game parcels, not a real-world donation. All tasks and
-live claims validate their UTC window in the reducer. Market companion-skin offers grant
-permanent ownership without boost charges. Preserve all old receipts and resets.
-
-### Event ornament track and daily warm-up
-
-The Advent tree carries two extra reward layers beside the single doors:
-
-- **Ornament track** (`ORNAMENT_MILESTONES` in `src/rngmas.js`). Four paid
-  stops at 6 / 12 / 18 / 24 lit doors, claimed through
-  `claim-ornament-milestone`. Rewards are EP, Snowcoins and banked boost
-  charges; the 24-door stop also grants the Golden Ticket keepsake and
-  `frostfallKeepsake`. Stops are `data-ready` / `data-claimed`, so the bar and
-  the buttons stay legible without colour alone. The milestone is only
-  reachable when `claimed.length` already covers `milestone.at`, and every
-  claim is re-validated in the reducer.
-- **Daily warm-up** (`src/winter-daily.js` plus `DailyTasks` in
-  `src/components/WinterTasks.jsx`). Three tasks per UTC day from a validated
-  pool, each paying EP and Snowcoins once. The panel lives above the Tasks
-  tabs, explains the UTC reset and shows a countdown. The reducer action is
-  `claim-winter-daily`; counts, digits and claims all live under
-  `rngmas.festival.daily`.
-
-`winterRewardSource(id)` returns `{ label, where, route, opensAt, closesAt,
-section }` for every winter cosmetic, and `winterRewardUnlockable(source, at)`
-is true only while that source is open. The collection card in
-`WinterFestival` uses it for the **Unlockable** badge: the badge is a real link
-to `/tasks?event=rngmas&week=<id>` or `/shop/rngmas`, and it disappears (back
-to a plain "Locked" card with the place named) once the source window closes.
-Keep `where` in plain English, one arrow path per line.
-
-### Event Tasks and seasonal settings
-
-All season missions, live activities and weekly chapter claims live in
-`Tasks → RNGmas`, implemented by `WinterTasks`. The shop only renders calendar,
-collection and Snowcoin services; do not duplicate mission claims there.
-`?event=rngmas` opens the event tab (hash fragments are canonicalized away).
-WinterChapters accepts `showServices={false}` in Tasks; market and exchange stay
-in Shop. Content surfaces and disabled event controls are opaque in every theme.
-
-Five permanent winter companion skins share the secure registry in
-`winter-companions.js`. Lantern Moth and Parcel Kit have revised artwork; Holly
-Corvid and Snow Owl come from Meteor watch and Bell relay. Base companions remain
-required to equip, with no stat changes. Existing ownership/receipts stay intact.
-
-Christmas mode is effective only in [December 1, 2026, January 2, 2027) UTC.
-SettingsProvider masks the saved preference outside this window and rejects
-out-of-season toggle updates; Appearance disables the switch and shows it off.
-The shared seasonal hook schedules the exact boundary and refreshes on focus,
-so decoration disappears without a reload. Keep stored opt-outs intact.
-
-### Expanded winter village rotation
-
-`winter-rotation.js` defines seven additional gatherings and eight contiguous
-four-day commissions. They append to WINTER_LIVE_EVENTS after the original four;
-never reorder/reuse those receipt IDs. There are now 11 gatherings and eight
-commissions, each calendar covering Dec 1–Jan 2 without gaps or overlap.
-`festival.live` stores all bounded counts/ingredient or digit sets/claim receipts;
-no daily reset deletes progress. The kitchen maps final digit modulo four to
-Sugar/Spice/Cocoa/Ginger. Adjacent pairs use unpadded decimal strings; zero is
-not a repeated pair. Only primary settled online rolls progress these rules.
-All new windows award banked boosts and Snowcoins once, no automatic activation.
-The gift drive now refunds 10 of the 20 donated Snowcoins when claimed.
-
-`winter-village.css` adds opaque evergreen/cranberry/brass surfaces, warm string
-lights, swaying reward ornaments, stamped ingredient slots and ready-state trim.
-All new motion has a reduced-motion override. `winterReadyCount` drives Tasks
-and its global ready indicator and excludes expired claims. Full calendars are
-opt-in; Now & next shows current plus the next window. Keep missions in Tasks.
-
-Market Surge/Overdrive triples now cost 40/55; `legacyPrice` preserves old 60/90
-history receipts without refunding or enabling another purchase. Historical
-receipt coin amounts and cosmetic IDs must not be silently rewritten.
-Run `npm run audit:winter` for deterministic 2,000-player-per-activity demand
-samples, calendar coverage and hard bonus-budget assertions. Added windows cap
-at 128 Snowcoins, 13 Spark charges and 2 Surge charges over the entire season.
-No new cosmetic IDs, scoring/odds/cooldown changes or unlimited farms.
-
-### November 28 release preparation
-
-The event opens Dec 1 00:00 UTC.
-Tasks and Shop expose read-only previews in the announcement period; claims and
-Christmas mode remain season-gated. `WinterEventHeader`, `WinterEventGuide` and
-`WinterCountdown` unify the announcement/modal/Tasks/Shop presentation; winter
-pass and RNGmas aura previews use the same `.winter-event` visual contract.
-Countdowns tick in leaves only, have no per-second aria-live announcements and
-reject invalid target times without crashing the page. `nextRngmasBoundary`
-wakes both seasonal status and the global game clock at daily and 18:00 handovers.
-Default Advent/chapter action timestamps use `gameNow`, like other event actions.
-
-Starter calendar EP is now 10k/12.5k/15k/17.5k/20k/22.5k for doors 1–6; total
-calendar EP is 1,547,500. The 37,500 increase cannot be claimed again from an old
-receipt and does not pay into cycle-earned EP. Source-labelled collection cards
-clarify exact acquisition windows and base-companion requirements. Preserve all
-old earned amounts, cosmetic IDs, receipts and opt-outs. Firestore's 25-pin rules
-still need an explicit operator deployment; tests do not imply it happened.
 
 ## Incident alert forwarding
 
@@ -840,24 +644,11 @@ Offline Roller only counts time while the game page is closed or left, not
 while an open tab is hidden. Preserve committed offline batches and use Web
 Locks across same-origin tabs to avoid awarding twice.
 
-## Current RNGmas interaction
-
-The market opens December 1 and unlocks more stalls throughout the season; the
-exchange opens December 15. Later weekly chapters offer one-time rewards for
-main online rolls: 25 even rolls, 8 ending in 5, 15 with adjacent equal digits,
-and 20 at or above 750,000 respectively. Preserve legacy completion receipts
-and never award the same chapter twice. The paid Golem roll stays available in
-Tasks with its statistics and persisted pending strike. If a prepaid batch
-finishes the golem early, refund unused strikes atomically without counting the
-refund as earned EP; repeated settlement must not refund twice.
-
-The full-screen Gift Cabin grants three independently saved presents from
-December 25 until January 2 UTC: 100,000 EP, 25 Snowcoins and one Surge charge.
-The prior bundle receipt migrates to all three, and capacity failures cannot
-consume a receipt. Provide accessible gift controls and a fallback without
-WebGL. All event actions keep their existing reducer and save security rules.
+## Retired hosting & artwork rule
 
 The closed old website and its shutdown screen are retired. Do not remove save
 compatibility, prior event receipts, earned rewards, recovery slots or local
 browser storage when removing retired hosting code. Do not add generated
 image assets; create visual effects and artwork in code.
+
+_Documentation updated January 3, 2027._

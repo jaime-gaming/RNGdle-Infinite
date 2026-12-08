@@ -609,242 +609,242 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   common: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 46,
-      min: 15_000,
-      max: 31_000,
+      weight: 52,
+      min: 16_000,
+      max: 32_000,
       step: 2_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 14,
-      min: 44_000,
-      max: 68_000,
+      weight: 12,
+      min: 40_000,
+      max: 64_000,
       step: 4_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 17, min: 140, max: 260, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 16, min: 60, max: 120, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 12,
+      weight: 11,
       boostId: "boost-spark",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 42_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 45_000 }),
     Object.freeze({
       kind: "aura",
-      weight: 6,
+      weight: 4,
       auraId: "chest-brass",
-      duplicateEP: 85_000,
+      duplicateEP: 80_000,
     }),
   ]),
   uncommon: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 41,
+      weight: 48,
       min: 30_000,
       max: 54_000,
-      step: 3_000,
+      step: 4_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 15,
+      weight: 13,
       min: 72_000,
-      max: 108_000,
-      step: 6_000,
+      max: 104_000,
+      step: 8_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 18, min: 220, max: 380, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 17, min: 100, max: 180, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 13,
+      weight: 11,
       boostId: "boost-spark",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 54_000 }),
+    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 58_000 }),
     Object.freeze({
       kind: "aura",
-      weight: 7,
+      weight: 5,
       auraId: "chest-brass",
-      duplicateEP: 85_000,
+      duplicateEP: 80_000,
     }),
   ]),
   rare: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 36,
+      weight: 46,
       min: 95_000,
-      max: 160_000,
+      max: 155_000,
       step: 5_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 14,
+      weight: 12,
       min: 190_000,
       max: 270_000,
       step: 10_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 16, min: 420, max: 700, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 15, min: 160, max: 280, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 11,
+      weight: 10,
       boostId: "boost-surge",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 90_000 }),
+    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 90_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 8,
+      weight: 6,
       poolTier: "rare",
       duplicateEP: 115_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 8,
+      weight: 5,
       auraId: "chest-sapphire",
-      duplicateEP: 210_000,
+      duplicateEP: 200_000,
     }),
   ]),
   epic: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 32,
-      min: 280_000,
-      max: 450_000,
+      weight: 44,
+      min: 310_000,
+      max: 490_000,
       step: 10_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 14,
-      min: 560_000,
+      weight: 12,
+      min: 580_000,
       max: 780_000,
       step: 20_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 13, min: 800, max: 1_240, step: 40 }),
+    Object.freeze({ kind: "bpep", weight: 13, min: 260, max: 420, step: 40 }),
     Object.freeze({
       kind: "boost",
-      weight: 10,
+      weight: 9,
       boostId: "boost-surge",
-      charges: 2,
+      charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 150_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 145_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 7,
+      weight: 4,
       chestId: "chest-common",
       count: 1,
     }),
-    Object.freeze({ kind: "pet", weight: 4, duplicateEP: 340_000 }),
+    Object.freeze({ kind: "pet", weight: 3, duplicateEP: 320_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 7,
+      weight: 5,
       poolTier: "epic",
-      duplicateEP: 300_000,
+      duplicateEP: 290_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 7,
+      weight: 5,
       auraId: "chest-amethyst",
-      duplicateEP: 420_000,
+      duplicateEP: 400_000,
     }),
   ]),
   anomaly: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 29,
-      min: 480_000,
-      max: 740_000,
+      weight: 41,
+      min: 490_000,
+      max: 710_000,
       step: 10_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 14,
-      min: 920_000,
-      max: 1_240_000,
+      weight: 12,
+      min: 900_000,
+      max: 1_180_000,
       step: 20_000,
     }),
     Object.freeze({
       kind: "bpep",
       weight: 12,
-      min: 1_120,
-      max: 1_680,
+      min: 360,
+      max: 560,
       step: 40,
     }),
     Object.freeze({
       kind: "boost",
       weight: 9,
       boostId: "boost-overdrive",
-      charges: 2,
+      charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 200_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 185_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 8,
+      weight: 5,
       chestId: "chest-rare",
       count: 1,
     }),
-    Object.freeze({ kind: "pet", weight: 5, duplicateEP: 450_000 }),
+    Object.freeze({ kind: "pet", weight: 4, duplicateEP: 440_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 9,
+      weight: 6,
       poolTier: "anomaly",
-      duplicateEP: 480_000,
+      duplicateEP: 460_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 8,
+      weight: 6,
       auraId: "chest-amethyst",
-      duplicateEP: 420_000,
+      duplicateEP: 400_000,
     }),
   ]),
   mythic: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 27,
-      min: 1_575_000,
-      max: 2_275_000,
+      weight: 39,
+      min: 1_550_000,
+      max: 2_150_000,
       step: 25_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 15,
-      min: 2_900_000,
-      max: 3_800_000,
+      weight: 12,
+      min: 2_700_000,
+      max: 3_500_000,
       step: 50_000,
     }),
     Object.freeze({
       kind: "bpep",
       weight: 10,
-      min: 2_400,
-      max: 3_600,
-      step: 100,
+      min: 600,
+      max: 900,
+      step: 50,
     }),
     Object.freeze({
       kind: "boost",
       weight: 8,
       boostId: "boost-overdrive",
-      charges: 3,
+      charges: 2,
     }),
-    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 340_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 260_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 10,
+      weight: 6,
       chestId: "chest-epic",
       count: 1,
     }),
-    Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_200_000 }),
+    Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_150_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 10,
+      weight: 8,
       poolTier: "mythic",
-      duplicateEP: 1_150_000,
+      duplicateEP: 1_100_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 10,
+      weight: 7,
       auraId: "chest-sunfire",
       duplicateEP: 1_150_000,
     }),
@@ -852,51 +852,51 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   godly: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 24,
-      min: 3_950_000,
-      max: 5_350_000,
+      weight: 36,
+      min: 4_100_000,
+      max: 5_300_000,
       step: 50_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 17,
-      min: 6_900_000,
-      max: 8_700_000,
+      weight: 12,
+      min: 6_500_000,
+      max: 7_900_000,
       step: 100_000,
     }),
     Object.freeze({
       kind: "bpep",
-      weight: 8,
-      min: 4_800,
-      max: 6_800,
-      step: 100,
+      weight: 9,
+      min: 900,
+      max: 1_350,
+      step: 50,
     }),
     Object.freeze({
       kind: "boost",
       weight: 8,
       boostId: "boost-overdrive",
-      charges: 4,
+      charges: 2,
     }),
-    Object.freeze({ kind: "skip", weight: 4, count: 1, duplicateEP: 500_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 340_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 11,
+      weight: 7,
       chestId: "chest-mythic",
       count: 1,
     }),
-    Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_300_000 }),
+    Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_250_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 11,
+      weight: 9,
       poolTier: "godly",
-      duplicateEP: 2_100_000,
+      duplicateEP: 2_150_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 11,
+      weight: 8,
       auraId: "chest-sovereign",
-      duplicateEP: 2_250_000,
+      duplicateEP: 2_300_000,
     }),
   ]),
 });
@@ -906,86 +906,86 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     common: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 38,
-        min: 18_000,
-        max: 36_000,
+        weight: 46,
+        min: 16_000,
+        max: 32_000,
         step: 2_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 13,
-        min: 52_000,
-        max: 76_000,
+        weight: 11,
+        min: 40_000,
+        max: 64_000,
         step: 4_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 26, min: 240, max: 400, step: 20 }),
+      Object.freeze({ kind: "bpep", weight: 23, min: 90, max: 160, step: 10 }),
       Object.freeze({
         kind: "boost",
-        weight: 16,
+        weight: 14,
         boostId: "boost-spark",
         charges: 1,
       }),
-      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 48_000 }),
+      Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 48_000 }),
     ]),
     uncommon: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 34,
-        min: 36_000,
-        max: 68_000,
+        weight: 43,
+        min: 32_000,
+        max: 56_000,
         step: 4_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 14,
-        min: 84_000,
-        max: 120_000,
-        step: 6_000,
+        weight: 12,
+        min: 72_000,
+        max: 104_000,
+        step: 8_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 26, min: 340, max: 540, step: 20 }),
+      Object.freeze({ kind: "bpep", weight: 23, min: 140, max: 240, step: 20 }),
       Object.freeze({
         kind: "boost",
-        weight: 17,
+        weight: 14,
         boostId: "boost-spark",
         charges: 1,
       }),
-      Object.freeze({ kind: "skip", weight: 9, count: 1, duplicateEP: 64_000 }),
+      Object.freeze({ kind: "skip", weight: 8, count: 1, duplicateEP: 62_000 }),
     ]),
     rare: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 30,
-        min: 110_000,
-        max: 190_000,
+        weight: 40,
+        min: 100_000,
+        max: 160_000,
         step: 5_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 14,
-        min: 220_000,
-        max: 320_000,
+        weight: 12,
+        min: 200_000,
+        max: 280_000,
         step: 10_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 23, min: 520, max: 800, step: 20 }),
+      Object.freeze({ kind: "bpep", weight: 20, min: 220, max: 360, step: 20 }),
       Object.freeze({
         kind: "boost",
-        weight: 13,
+        weight: 12,
         boostId: "boost-surge",
-        charges: 2,
+        charges: 1,
       }),
-      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 95_000 }),
+      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 90_000 }),
       Object.freeze({
         kind: "chest",
-        weight: 6,
+        weight: 4,
         chestId: "chest-s3-common",
         count: 1,
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 7,
+        weight: 5,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
         duplicateEP: 190_000,
@@ -994,55 +994,55 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     epic: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 26,
-        min: 410_000,
-        max: 610_000,
+        weight: 38,
+        min: 360_000,
+        max: 520_000,
         step: 10_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 14,
-        min: 760_000,
-        max: 1_020_000,
+        weight: 12,
+        min: 660_000,
+        max: 860_000,
         step: 20_000,
       }),
       Object.freeze({
         kind: "bpep",
-        weight: 18,
-        min: 960,
-        max: 1_440,
-        step: 40,
+        weight: 17,
+        min: 340,
+        max: 520,
+        step: 20,
       }),
       Object.freeze({
         kind: "boost",
-        weight: 11,
+        weight: 10,
         boostId: "boost-surge",
-        charges: 2,
+        charges: 1,
       }),
       Object.freeze({
         kind: "skip",
         weight: 6,
         count: 1,
-        duplicateEP: 150_000,
+        duplicateEP: 145_000,
       }),
       Object.freeze({
         kind: "chest",
-        weight: 9,
+        weight: 5,
         chestId: "chest-s3-common",
         count: 1,
       }),
-      Object.freeze({ kind: "pet", weight: 4, duplicateEP: 340_000 }),
+      Object.freeze({ kind: "pet", weight: 3, duplicateEP: 320_000 }),
       Object.freeze({
         kind: "season-aura",
-        weight: 7,
+        weight: 5,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
         duplicateEP: 190_000,
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 5,
+        weight: 4,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
         duplicateEP: 420_000,
@@ -1051,55 +1051,55 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     anomaly: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 24,
-        min: 640_000,
-        max: 940_000,
+        weight: 36,
+        min: 570_000,
+        max: 810_000,
         step: 10_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 14,
-        min: 1_160_000,
-        max: 1_520_000,
+        weight: 12,
+        min: 1_000_000,
+        max: 1_300_000,
         step: 20_000,
       }),
       Object.freeze({
         kind: "bpep",
-        weight: 17,
-        min: 1_360,
-        max: 2_000,
-        step: 40,
+        weight: 16,
+        min: 440,
+        max: 660,
+        step: 20,
       }),
       Object.freeze({
         kind: "boost",
-        weight: 10,
+        weight: 9,
         boostId: "boost-overdrive",
-        charges: 2,
+        charges: 1,
       }),
       Object.freeze({
         kind: "skip",
         weight: 6,
         count: 1,
-        duplicateEP: 200_000,
+        duplicateEP: 185_000,
       }),
       Object.freeze({
         kind: "chest",
-        weight: 10,
+        weight: 6,
         chestId: "chest-s3-rare",
         count: 1,
       }),
-      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 450_000 }),
+      Object.freeze({ kind: "pet", weight: 4, duplicateEP: 440_000 }),
       Object.freeze({
         kind: "season-aura",
-        weight: 7,
+        weight: 5,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
         duplicateEP: 190_000,
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 7,
+        weight: 6,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
         duplicateEP: 420_000,
@@ -1108,115 +1108,115 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     mythic: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 23,
-        min: 1_775_000,
-        max: 2_475_000,
+        weight: 36,
+        min: 1_950_000,
+        max: 2_650_000,
         step: 25_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 15,
-        min: 3_150_000,
+        weight: 13,
+        min: 3_250_000,
         max: 4_050_000,
         step: 50_000,
       }),
       Object.freeze({
         kind: "bpep",
-        weight: 15,
-        min: 2_600,
-        max: 3_800,
-        step: 100,
+        weight: 13,
+        min: 680,
+        max: 1_000,
+        step: 40,
       }),
       Object.freeze({
         kind: "boost",
-        weight: 9,
+        weight: 8,
         boostId: "boost-overdrive",
-        charges: 3,
+        charges: 2,
       }),
       Object.freeze({
         kind: "skip",
-        weight: 6,
+        weight: 5,
+        count: 1,
+        duplicateEP: 260_000,
+      }),
+      Object.freeze({
+        kind: "chest",
+        weight: 7,
+        chestId: "chest-s3-rare",
+        count: 1,
+      }),
+      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_150_000 }),
+      Object.freeze({
+        kind: "season-aura",
+        weight: 5,
+        seasonId: "season-3",
+        auraId: "pass-zero-mark",
+        duplicateEP: 260_000,
+      }),
+      Object.freeze({
+        kind: "season-aura",
+        weight: 8,
+        seasonId: "season-3",
+        auraId: "pass-silver-thread",
+        duplicateEP: 540_000,
+      }),
+    ]),
+    godly: Object.freeze([
+      Object.freeze({
+        kind: "ep",
+        weight: 35,
+        min: 4_400_000,
+        max: 5_700_000,
+        step: 50_000,
+      }),
+      Object.freeze({
+        kind: "ep",
+        variant: "cache",
+        weight: 14,
+        min: 6_900_000,
+        max: 8_400_000,
+        step: 100_000,
+      }),
+      Object.freeze({
+        kind: "bpep",
+        weight: 11,
+        min: 1_000,
+        max: 1_450,
+        step: 50,
+      }),
+      Object.freeze({
+        kind: "boost",
+        weight: 8,
+        boostId: "boost-overdrive",
+        charges: 2,
+      }),
+      Object.freeze({
+        kind: "skip",
+        weight: 4,
         count: 1,
         duplicateEP: 340_000,
       }),
       Object.freeze({
         kind: "chest",
-        weight: 11,
-        chestId: "chest-s3-rare",
+        weight: 8,
+        chestId: "chest-s3-epic",
         count: 1,
       }),
-      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_200_000 }),
+      Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_250_000 }),
       Object.freeze({
         kind: "season-aura",
-        weight: 6,
+        weight: 4,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
-        duplicateEP: 190_000,
+        duplicateEP: 320_000,
       }),
       Object.freeze({
         kind: "season-aura",
         weight: 10,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
-        duplicateEP: 420_000,
-      }),
-    ]),
-    godly: Object.freeze([
-      Object.freeze({
-        kind: "ep",
-        weight: 21,
-        min: 4_150_000,
-        max: 5_550_000,
-        step: 50_000,
-      }),
-      Object.freeze({
-        kind: "ep",
-        variant: "cache",
-        weight: 16,
-        min: 7_100_000,
-        max: 8_900_000,
-        step: 100_000,
-      }),
-      Object.freeze({
-        kind: "bpep",
-        weight: 13,
-        min: 4_800,
-        max: 6_800,
-        step: 100,
-      }),
-      Object.freeze({
-        kind: "boost",
-        weight: 9,
-        boostId: "boost-overdrive",
-        charges: 4,
-      }),
-      Object.freeze({
-        kind: "skip",
-        weight: 5,
-        count: 1,
-        duplicateEP: 500_000,
-      }),
-      Object.freeze({
-        kind: "chest",
-        weight: 13,
-        chestId: "chest-s3-epic",
-        count: 1,
-      }),
-      Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_300_000 }),
-      Object.freeze({
-        kind: "season-aura",
-        weight: 5,
-        seasonId: "season-3",
-        auraId: "pass-zero-mark",
-        duplicateEP: 190_000,
-      }),
-      Object.freeze({
-        kind: "season-aura",
-        weight: 12,
-        seasonId: "season-3",
-        auraId: "pass-silver-thread",
-        duplicateEP: 420_000,
+        duplicateEP: 680_000,
       }),
     ]),
   }),
@@ -1251,14 +1251,27 @@ export function rewardCategoryOf(entry) {
 }
 
 const BOOST_EV_EP = Object.freeze({
-  "boost-spark": 55_000,
-  "boost-surge": 95_000,
-  "boost-overdrive": 145_000,
+  "boost-spark": 80_000,
+  "boost-surge": 125_000,
+  "boost-overdrive": 180_000,
 });
 
-const SKIP_EV_EP = 65_000;
+const SKIP_EV_EP = 75_000;
 const PET_IDS = PETS.map((pet) => pet.id);
 const PET_ID_SET = new Set(PET_IDS);
+
+export const CHEST_PET_POOLS = Object.freeze({
+  epic: Object.freeze(["pebble", "moth", "moss", "kit", "snail"]),
+  anomaly: Object.freeze(["moss", "kit", "snail", "jelly", "bee"]),
+  mythic: Object.freeze(["bee", "corvid", "owl", "turtle", "crab", "griffin"]),
+  godly: Object.freeze([
+    "griffin",
+    "unicorn",
+    "serpent",
+    "axolotl",
+    "dragonet",
+  ]),
+});
 const MANIFEST_TIER_COUNT = new Map(
   manifest.tiers.map((entry) => [entry.id, entry.count]),
 );
@@ -1454,10 +1467,15 @@ function pickStepped(min, max, step, cryptoProvider) {
   return min + randomInt(steps, cryptoProvider) * step;
 }
 
-function pickPetId(ownedPets, cryptoProvider) {
+function pickPetId(ownedPets, cryptoProvider, tier = null) {
+  const candidates =
+    tier && CHEST_PET_POOLS[tier]?.length
+      ? CHEST_PET_POOLS[tier].filter((id) => PET_ID_SET.has(id))
+      : PET_IDS;
+  const basePool = candidates.length ? candidates : PET_IDS;
   const ownedSet = new Set(Array.isArray(ownedPets) ? ownedPets : []);
-  const unowned = PET_IDS.filter((id) => !ownedSet.has(id));
-  const pool = unowned.length ? unowned : PET_IDS;
+  const unowned = basePool.filter((id) => !ownedSet.has(id));
+  const pool = unowned.length ? unowned : basePool;
   return pool[randomInt(pool.length, cryptoProvider)];
 }
 
@@ -1472,7 +1490,7 @@ function pickShopAuraId(poolTier, ownedIds, cryptoProvider) {
 
 function resolveRewardEntry(
   entry,
-  { owned = [], pets = [], passActive = true, cryptoProvider },
+  { owned = [], pets = [], passActive = true, tier = null, cryptoProvider },
 ) {
   if (entry.kind === "ep") {
     return {
@@ -1512,7 +1530,7 @@ function resolveRewardEntry(
   if (entry.kind === "pet") {
     return {
       kind: "pet",
-      petId: pickPetId(pets, cryptoProvider),
+      petId: pickPetId(pets, cryptoProvider, tier),
       duplicateEP: entry.duplicateEP,
     };
   }
@@ -1542,16 +1560,18 @@ function resolveRewardEntry(
   throw new Error("Unsupported chest reward entry.");
 }
 
+export const CHEST_AURA_SOFT_MULT = 1.5;
+
 export const CHEST_PITY_THRESHOLDS = Object.freeze({
   shop: Object.freeze({
-    special: 6,
-    aura: 20,
-    auraSoftStart: 14,
+    special: 7,
+    aura: 24,
+    auraSoftStart: 16,
   }),
   seasonal: Object.freeze({
-    special: 5,
-    aura: 14,
-    auraSoftStart: 10,
+    special: 6,
+    aura: 16,
+    auraSoftStart: 11,
   }),
 });
 
@@ -1688,7 +1708,7 @@ export function buildChestDraw(
   ) {
     const boostedTable = table.map((entry) =>
       isAuraLikeKind(entry.kind)
-        ? { ...entry, weight: entry.weight * 1.6 }
+        ? { ...entry, weight: entry.weight * CHEST_AURA_SOFT_MULT }
         : entry,
     );
     picked = pickWeighted(boostedTable, cryptoProvider);
@@ -1699,6 +1719,7 @@ export function buildChestDraw(
     owned,
     pets,
     passActive,
+    tier: draw.tier,
     cryptoProvider,
   });
   return {
@@ -2436,8 +2457,8 @@ export const CHEST_UPGRADE_CLICKS = 4;
 export const SEASONAL_UPGRADE_TIERS = Object.freeze(["common", "rare", "epic"]);
 
 export const SEASONAL_CHEST_UPGRADE_CHANCES = Object.freeze({
-  commonToRare: 0.16,
-  rareToEpic: 0.18,
+  commonToRare: 0.15,
+  rareToEpic: 0.16,
 });
 
 export function seasonalUpgradeDistribution(clicks = CHEST_UPGRADE_CLICKS) {
@@ -2574,17 +2595,17 @@ export function parsePendingChestUpgrade(value) {
 }
 
 export const SHOP_ROLL_CHEST_DROPS = Object.freeze([
-  Object.freeze({ chestId: "chest-common", chance: 0.0028 }),
-  Object.freeze({ chestId: "chest-rare", chance: 0.001 }),
-  Object.freeze({ chestId: "chest-epic", chance: 0.00045 }),
-  Object.freeze({ chestId: "chest-mythic", chance: 0.00018 }),
-  Object.freeze({ chestId: "chest-godly", chance: 0.00007 }),
+  Object.freeze({ chestId: "chest-common", chance: 0.003 }),
+  Object.freeze({ chestId: "chest-rare", chance: 0.00095 }),
+  Object.freeze({ chestId: "chest-epic", chance: 0.00038 }),
+  Object.freeze({ chestId: "chest-mythic", chance: 0.00012 }),
+  Object.freeze({ chestId: "chest-godly", chance: 0.00005 }),
 ]);
 
 export const SEASONAL_ROLL_CHEST_CHANCES = Object.freeze({
-  common: 0.0013,
-  rare: 0.0005,
-  epic: 0.0002,
+  common: 0.0014,
+  rare: 0.00045,
+  epic: 0.00015,
 });
 
 export function rollChestDropTable({

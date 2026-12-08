@@ -2275,34 +2275,6 @@
   }
 }
 
-.chest-head-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.chest-mute-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--co-tier) 38%, var(--border));
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  color: var(--text);
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background 0.2s ease,
-    transform 0.14s ease;
-}
-
-.chest-mute-button:hover {
-  border-color: var(--co-tier);
-  transform: translateY(-1px);
-}
-
 .chest-opening {
   background:
     radial-gradient(
@@ -2329,6 +2301,9 @@
 }
 
 .chest-opening.is-seasonal {
+  --text: #fef3c7;
+  --muted: rgba(254, 243, 199, 0.74);
+  color: #fef3c7;
   background:
     radial-gradient(
       ellipse 84% 64% at 50% 44%,
@@ -2634,62 +2609,113 @@
   justify-content: center;
 }
 
-.chest-upgrade-target {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 26px 40px 22px;
-  border-radius: 28px;
-  border: 2px solid
-    color-mix(in srgb, var(--co-tier) 56%, rgba(255, 255, 255, 0.16));
-  background: radial-gradient(
-    ellipse at 50% 44%,
-    color-mix(in srgb, var(--co-tier) 24%, rgba(20, 13, 7, 0.82)),
-    rgba(16, 10, 5, 0.9) 76%
-  );
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.52),
-    0 0 46px color-mix(in srgb, var(--co-tier) 30%, transparent);
-  color: #fef3c7;
+.chest-upgrade-stage.is-phase-rewarded .chest-vault {
+  transform: scale(1.02);
+  opacity: 1;
+}
+
+.chest-upgrade-stage.is-phase-rewarded .chest-vault-lid {
+  transform: translateY(-4px) rotateX(12deg);
+  filter: brightness(1.06);
+}
+
+.chest-upgrade-vault {
+  display: block;
+  width: min(500px, 90vw);
+  max-width: 500px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  filter: drop-shadow(0 22px 48px rgba(0, 0, 0, 0.52));
   transition:
-    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.28s ease;
 }
 
-.chest-upgrade-target:not(:disabled):hover {
-  transform: scale(1.035);
+.chest-upgrade-vault > span,
+.chest-upgrade-vault .chest-vault-lid > span,
+.chest-upgrade-vault .chest-clasp > span,
+.chest-upgrade-vault .chest-clasp-plate > span,
+.chest-upgrade-vault .chest-vault-body > .chest-body-strap,
+.chest-upgrade-vault .chest-vault-body > .chest-body-corner {
+  display: block;
 }
 
-.chest-upgrade-target:not(:disabled):active {
-  transform: scale(0.95);
+.chest-upgrade-vault .chest-vault-lid {
+  height: clamp(78px, 13.2dvh, 118px);
 }
 
-.chest-upgrade-target.is-kick-a {
+.chest-upgrade-vault .chest-vault-cavity {
+  top: calc(clamp(78px, 13.2dvh, 118px) - 20px);
+  height: 30px;
+}
+
+.chest-upgrade-vault .chest-vault-body {
+  padding: clamp(18px, 2.8dvh, 26px) clamp(18px, 3vw, 30px)
+    clamp(14px, 2.2dvh, 20px);
+}
+
+.chest-upgrade-vault .chest-vault-plinth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chest-upgrade-vault:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--co-tier) 85%, #fff);
+  outline-offset: 10px;
+  border-radius: 18px;
+}
+
+.chest-upgrade-vault:not(:disabled):hover {
+  transform: scale(1.03) translateY(-2px);
+  filter: drop-shadow(0 28px 56px rgba(0, 0, 0, 0.56))
+    drop-shadow(0 0 28px color-mix(in srgb, var(--co-tier) 40%, transparent));
+}
+
+.chest-upgrade-vault:not(:disabled):active {
+  transform: scale(0.96) translateY(2px);
+}
+
+.chest-upgrade-vault.is-nudge {
+  filter: drop-shadow(0 24px 52px rgba(0, 0, 0, 0.54))
+    drop-shadow(0 0 30px color-mix(in srgb, var(--co-tier) 52%, transparent));
+}
+
+.chest-upgrade-vault.is-done {
+  cursor: default;
+}
+
+.chest-upgrade-vault.is-kick-a {
   animation: co-upgrade-pop-a 0.32s cubic-bezier(0.18, 1.32, 0.32, 1);
 }
 
-.chest-upgrade-target.is-kick-b {
+.chest-upgrade-vault.is-kick-b {
   animation: co-upgrade-pop-b 0.32s cubic-bezier(0.18, 1.32, 0.32, 1);
 }
 
-.chest-upgrade-stage.is-upgraded-flash .chest-upgrade-target {
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--co-tier) 85%, #fff),
-    0 0 80px color-mix(in srgb, var(--co-tier) 75%, #fff);
+.chest-upgrade-stage.is-upgraded-flash .chest-upgrade-vault {
+  filter: drop-shadow(0 0 38px color-mix(in srgb, var(--co-tier) 88%, #fff))
+    drop-shadow(0 0 80px color-mix(in srgb, var(--co-tier) 68%, transparent));
+}
+
+.chest-upgrade-vault .chest-click-prompt.is-large {
+  top: -38px;
 }
 
 @keyframes co-upgrade-pop-a {
   0% {
-    transform: scale(0.9) rotate(-3deg);
+    transform: scale(0.92) rotate(-2.4deg);
   }
   55% {
-    transform: scale(1.08) rotate(2deg);
+    transform: scale(1.06) rotate(1.6deg);
   }
   100% {
     transform: scale(1) rotate(0deg);
@@ -2698,44 +2724,106 @@
 
 @keyframes co-upgrade-pop-b {
   0% {
-    transform: scale(0.9) rotate(3deg);
+    transform: scale(0.92) rotate(2.4deg);
   }
   55% {
-    transform: scale(1.08) rotate(-2deg);
+    transform: scale(1.06) rotate(-1.6deg);
   }
   100% {
     transform: scale(1) rotate(0deg);
   }
 }
 
-.chest-upgrade-badge-tier {
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: color-mix(in srgb, var(--co-tier) 26%, transparent);
-  color: color-mix(in srgb, var(--co-tier) 86%, #fff);
-  border: 1px solid color-mix(in srgb, var(--co-tier) 65%, transparent);
+.chest-upgrade-badge-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: clamp(10px, 1.8dvh, 16px);
 }
 
-.chest-upgrade-art-wrap {
+.chest-upgrade-badge-tier {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.5));
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--co-tier) 24%, rgba(16, 10, 5, 0.72));
+  color: color-mix(in srgb, var(--co-tier) 84%, #fff);
+  border: 1.5px solid color-mix(in srgb, var(--co-tier) 68%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--co-tier) 28%, transparent);
+}
+
+.chest-mini-bezel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 auto clamp(12px, 2dvh, 18px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(10, 6, 3, 0.56);
+  border: 1px solid color-mix(in srgb, var(--co-trim) 42%, rgba(0, 0, 0, 0.5));
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.chest-mini-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chest-mini-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(24px, 5.2vw, 32px);
+  height: clamp(30px, 4.6dvh, 40px);
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 14, 9, 0.92) 0%,
+    rgba(38, 28, 18, 0.72) 50%,
+    rgba(16, 11, 7, 0.96) 100%
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--co-tier) 34%, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.25s ease;
+}
+
+.chest-mini-glyph {
+  font-family: var(--font-mono, "Space Mono", monospace);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  color: color-mix(in srgb, var(--co-tier) 75%, rgba(254, 243, 199, 0.55));
+  opacity: 0.72;
+}
+
+.chest-mini-comma {
+  font-family: var(--font-mono, "Space Mono", monospace);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--co-trim) 65%, transparent);
+  transform: translateY(4px);
 }
 
 .chest-upgrade-pips {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 
 .chest-upgrade-pips i {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.08);

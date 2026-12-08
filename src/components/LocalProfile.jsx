@@ -375,8 +375,10 @@ export default function LocalProfile({
       } else if (result.ok) {
         setDiscordShareNote(
           result.reason === "guest"
-            ? "Formatted roll copied for Discord (sign in for direct posting)."
-            : "Formatted roll copied to clipboard for Discord.",
+            ? "Formatted roll copied for Discord (sign in when direct posting is enabled)."
+            : result.reason === "unconfigured"
+              ? "Formatted roll copied — paste it into Discord. Direct server posting is not connected yet."
+              : "Formatted roll copied to clipboard for Discord.",
         );
       } else {
         setDiscordShareNote("Could not share or copy this roll right now.");
@@ -957,6 +959,11 @@ export default function LocalProfile({
                   rolls
                 </span>
               </label>
+              <p className="profile-description-note">
+                Your Discord tag saves on your profile now. Direct roll posting
+                turns on automatically once the server webhook is connected —
+                until then, Share copies a Discord-ready highlight.
+              </p>
               {discordNote && (
                 <p className="profile-description-note" role="status">
                   {discordNote}

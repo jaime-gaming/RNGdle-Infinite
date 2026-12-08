@@ -1,4 +1,5 @@
 import React from "react";
+import { errorReference } from "../error-codes.js";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {

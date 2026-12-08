@@ -8,9 +8,12 @@ Report vulnerabilities privately using [SECURITY.md](SECURITY.md), not an issue.
 ## Local development
 
 Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev:test` for
-local-only development without Firebase credentials. That mode pins the preview
-to November 18, 2026; Playwright supplies its own clock. Do not put real account
-information or player saves in fixtures or screenshots.
+local-only development without Firebase credentials. Both `.env.development` and
+`.env.test` leave `VITE_GAME_PREVIEW_AT` unset (`0`, the real calendar day);
+pass `VITE_GAME_PREVIEW_AT=<utc-ms>` when previewing a specific Battle Pass
+window (for example during Season 3, January 3–30, 2027 UTC). Playwright
+supplies its own clock. Do not put real account information or player saves in
+fixtures or screenshots.
 
 Use a dedicated test Firebase project if you need to test Cloud integrations.
 See [docs/cloud-and-security.md](docs/cloud-and-security.md) and `AGENTS.md`.
@@ -70,3 +73,5 @@ Original project material is licensed under [CC BY-NC 4.0](LICENSE). Please
 contribute only material you have the right to submit under those terms. This
 guide does not establish a separate contributor agreement. Third-party assets
 retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+_Documentation updated January 3, 2027._

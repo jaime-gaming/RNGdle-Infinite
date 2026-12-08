@@ -4,6 +4,7 @@ import { BATTLE_PASS_CURRENT_SEASON, passBoostById } from "../battle-pass.js";
 import {
   CHESTS,
   CHEST_AURAS,
+  CHEST_AURA_SOFT_MULT,
   CHEST_BPEP_FALLBACK_EP,
   CHEST_DIGIT_COUNT,
   CHEST_PITY_THRESHOLDS,
@@ -823,9 +824,10 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               reward (BPEP, Boost, Task Skip, bonus chest, companion, or aura).
               Soft aura boost starts at opening{" "}
               <strong>{CHEST_PITY_THRESHOLDS.shop.auraSoftStart}</strong>{" "}
-              (&times;1.6 aura weight), with a guaranteed aura or companion by
-              opening <strong>{CHEST_PITY_THRESHOLDS.shop.aura}</strong> when
-              the rolled tier contains one.
+              (&times;{CHEST_AURA_SOFT_MULT} aura weight), with a guaranteed
+              aura or companion by opening{" "}
+              <strong>{CHEST_PITY_THRESHOLDS.shop.aura}</strong> when the rolled
+              tier contains one. Companions roll from tier-matched pools.
             </p>
           </article>
           <article className="odds-summary-card">

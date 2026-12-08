@@ -1,18 +1,15 @@
 import React from "react";
-import { Flame, Ghost, Snowflake, Sparkles, Tag } from "lucide-react";
+import { Flame, Ghost, Snowflake, Tag } from "lucide-react";
 import {
   parseDescriptionSegments,
   sanitizeDiscordHandle,
   visibleNameEventBadges,
 } from "../event-badges.js";
-import { ChestMark } from "./game-icons.jsx";
 
 function EventGlyph({ id, size = 12 }) {
   if (id === "RNGween2026") return <Ghost size={size} aria-hidden="true" />;
   if (id === "RNGmas2026") return <Snowflake size={size} aria-hidden="true" />;
   if (id === "BlackFriday2026") return <Tag size={size} aria-hidden="true" />;
-  if (id === "Season1") return <Sparkles size={size} aria-hidden="true" />;
-  if (id === "Season3") return <ChestMark size={size} aria-hidden="true" />;
   return <Flame size={size} aria-hidden="true" />;
 }
 

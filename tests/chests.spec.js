@@ -187,7 +187,7 @@ test("single-number chest grants reward only once all six digits are revealed an
     draw: {
       number: 664925,
       tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 150_000 },
+      reward: { kind: "skip", count: 1, duplicateEP: 145_000 },
     },
   });
   state = revealAllSixDigits(state, at + 40);
@@ -203,13 +203,13 @@ test("single-number chest grants reward only once all six digits are revealed an
     draw: {
       number: 664926,
       tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 150_000 },
+      reward: { kind: "skip", count: 1, duplicateEP: 145_000 },
     },
   });
   state = revealAllSixDigits(state, at + 60);
   expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 150_000,
+    ep: 145_000,
     duplicateOf: "Task Skip",
   });
   state = applyProgress(state, { type: "chest-complete", at: at + 70 });

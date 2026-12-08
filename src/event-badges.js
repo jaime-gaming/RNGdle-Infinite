@@ -17,7 +17,7 @@ export const EVENT_BADGE_CATALOG = Object.freeze([
     accent: "#38bdf8",
     tint: "rgba(56, 189, 248, 0.16)",
     border: "rgba(56, 189, 248, 0.48)",
-    description: "Participated in the RNGmas 2026 & Season 2 winter event.",
+    description: "Participated in the RNGmas 2026 winter event.",
   }),
   Object.freeze({
     id: "BlackFriday2026",
@@ -28,26 +28,6 @@ export const EVENT_BADGE_CATALOG = Object.freeze([
     tint: "rgba(167, 139, 250, 0.16)",
     border: "rgba(167, 139, 250, 0.48)",
     description: "Participated in the Black Friday 2026 sale.",
-  }),
-  Object.freeze({
-    id: "Season1",
-    key: "season1",
-    label: "First Light (S1)",
-    shortLabel: "Season 1",
-    accent: "#10b981",
-    tint: "rgba(16, 185, 129, 0.16)",
-    border: "rgba(16, 185, 129, 0.48)",
-    description: "Earned progress in Battle Pass Season 1.",
-  }),
-  Object.freeze({
-    id: "Season3",
-    key: "season3",
-    label: "Chests, Chests, Chests!",
-    shortLabel: "Season 3",
-    accent: "#ff9f1c",
-    tint: "rgba(255, 159, 28, 0.18)",
-    border: "rgba(255, 159, 28, 0.52)",
-    description: "Earned progress in Battle Pass Season 3.",
   }),
 ]);
 
@@ -65,16 +45,10 @@ const ALIASES = Object.freeze({
   rngmas: "rngmas2026",
   "rngmas-2026": "rngmas2026",
   rngmas2026: "rngmas2026",
-  season2: "rngmas2026",
   blackfriday: "blackfriday2026",
   "black-friday-2026": "blackfriday2026",
   blackfriday2026: "blackfriday2026",
   blackout2026: "blackfriday2026",
-  season1: "season1",
-  "season-1": "season1",
-  firstlight: "season1",
-  season3: "season3",
-  "season-3": "season3",
 });
 
 const RNGWEEN_OWNED = new Set([
@@ -95,12 +69,7 @@ const RNGMAS_OWNED = new Set([
   "rngmas-gingerbread",
   "rngmas-star",
   "rngmas-golden-ticket",
-  "pass-snowglobe",
-  "pass-carillon",
-  "pass-polar-crown",
 ]);
-
-const SEASON_3_OWNED = new Set(["pass-zero-mark", "pass-silver-thread"]);
 
 export function resolveEventBadge(token) {
   if (typeof token !== "string") return null;
@@ -141,7 +110,6 @@ export function verifiedEventBadgeIds(state) {
   const events =
     state.events && typeof state.events === "object" ? state.events : {};
   const history = Array.isArray(state.history) ? state.history : [];
-  const pass = state.battlePass ?? null;
   const out = [];
 
   const participatedRngween =
@@ -156,16 +124,13 @@ export function verifiedEventBadgeIds(state) {
   const participatedRngmas =
     hasEventActivity(events["rngmas-2026"]) ||
     [...RNGMAS_OWNED].some((id) => owned.has(id)) ||
-    (pass?.seasonId === "season-2" &&
-      ((pass.xp ?? 0) > 0 || (pass.claimed?.length ?? 0) > 0)) ||
     history.some(
       (entry) =>
         typeof entry?.type === "string" &&
         (entry.type.startsWith("winter-") ||
           entry.type === "advent-claim" ||
           entry.type === "golem-smash" ||
-          entry.type === "golem-reward" ||
-          entry.seasonId === "season-2"),
+          entry.type === "golem-reward"),
     );
   if (participatedRngmas) out.push("RNGmas2026");
 
@@ -177,22 +142,6 @@ export function verifiedEventBadgeIds(state) {
         entry?.type === "sale-reward" || entry?.productId === "blackout-2026",
     );
   if (participatedBlackFriday) out.push("BlackFriday2026");
-
-  const participatedSeason1 =
-    owned.has("pass-firstlight") ||
-    (pass?.seasonId === "season-1" &&
-      ((pass.xp ?? 0) > 0 || (pass.claimed?.length ?? 0) > 0)) ||
-    history.some((entry) => entry?.seasonId === "season-1");
-  if (participatedSeason1) out.push("Season1");
-
-  const participatedSeason3 =
-    [...SEASON_3_OWNED].some((id) => owned.has(id)) ||
-    (pass?.seasonId === "season-3" &&
-      ((pass.xp ?? 0) > 0 ||
-        (pass.claimed?.length ?? 0) > 0 ||
-        pass.premium)) ||
-    history.some((entry) => entry?.seasonId === "season-3");
-  if (participatedSeason3) out.push("Season3");
 
   return out;
 }

@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { CHEST_UPGRADE_CLICKS, chestById, tierLabel } from "../chests.js";
-import {
-  isChestAudioMuted,
-  playUpgradeFinish,
-  playUpgradeTap,
-  setChestAudioMuted,
-} from "../chest-audio.js";
-import ChestArt from "./ChestArt.jsx";
 import "../chests.css";
 
 const IDLE_PROMPT_MS = 1800;
@@ -23,6 +16,11 @@ const BURST_SPARKS = [
   { x: 84, dx: 54, dy: -92, delay: 0.05, size: 5 },
 ];
 
+function seasonNumberFromId(seasonId) {
+  const match = /^season-(\d+)$/i.exec(String(seasonId ?? ""));
+  return match ? Number(match[1]) : 3;
+}
+
 export default function ChestUpgrade({
   pendingUpgrade,
   onTap,
@@ -30,7 +28,6 @@ export default function ChestUpgrade({
   onOpenNow,
   busy = false,
 }) {
-  const [muted, setMuted] = useState(() => isChestAudioMuted());
   const [kick, setKick] = useState(0);
   const [upgradeBanner, setUpgradeBanner] = useState(null);
   const [showPrompt, setShowPrompt] = useState(false);
@@ -46,7 +43,7 @@ export default function ChestUpgrade({
     : ["common", "common", "common", "common"];
   const done = clicks >= CHEST_UPGRADE_CLICKS;
   const currentTier = clicks === 0 ? "common" : (steps[clicks - 1] ?? "common");
-  const seasonNumber = pendingUpgrade?.seasonId === "season-3" ? 3 : 3;
+  const seasonNumber = seasonNumberFromId(pendingUpgrade?.seasonId);
   const finalChest = pendingUpgrade
     ? chestById.get(pendingUpgrade.finalChestId)
     : null;
@@ -68,24 +65,14 @@ export default function ChestUpgrade({
     return () => window.clearTimeout(id);
   }, [clicks, done, lastInteraction]);
 
-  const toggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      setChestAudioMuted(next);
-      return next;
-    });
-  }, []);
-
   const handleTap = useCallback(() => {
     if (done || busy || !pendingUpgrade) return;
     const prevTier = clicks === 0 ? "common" : (steps[clicks - 1] ?? "common");
     const nextTier = steps[clicks] ?? prevTier;
     const upgraded = nextTier !== prevTier;
-    const nextClicks = clicks + 1;
     setLastInteraction(Date.now());
     setShowPrompt(false);
     setKick((value) => value + 1);
-    playUpgradeTap(nextClicks, upgraded ? nextTier : null, muted);
     if (upgraded) {
       setUpgradeBanner(nextTier);
       if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
@@ -94,15 +81,13 @@ export default function ChestUpgrade({
         950,
       );
     }
-    if (nextClicks >= CHEST_UPGRADE_CLICKS) {
-      window.setTimeout(() => playUpgradeFinish(nextTier, muted), 160);
-    }
     onTap?.();
-  }, [busy, clicks, done, muted, onTap, pendingUpgrade, steps]);
+  }, [busy, clicks, done, onTap, pendingUpgrade, steps]);
 
   if (!pendingUpgrade) return null;
 
   const didUpgrade = pendingUpgrade.finalTier !== "common";
+  const sealLabel = seasonNumber === 3 ? "III" : `S${seasonNumber}`;
 
   return (
     <section
@@ -118,7 +103,7 @@ export default function ChestUpgrade({
         .filter(Boolean)
         .join(" ")}
       style={{ "--vault-tension": (clicks / CHEST_UPGRADE_CLICKS).toFixed(3) }}
-      aria-label="Season 3 Chest upgrade"
+      aria-label={`Season ${seasonNumber} Chest upgrade`}
     >
       <div className="chest-opening-inner">
         <header className="chest-opening-head">
@@ -130,26 +115,15 @@ export default function ChestUpgrade({
             </span>
             <h1>
               {done
-                ? (finalChest?.name ?? "Season 3 Chest")
+                ? (finalChest?.name ?? `Season ${seasonNumber} Chest`)
                 : `Season ${seasonNumber} Chest`}
             </h1>
           </div>
-          <div className="chest-head-right">
-            <button
-              type="button"
-              className="chest-mute-button"
-              aria-label={muted ? "Unmute chest sound" : "Mute chest sound"}
-              aria-pressed={muted}
-              onClick={toggleMute}
-            >
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-            <div className="chest-opening-counter" aria-live="polite">
-              <span className="chest-counter-fraction">
-                {clicks} / {CHEST_UPGRADE_CLICKS}
-              </span>
-              <span className="chest-counter-label">clicks</span>
-            </div>
+          <div className="chest-opening-counter" aria-live="polite">
+            <span className="chest-counter-fraction">
+              {clicks} / {CHEST_UPGRADE_CLICKS}
+            </span>
+            <span className="chest-counter-label">clicks</span>
           </div>
         </header>
 
@@ -192,6 +166,7 @@ export default function ChestUpgrade({
           >
             <span className="chest-ambient-halo" />
             <span className="chest-seasonal-ring" />
+            <span className="chest-seasonal-sweep" />
             <span className="chest-shockwave" />
             <span className="chest-shockwave is-outer" />
             {(done || upgradeBanner) && (
@@ -219,9 +194,11 @@ export default function ChestUpgrade({
           <button
             type="button"
             className={[
-              "chest-upgrade-target",
+              "chest-vault",
+              "chest-upgrade-vault",
               `is-tier-${currentTier}`,
               kick % 2 === 1 ? "is-kick-a" : kick > 0 ? "is-kick-b" : "",
+              showPrompt && !done ? "is-nudge" : "",
               done ? "is-done" : "",
             ]
               .filter(Boolean)
@@ -230,7 +207,7 @@ export default function ChestUpgrade({
             onClick={handleTap}
             aria-label={
               done
-                ? `${finalChest?.name ?? "Season 3 Chest"} (${tierLabel(currentTier)})`
+                ? `${finalChest?.name ?? `Season ${seasonNumber} Chest`} (${tierLabel(currentTier)})`
                 : `Click Season ${seasonNumber} Chest (${clicks} of ${CHEST_UPGRADE_CLICKS})`
             }
             data-testid="chest-upgrade-button"
@@ -240,28 +217,69 @@ export default function ChestUpgrade({
                 Click!
               </span>
             )}
-            <span className="chest-upgrade-badge-tier">
-              {tierLabel(currentTier)}
+
+            <span className="chest-vault-cavity" aria-hidden="true" />
+
+            <span className="chest-vault-lid" aria-hidden="true">
+              <span className="chest-lid-grain" />
+              <span className="chest-lid-strap is-left" />
+              <span className="chest-lid-strap is-right" />
+              <span className="chest-lid-seal">{sealLabel}</span>
+              <span className="chest-lid-rim" />
+              <span className={`chest-clasp ${done ? "is-unlocked" : ""}`}>
+                <span className="chest-clasp-plate">
+                  <span className="chest-clasp-keyhole" />
+                </span>
+              </span>
             </span>
-            <span className="chest-upgrade-art-wrap">
-              <ChestArt
-                tier={currentTier}
-                seasonal
-                seasonNumber={seasonNumber}
-                size={220}
-              />
-            </span>
-            <span className="chest-upgrade-pips" aria-hidden="true">
-              {Array.from({ length: CHEST_UPGRADE_CLICKS }, (_, idx) => {
-                const hit = idx < clicks;
-                const stepTier = hit ? steps[idx] : "common";
-                return (
-                  <i
-                    key={idx}
-                    className={`${hit ? "is-hit" : ""} is-pip-${stepTier}`}
-                  />
-                );
-              })}
+
+            <span className="chest-vault-seam" aria-hidden="true" />
+
+            <span className="chest-vault-body" aria-hidden="true">
+              <span className="chest-body-strap is-left" />
+              <span className="chest-body-strap is-right" />
+              <span className="chest-body-corner is-bl" />
+              <span className="chest-body-corner is-br" />
+
+              <span className="chest-upgrade-badge-row">
+                <span className="chest-upgrade-badge-tier">
+                  {tierLabel(currentTier)}
+                </span>
+              </span>
+
+              <span className="chest-mini-bezel">
+                <span className="chest-mini-group">
+                  {[0, 1, 2].map((idx) => (
+                    <span key={idx} className="chest-mini-slot">
+                      <span className="chest-mini-glyph">&middot;</span>
+                    </span>
+                  ))}
+                </span>
+                <span className="chest-mini-comma">,</span>
+                <span className="chest-mini-group">
+                  {[3, 4, 5].map((idx) => (
+                    <span key={idx} className="chest-mini-slot">
+                      <span className="chest-mini-glyph">&middot;</span>
+                    </span>
+                  ))}
+                </span>
+              </span>
+
+              <span className="chest-vault-plinth">
+                <span>SEASON {seasonNumber}</span>
+                <span className="chest-upgrade-pips">
+                  {Array.from({ length: CHEST_UPGRADE_CLICKS }, (_, idx) => {
+                    const hit = idx < clicks;
+                    const stepTier = hit ? steps[idx] : "common";
+                    return (
+                      <i
+                        key={idx}
+                        className={`${hit ? "is-hit" : ""} is-pip-${stepTier}`}
+                      />
+                    );
+                  })}
+                </span>
+              </span>
             </span>
           </button>
         </div>
@@ -290,7 +308,7 @@ export default function ChestUpgrade({
             </div>
           ) : (
             <p className="chest-safe-note">
-              Rarity result is locked on claim · click {remaining}{" "}
+              Rarity result is locked on claim · click the chest {remaining}{" "}
               {remaining === 1 ? "more time" : "more times"} to reveal.
             </p>
           )}

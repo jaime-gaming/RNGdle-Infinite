@@ -12,6 +12,15 @@ const TIER_LABELS = {
   godly: "Godly",
 };
 
+const STATUS_TTL_MS = 5 * 60 * 1000;
+let cachedStatus = null;
+let cachedStatusAt = 0;
+
+export function resetDiscordWebhookStatusCache() {
+  cachedStatus = null;
+  cachedStatusAt = 0;
+}
+
 export function formatDiscordRollText({
   username = "Player",
   discordHandle = "",
@@ -43,18 +52,38 @@ export function formatDiscordRollText({
   return parts.join(" · ");
 }
 
-export async function fetchDiscordWebhookStatus(signal) {
+export async function fetchDiscordWebhookStatus(
+  signal,
+  { force = false } = {},
+) {
+  const now = Date.now();
+  if (!force && cachedStatus && now - cachedStatusAt < STATUS_TTL_MS) {
+    return cachedStatus;
+  }
   try {
     const response = await fetch("/api/discord/status", {
       method: "GET",
       credentials: "same-origin",
       signal,
     });
-    if (!response.ok) return { configured: false };
+    const contentType = response.headers?.get?.("content-type") ?? "";
+    if (!response.ok || !contentType.includes("application/json")) {
+      const result = { configured: false };
+      cachedStatus = result;
+      cachedStatusAt = now;
+      return result;
+    }
     const data = await response.json();
-    return { configured: Boolean(data?.configured) };
+    const result = { configured: Boolean(data?.configured) };
+    cachedStatus = result;
+    cachedStatusAt = now;
+    return result;
   } catch {
-    return { configured: false };
+    if (signal?.aborted) return { configured: false };
+    const result = { configured: false };
+    cachedStatus = result;
+    cachedStatusAt = now;
+    return result;
   }
 }
 
@@ -91,6 +120,11 @@ export async function shareRollToDiscord({
   });
 
   if (idToken) {
+    const status = await fetchDiscordWebhookStatus();
+    if (!status.configured) {
+      const copied = await copyDiscordText(text);
+      return { ok: copied, mode: "copied", reason: "unconfigured", text };
+    }
     try {
       const response = await fetch("/api/discord/share", {
         method: "POST",
@@ -128,6 +162,8 @@ export async function shareRollToDiscord({
         };
       }
       if (response.status === 503 || response.status === 404) {
+        cachedStatus = { configured: false };
+        cachedStatusAt = Date.now();
         const copied = await copyDiscordText(text);
         return { ok: copied, mode: "copied", reason: "unconfigured", text };
       }

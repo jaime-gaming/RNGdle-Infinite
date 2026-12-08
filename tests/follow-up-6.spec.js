@@ -1,17 +1,24 @@
 import { test, expect } from "@playwright/test";
 import {
+  CHESTS,
+  CHEST_AURA_SOFT_MULT,
+  CHEST_PET_POOLS,
   CHEST_PITY_THRESHOLDS,
   CHEST_UPGRADE_CLICKS,
+  SEASONAL_CHESTS,
+  SEASONAL_CHEST_UPGRADE_CHANCES,
   advanceChestPity,
   bankedChestCount,
   buildChestDraw,
   buildChestUpgrade,
   emptyChestPity,
+  expectedChestValue,
   parseChestStats,
   parsePendingChestUpgrade,
   rollChestDropTable,
   seasonalUpgradeDistribution,
 } from "../src/chests.js";
+import { PETS } from "../src/pets.js";
 import { SEASON_3_PASS_REWARDS } from "../src/battle-pass.js";
 import {
   applyProgress,
@@ -19,6 +26,7 @@ import {
   parseProgress,
 } from "../src/progress.js";
 import {
+  EVENT_BADGE_CATALOG,
   insertEventTagInDescription,
   parseDescriptionSegments,
   verifiedEventBadgeIds,
@@ -34,6 +42,11 @@ import {
   createDiscordEndpoint,
   isValidDiscordWebhookUrl,
 } from "../src/discord-api.js";
+import {
+  fetchDiscordWebhookStatus,
+  resetDiscordWebhookStatusCache,
+  shareRollToDiscord,
+} from "../src/discord-webhook.js";
 
 const testProfile = {
   id: "p-fu6",
@@ -49,7 +62,7 @@ const fixedCrypto = (byteVal) => ({
   },
 });
 
-test("online roll chest drops are lowered to 0.65% total in active season", () => {
+test("online roll chest drops are lowered to 0.65% total in active season and EV curves decrease smoothly", () => {
   const shopOnly = rollChestDropTable({
     seasonId: "season-3",
     passActive: false,
@@ -61,6 +74,38 @@ test("online roll chest drops are lowered to 0.65% total in active season", () =
   const sum = (rows) => rows.reduce((acc, r) => acc + r.chance, 0);
   expect(sum(shopOnly)).toBeCloseTo(0.0045, 6);
   expect(sum(combined)).toBeCloseTo(0.0065, 6);
+
+  const shopRatios = CHESTS.map((c) => expectedChestValue(c).ratio);
+  for (let i = 1; i < shopRatios.length; i += 1) {
+    expect(shopRatios[i]).toBeLessThanOrEqual(shopRatios[i - 1]);
+  }
+  const s3Ratios = SEASONAL_CHESTS.map((c) => expectedChestValue(c).ratio);
+  for (let i = 1; i < s3Ratios.length; i += 1) {
+    expect(s3Ratios[i]).toBeLessThanOrEqual(s3Ratios[i - 1]);
+  }
+
+  expect(CHEST_AURA_SOFT_MULT).toBe(1.5);
+  expect(SEASONAL_CHEST_UPGRADE_CHANCES).toEqual({
+    commonToRare: 0.15,
+    rareToEpic: 0.16,
+  });
+
+  const pooledPets = new Set(Object.values(CHEST_PET_POOLS).flat());
+  expect(pooledPets.size).toBe(PETS.length);
+  const epicPetDraw = buildChestDraw(
+    "chest-epic",
+    { number: 910000, tier: "epic" },
+    {
+      pity: {
+        shop: { special: 0, aura: CHEST_PITY_THRESHOLDS.shop.aura - 1 },
+        seasonal: { special: 0, aura: 0 },
+      },
+      cryptoProvider: fixedCrypto(0),
+    },
+  );
+  if (epicPetDraw.reward.kind === "pet") {
+    expect(CHEST_PET_POOLS.epic).toContain(epicPetDraw.reward.petId);
+  }
 });
 
 test("chest pity persists cleanly and guarantees non-EP / aura rewards at threshold", () => {
@@ -252,19 +297,42 @@ test("history-prune offline & logs keep bookmarks and archive removed totals", (
   expect(state.history.map((e) => e.id)).toEqual(["r-off-keep", "r-on"]);
 });
 
-test("historical event badges verify participation and round-trip in profile share cards", () => {
+test("historical event badges exclude Battle Pass seasons, verify participation, and round-trip in profile share cards", () => {
+  expect(EVENT_BADGE_CATALOG.map((b) => b.id)).toEqual([
+    "RNGween2026",
+    "RNGmas2026",
+    "BlackFriday2026",
+  ]);
   let state = {
     ...emptyProgress(),
     profile: { ...testProfile },
     events: { "rngween-2026": { at: Date.UTC(2026, 9, 25) } },
-    owned: ["blackout-2026"],
+    owned: ["blackout-2026", "pass-firstlight", "pass-zero-mark"],
+    battlePass: {
+      seasonId: "season-3",
+      xp: 5000,
+      premium: true,
+      claimed: ["free:1"],
+      overflow: 0,
+      boosts: { banked: {}, active: [], lastBoughtAt: 0 },
+      missions: {
+        day: "",
+        daily: [],
+        rerolled: [],
+        week: "",
+        weekly: [],
+        claimed: [],
+      },
+    },
   };
   const verified = verifiedEventBadgeIds(state);
   expect(verified).toEqual(["RNGween2026", "BlackFriday2026"]);
   expect(verified).not.toContain("RNGmas2026");
+  expect(verified).not.toContain("Season1");
+  expect(verified).not.toContain("Season3");
 
   const segs = parseDescriptionSegments(
-    "Hello @event:[RNGween2026,RNGmas2026] world",
+    "Hello @event:[RNGween2026,Season1,Season3,RNGmas2026] world",
     verified,
   );
   const badgeSeg = segs.find((s) => s.type === "badges");
@@ -424,4 +492,41 @@ test("discord worker endpoint validates webhook URL, auth, mentions and rate lim
   );
   expect(afterWait.status).toBe(200);
   expect(sent).toBe(2);
+
+  resetDiscordWebhookStatusCache();
+  const originalFetch = globalThis.fetch;
+  let clientFetches = 0;
+  globalThis.fetch = async (url, init) => {
+    clientFetches += 1;
+    if (init?.method === "POST") {
+      throw new Error("POST /api/discord/share must not run when unconfigured");
+    }
+    return new Response(JSON.stringify({ ok: true, configured: false }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  try {
+    const st1 = await fetchDiscordWebhookStatus();
+    const st2 = await fetchDiscordWebhookStatus();
+    expect(st1).toEqual({ configured: false });
+    expect(st2).toEqual({ configured: false });
+    expect(clientFetches).toBe(1);
+
+    const shareRes = await shareRollToDiscord({
+      idToken: "good-token",
+      username: "Jaime",
+      number: 888888,
+      tier: "mythic",
+      totalEP: 200000,
+    });
+    expect(shareRes.ok).toBe(false);
+    expect(shareRes.mode).toBe("copied");
+    expect(shareRes.reason).toBe("unconfigured");
+    expect(shareRes.text).toContain("888,888");
+    expect(clientFetches).toBe(1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetDiscordWebhookStatusCache();
+  }
 });

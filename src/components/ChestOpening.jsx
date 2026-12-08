@@ -5,23 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  Check,
-  Coins,
-  FastForward,
-  Sparkles,
-  Ticket,
-  Volume2,
-  VolumeX,
-  Zap,
-} from "lucide-react";
-import {
-  isChestAudioMuted,
-  playChestDigitLock,
-  playChestReveal,
-  playChestSpin,
-  setChestAudioMuted,
-} from "../chest-audio.js";
+import { Check, Coins, FastForward, Sparkles, Ticket, Zap } from "lucide-react";
 import {
   CHEST_DIGIT_COUNT,
   chestById,
@@ -324,7 +308,6 @@ export default function ChestOpening({
   const [spinningMap, setSpinningMap] = useState(() => ({}));
   const [flashMap, setFlashMap] = useState(() => ({}));
   const [chestKick, setChestKick] = useState(0);
-  const [muted, setMuted] = useState(() => isChestAudioMuted());
   const [idleNudge, setIdleNudge] = useState(false);
   const [lastInteraction, setLastInteraction] = useState(() => Date.now());
   const [phase, setPhase] = useState(() =>
@@ -332,14 +315,6 @@ export default function ChestOpening({
   );
   const timersRef = useRef([]);
   const phaseStartedRef = useRef(alreadyCompleteOnMount.current);
-
-  const toggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      setChestAudioMuted(next);
-      return next;
-    });
-  }, []);
 
   const schedule = useCallback((fn, delay) => {
     const id = window.setTimeout(fn, delay);
@@ -393,7 +368,6 @@ export default function ChestOpening({
     phaseStartedRef.current = true;
     const isSeasonal = Boolean(chest?.seasonal);
     if (prefersReducedMotion()) {
-      playChestReveal(pendingChest.tier, isSeasonal, muted);
       setPhase("rewarded");
       return;
     }
@@ -401,7 +375,6 @@ export default function ChestOpening({
     const evalDelay =
       (EVALUATION_DELAY_MS[pendingChest.tier] ?? 320) + (isSeasonal ? 110 : 0);
     schedule(() => {
-      playChestReveal(pendingChest.tier, isSeasonal, muted);
       setPhase("opening");
       schedule(
         () => {
@@ -413,7 +386,6 @@ export default function ChestOpening({
   }, [
     allRevealed,
     chest?.seasonal,
-    muted,
     pendingChest?.granted,
     pendingChest?.tier,
     schedule,
@@ -422,16 +394,13 @@ export default function ChestOpening({
   const launchColumn = useCallback(
     (index, durationMs) => {
       if (revealed[index] || spinningMap[index]) return;
-      const isSeasonal = Boolean(chest?.seasonal);
       setLastInteraction(Date.now());
       setIdleNudge(false);
       if (prefersReducedMotion()) {
         setChestKick((value) => value + 1);
-        playChestDigitLock(revealedCount + 1, isSeasonal, muted);
         onRevealSlot?.(index);
         return;
       }
-      playChestSpin(index, isSeasonal, muted);
       setSpinningMap((prev) => ({ ...prev, [index]: durationMs }));
       schedule(() => {
         setSpinningMap((prev) => {
@@ -441,7 +410,6 @@ export default function ChestOpening({
         });
         setFlashMap((prev) => ({ ...prev, [index]: true }));
         setChestKick((value) => value + 1);
-        playChestDigitLock(revealedCount + 1, isSeasonal, muted);
         onRevealSlot?.(index);
         schedule(() => {
           setFlashMap((prev) => {
@@ -452,15 +420,7 @@ export default function ChestOpening({
         }, 420);
       }, durationMs);
     },
-    [
-      chest?.seasonal,
-      muted,
-      onRevealSlot,
-      revealed,
-      revealedCount,
-      schedule,
-      spinningMap,
-    ],
+    [onRevealSlot, revealed, schedule, spinningMap],
   );
 
   const handleSpinOne = useCallback(
@@ -528,22 +488,11 @@ export default function ChestOpening({
             </span>
             <h1>{chest?.name ?? "Chest"}</h1>
           </div>
-          <div className="chest-head-right">
-            <button
-              type="button"
-              className="chest-mute-button"
-              aria-label={muted ? "Unmute chest sound" : "Mute chest sound"}
-              aria-pressed={muted}
-              onClick={toggleMute}
-            >
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-            <div className="chest-opening-counter" aria-live="polite">
-              <span className="chest-counter-fraction">
-                {revealedCount} / {CHEST_DIGIT_COUNT}
-              </span>
-              <span className="chest-counter-label">digits</span>
-            </div>
+          <div className="chest-opening-counter" aria-live="polite">
+            <span className="chest-counter-fraction">
+              {revealedCount} / {CHEST_DIGIT_COUNT}
+            </span>
+            <span className="chest-counter-label">digits</span>
           </div>
         </header>
 

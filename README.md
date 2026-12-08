@@ -1,6 +1,6 @@
 # RNGdle Infinite
 
-Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six-slot rarity chests, collect companions, level your Battle Pass, and climb through upgrades and rebirths — with no ads and no real-money purchases.
+Roll a random number from `0` to `1,000,000`. Discover over 240 badges, open single-number six-digit rarity chests, collect companions, level your Battle Pass, and climb through upgrades and rebirths — with no ads and no real-money purchases.
 
 **[Play RNGdle Infinite](https://rngdle-infinite.jaime-gaming.com/)**
 
@@ -20,30 +20,32 @@ Roll a random number from `0` to `1,000,000`. Discover over 150 badges, open six
 
 ## What you can discover
 
-- **150+ property badges** spanning primes, palindromes, Kaprekar numbers, narcissistics, perfect numbers, factorions, emirps, patterns, and rare coincidences.
+- **240+ property badges** spanning primes, palindromes, Kaprekar numbers, narcissistics, perfect numbers, factorions, emirps, patterns, and rare coincidences.
 - **16 illustrated companions** with distinct portraits and signature effects.
 - **Permanent auras** across permanent shop families plus limited collections in **Special & Limiteds**.
 - **25 pinned bookmarks** to keep favorite rolls from trimming out of your `20,000`-entry activity history.
+- **Verified event markers & sharing:** showcase verified historical event tags (`@event:[...]`) in your profile bio or beside your username, with optional Discord webhook roll sharing (falling back cleanly to clipboard copy when unconfigured).
 
 ![The EP shop and shelves](media/shop.png)
 
 ## Chests
 
-Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **Godly**.
+Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **Godly**. Full odds, reward tables, and aura previews are published at `/shop/chests/odds`.
 
-- Purchasing a chest opens a dedicated full-screen vault styled to match your active theme and the chest's rarity.
-- Click each of the **6 rectangular slots** individually to roll a real number at or above the chest's rarity tier.
+- Opening a chest enters a dedicated full-screen `100dvh` vault styled to match your active theme and the chest's rarity.
+- Click each of the **6 vertical digit reels** manually (`0–9` per reel, or `10` on reel 1 for `1,000,000`) to lock in **one real number** at or above the chest's minimum rarity tier.
 - Chests display **numbers and rarity only** — badges, skills, and companions never apply or unlock from chests, and your main roll stats and cooldowns remain unchanged.
-- Each slot grants a balanced random reward scaled to its rolled tier: EP, Battle Pass BPEP (or EP off-season), banked boosts, unowned companions, or five permanent vault auras. Pending chests save after every slot so reloading never rerolls or loses progress.
+- Each chest grants **one balanced reward** scaled to the rolled tier: EP, Vault Cache EP, Battle Pass BPEP (or EP off-season), banked boosts, Task Skip tokens, bonus banked chests, tier-matched companions, regular Shop auras, or exclusive vault auras — backed by separate persistent Shop and seasonal pity counters.
+- Normal **online rolls** can drop rare free banked Shop chests (`0.45%`) and active-season Battle Pass chests (`+0.20%`; `0.65%` combined). Offline rolls never drop chests. Pending chests save after every digit so reloading never rerolls or loses progress.
 
 ## Battle Pass
 
 **Season 3 · Chests, Chests, Chests!** runs from **January 3, 2027 to January 30, 2027 at 00:00 UTC**.
 
-- **30 levels** (`1,500 BPEP` each) earned from online rolls and pass missions (daily, weekly, and season).
-- Optional **EP-only premium track** (`2,000,000 EP`, zero real money).
-- Permanent Season 3 auras: **Zero Mark** (Free 10), **Silver Thread** (Premium 20), and **Horizon Crown** (Premium 30).
-- Past level 30, every `500 BPEP` banks into `50,000 EP` overflow.
+- **30 levels** (`500 BPEP` each, `15,000 BPEP` total) earned from online rolls and pass missions (daily, weekly, and season).
+- Optional **EP-only premium track** (`2,000,000 EP`, zero real money) and an opt-in site-wide golden-orange (`#ff9f1c`) seasonal theme.
+- Permanent Season 3 auras: **Vault Latch** (Free 10) and **Gilded Seam** (Premium 20), also droppable from Season 3 pass chests.
+- **10 Season 3 Chest stops** across the track plus **1 free Season 3 Chest** every `500` overflow BPEP past level 30. Claiming a seasonal chest enters a 4-click vault stage that can upgrade the **chest rarity** (`Common → Rare → Epic`) without ever altering the rolled number.
 - Earned auras, companion skins, keepsakes, and archive rows from retired seasons (**First Light**, **RNGmas 2026**) stay permanently on your save.
 
 ![Rebirth ladder and progression milestones](media/rebirth.png)

@@ -31,10 +31,13 @@ not establish which version or security rules are deployed in production.
 - **Cloudflare Worker and Durable Objects:** Cloud roll requests verify Firebase
   ID tokens, enforce account cooldowns and preserve idempotent request results.
   Known restrictions must not become automatic local-fallback permission.
-- **Secrets:** `FIREBASE_SERVICE_ACCOUNT_JSON` belongs in the Worker secret
-  store, never Git, chat, a `VITE_` variable or a browser bundle. Public Firebase
-  Web configuration is not a service-account credential; Firestore rules and
-  verified identities remain the security boundary.
+- **Secrets:** `FIREBASE_SERVICE_ACCOUNT_JSON` and the optional
+  `DISCORD_WEBHOOK_URL` belong in the Worker secret store, never Git, chat, a
+  `VITE_` variable or a browser bundle. Public Firebase Web configuration is not
+  a service-account credential; Firestore rules and verified identities remain
+  the security boundary. When `DISCORD_WEBHOOK_URL` is unset, `/api/discord/status`
+  reports `{ configured: false }` and the client copies formatted roll summaries
+  to the clipboard without failing.
 - **Local saves and imports:** treat files as untrusted input, validate bounds
   and types, retain recovery copies and do not expose player data in logs.
 
@@ -53,3 +56,5 @@ progress is not a fully authoritative ledger.
    simulations; assess whether deployed Worker bindings or rules need changes.
 4. Coordinate the fix and disclosure. Publish production changes only with
    explicit authorization and verify the deployed behavior independently.
+
+_Documentation updated January 3, 2027._

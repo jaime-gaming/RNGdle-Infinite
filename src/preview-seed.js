@@ -22,7 +22,7 @@ import { productById } from "./shop-data.js";
 import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-6";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-7";
 
 const TARGET_EP = 250_000_000;
 const TARGET_TOTAL_EARNED = 500_000_000;
@@ -188,12 +188,17 @@ export function applyPreviewAccountResources() {
         ? {
             ...base.profile,
             description:
-              base.profile.description ||
-              "Vault collector @event:[RNGween2026,RNGmas2026,Season3]",
+              !base.profile.description ||
+              base.profile.description ===
+                "Vault collector @event:[RNGween2026,RNGmas2026,Season3]"
+                ? "Vault collector @event:[RNGween2026,RNGmas2026]"
+                : base.profile.description,
             eventBadges:
               base.profile.eventBadges?.length > 0
-                ? base.profile.eventBadges
-                : ["RNGween2026", "RNGmas2026", "Season3"],
+                ? base.profile.eventBadges.filter(
+                    (id) => id !== "Season1" && id !== "Season3",
+                  )
+                : ["RNGween2026", "RNGmas2026"],
           }
         : base.profile,
       battlePass: {

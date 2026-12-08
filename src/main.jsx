@@ -1069,7 +1069,15 @@ function App() {
       setCompletingChest(true);
       try {
         const at = Math.ceil(gameNow());
-        dispatch({ type: "chest-upgrade-complete", at });
+        const completeResult = await dispatch({
+          type: "chest-upgrade-complete",
+          at,
+        });
+        if (completeResult && completeResult.ok === false) {
+          throw new Error(
+            completeResult.message || "Could not finish chest upgrade.",
+          );
+        }
         if (openImmediately) {
           const finalChest = chestById.get(upgrade.finalChestId);
           if (finalChest) {
@@ -1085,7 +1093,7 @@ function App() {
               typeof crypto.randomUUID === "function"
                 ? crypto.randomUUID().slice(0, 8)
                 : Math.floor(randomUnit() * 1e9).toString(36);
-            dispatch({
+            const buyResult = await dispatch({
               type: "chest-buy",
               id: `chest:${at}:${suffix}`,
               chestId: finalChest.id,
@@ -1093,6 +1101,9 @@ function App() {
               at: at + 1,
               draw,
             });
+            if (buyResult && buyResult.ok === false) {
+              throw new Error(buyResult.message || "Could not open chest.");
+            }
           }
         }
       } catch (error) {
@@ -1126,7 +1137,7 @@ function App() {
             onOpenNow={() => finishUpgrade(true)}
           />
         </main>
-        <Toasts items={toasts} onDismiss={dismiss} />
+        <Toasts items={toasts} onDismiss={dismissToast} />
       </>
     );
   }

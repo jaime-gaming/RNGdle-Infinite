@@ -27,6 +27,6 @@ Use `npm run release:bump` when advancing a `fixN` label during a bug-fix cycle.
 ## Merging & deployment
 
 - Squash-merge pull requests (`gh pr merge <number> --squash --delete-branch`), naming the commit after the release (e.g., `v0.7` or `v0.7 bug fix 1`).
-- Deploying the Worker (`npm run deploy:worker`) or Firestore rules (`npm run deploy:rules`) is explicit and separate from merging. Whenever `firestore.rules` changes, note explicitly that `npm run deploy:rules` must be run for rules to take effect.
+- Deploying the Worker (`npm run deploy:worker`) or Firestore rules (`npm run deploy:rules`) is explicit and separate from merging. Whenever `firestore.rules` changes, note explicitly that `npm run deploy:rules` must be run for rules to take effect. To enable live Discord webhook roll sharing on the Worker, configure `wrangler secret put DISCORD_WEBHOOK_URL` (optional; when unset, clients gracefully copy formatted roll summaries to the clipboard).
 
 _Documentation updated January 3, 2027._

@@ -5,15 +5,18 @@ import { createRoot } from "react-dom/client";
 import ChestOddsPage from "../../src/components/ChestOddsPage.jsx";
 import ChestsShelf from "../../src/components/ChestsShelf.jsx";
 import ChestOpening from "../../src/components/ChestOpening.jsx";
+import ChestUpgrade from "../../src/components/ChestUpgrade.jsx";
 import {
   CHESTS,
   CHEST_AURAS,
   CHEST_DIGIT_COUNT,
   CHEST_REWARD_TIERS,
+  CHEST_UPGRADE_CLICKS,
   SEASONAL_CHESTS,
   addBankedChests,
   bankedChestCount,
   buildChestDraw,
+  buildChestUpgrade,
   expectedChestValue,
   tierAtLeast,
 } from "../../src/chests.js";
@@ -323,6 +326,114 @@ export async function run() {
     "history tally counts chest-open only in spent, leaving roll totals pure",
   );
 
+  let upgradeState = {
+    ...emptyProgress(),
+    profile: { id: "p-upg", username: "vaulttester", createdAt: 1 },
+    battlePass: {
+      seasonId: "season-3",
+      xp: 30 * 500,
+      premium: true,
+      claimed: [],
+      overflow: 0,
+      boosts: { banked: {}, active: [], lastBoughtAt: 0 },
+      missions: {
+        day: "",
+        daily: [],
+        rerolled: [],
+        week: "",
+        weekly: [],
+        claimed: [],
+      },
+    },
+  };
+  const seededUpgrade = buildChestUpgrade("season-3", {
+    level: 6,
+    track: "free",
+    startedAt: at,
+    cryptoProvider: {
+      getRandomValues(arr) {
+        arr.fill(0);
+        return arr;
+      },
+    },
+  });
+  upgradeState = applyProgress(upgradeState, {
+    type: "claim-pass-reward",
+    level: 6,
+    track: "free",
+    at,
+    upgrade: seededUpgrade,
+  });
+
+  let openedFromUpgrade = null;
+  function UpgradeHarness() {
+    const [cur, setCur] = useState(upgradeState);
+    upgradeState = cur;
+    if (!cur.pendingChestUpgrade) return null;
+    const finishUpgrade = (openNow) => {
+      const finalId = cur.pendingChestUpgrade.finalChestId;
+      setCur((prev) =>
+        applyProgress(prev, {
+          type: "chest-upgrade-complete",
+          at: at + 250,
+        }),
+      );
+      if (openNow) openedFromUpgrade = finalId;
+    };
+    return (
+      <SettingsProvider>
+        <ChestUpgrade
+          pendingUpgrade={cur.pendingChestUpgrade}
+          onTap={() =>
+            setCur((prev) => applyProgress(prev, { type: "chest-upgrade-tap" }))
+          }
+          onOpenNow={() => finishUpgrade(true)}
+          onBank={() => finishUpgrade(false)}
+        />
+      </SettingsProvider>
+    );
+  }
+
+  const upgHost = document.createElement("div");
+  document.body.append(upgHost);
+  const upgRoot = createRoot(upgHost);
+  act(() => upgRoot.render(<UpgradeHarness />));
+  await settle();
+  check(
+    !!upgHost.querySelector(".chest-vault.chest-upgrade-vault") &&
+      !!upgHost.querySelector(".chest-mini-bezel") &&
+      upgHost.querySelectorAll(".chest-mini-slot").length ===
+        CHEST_DIGIT_COUNT &&
+      !upgHost.querySelector(".chest-mute-button") &&
+      !openHost.querySelector(".chest-mute-button"),
+    "ChestUpgrade renders the same vault chest with 6 decorative digit slots and zero mute/audio controls",
+  );
+  for (let i = 0; i < CHEST_UPGRADE_CLICKS; i += 1) {
+    const vaultBtn = upgHost.querySelector(
+      '[data-testid="chest-upgrade-button"]',
+    );
+    act(() => vaultBtn?.click());
+  }
+  await settle();
+  const openChestNowBtn = upgHost.querySelector(
+    ".chest-upgrade-actions .chest-collect-button",
+  );
+  check(
+    upgradeState.pendingChestUpgrade?.clicks === CHEST_UPGRADE_CLICKS &&
+      !!openChestNowBtn &&
+      !!upgHost.querySelector(".chest-upgrade-actions .chest-bank-button"),
+    "4 clicks on the upgrade vault reveal the Open now & Save to bank actions",
+  );
+  act(() => openChestNowBtn?.click());
+  await settle();
+  check(
+    upgradeState.pendingChestUpgrade === null &&
+      openedFromUpgrade === "chest-s3-epic" &&
+      bankedChestCount(upgradeState.chests, "chest-s3-epic") === 1,
+    "finishing ChestUpgrade banks the upgraded seasonal chest cleanly without crashing",
+  );
+
+  act(() => upgRoot.unmount());
   act(() => openRoot.unmount());
   return results;
 }
