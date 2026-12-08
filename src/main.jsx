@@ -1,11 +1,6 @@
 import { FROSTFALL_KEEPSAKE_THEME, frostfallAvailable } from "./rngmas.js";
 import "./frostfall-keepsake.css";
-import {
-  CHEST_SLOT_COUNT,
-  bankedChestCount,
-  buildChestSlots,
-  chestById,
-} from "./chests.js";
+import { bankedChestCount, buildChestDraw, chestById } from "./chests.js";
 import ChestOpening from "./components/ChestOpening.jsx";
 import React, {
   Suspense,
@@ -979,10 +974,17 @@ function App() {
         notify({
           kind: "warning",
           title: "No free chest available",
-          text: `You have no banked free ${chest.name}.`,
+          text: `You have no banked ${chest.name}.`,
         });
         return;
       }
+    } else if (chest.shopAvailable === false) {
+      notify({
+        kind: "warning",
+        title: "Pass exclusive chest",
+        text: `${chest.name} cannot be bought. Earn it from the Battle Pass.`,
+      });
+      return;
     } else if (session.balance < chest.price) {
       notify({
         kind: "warning",
@@ -994,11 +996,8 @@ function App() {
     setOpeningChestId(chestId);
     try {
       const at = Math.ceil(gameNow());
-      const rawRolls = await generateChestRolls(
-        chest.minTier,
-        CHEST_SLOT_COUNT,
-      );
-      const slots = buildChestSlots(chest.id, rawRolls, {
+      const rawRolls = await generateChestRolls(chest.minTier, 1);
+      const draw = buildChestDraw(chest.id, rawRolls, {
         owned: session.owned ?? [],
         pets: session.pets ?? [],
         passActive: battlePassSeason(at).active,
@@ -1013,7 +1012,7 @@ function App() {
         chestId: chest.id,
         useBanked,
         at,
-        slots,
+        draw,
       });
     } catch (error) {
       notify({

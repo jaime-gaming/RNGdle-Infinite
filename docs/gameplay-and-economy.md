@@ -17,23 +17,33 @@ Every normal roll draws uniformly from `1,000,001` integers (`0` through `1,000,
 
 ## Chests (`src/chests.js`)
 
-Available in **Shop → Chests** (`/shop/chests`), bought solely with EP.
+Shop chests live in **Shop → Chests** (`/shop/chests`) and are bought solely with EP. Seasonal Battle Pass chests are defined per season under `SEASONAL_CHESTS_BY_SEASON` and cannot be bought (`shopAvailable: false`).
+
+### Shop chests
 
 | Chest        | ID             | Price (EP) | Min tier | Pool size | Total EV ratio | Direct EP ratio |
 | ------------ | -------------- | ---------: | -------- | --------: | -------------: | --------------: |
-| Common Chest | `chest-common` |    165,000 | Common+  |   989,887 |          0.602 |           0.502 |
-| Rare Chest   | `chest-rare`   |    480,000 | Rare+    |   249,970 |          0.601 |           0.486 |
-| Epic Chest   | `chest-epic`   |    950,000 | Epic+    |   100,000 |          0.566 |           0.458 |
-| Mythic Chest | `chest-mythic` |  3,200,000 | Mythic+  |    10,000 |          0.577 |           0.497 |
-| GODLY Chest  | `chest-godly`  |  6,000,000 | GODLY    |     2,075 |          0.572 |           0.501 |
+| Common Chest | `chest-common` |    165,000 | Common+  |   989,887 |          0.611 |           0.520 |
+| Rare Chest   | `chest-rare`   |    480,000 | Rare+    |   249,970 |          0.607 |           0.544 |
+| Epic Chest   | `chest-epic`   |    950,000 | Epic+    |   100,000 |          0.575 |           0.523 |
+| Mythic Chest | `chest-mythic` |  3,200,000 | Mythic+  |    10,000 |          0.587 |           0.549 |
+| GODLY Chest  | `chest-godly`  |  6,000,000 | GODLY    |     2,075 |          0.576 |           0.536 |
+
+### Season 3 Battle Pass chests (pass-only, non-purchasable)
+
+| Chest               | ID                | Ref value (EP) | Min tier | Pool size | Total EV ratio | Direct EP ratio |
+| ------------------- | ----------------- | -------------: | -------- | --------: | -------------: | --------------: |
+| Season 3 Chest      | `chest-s3-common` |        165,000 | Common+  |   989,887 |          0.636 |           0.492 |
+| Season 3 Rare Chest | `chest-s3-rare`   |        480,000 | Rare+    |   249,970 |          0.623 |           0.525 |
+| Season 3 Epic Chest | `chest-s3-epic`   |        950,000 | Epic+    |   100,000 |          0.569 |           0.506 |
 
 ### Rules and guarantees
 
-- **Six embedded vertical slot reels:** Each chest opens immediately in a full-screen vault where six vertical rectangular slot-machine windows sit directly inside the chest body. Clicking each slot spins its individual digits with staggered lock-in deceleration, articulated lid lift, light spill and burst animations (honoring `prefers-reduced-motion`).
-- **Numbers and rarity only:** Chest slots display and evaluate **only** the rolled number, its corresponding scoring-table rarity tier, and the granted reward. Badges, skills, and companions never apply or unlock from chest rolls, and main roll stats/cooldowns are untouched.
-- **Balanced reward pool:** Reward tables are keyed by the **rolled slot's tier** (`common` through `godly`) and award standard EP, Vault Cache EP jackpots, Battle Pass BPEP (falling back to `65 EP` per BPEP off-season), banked boost charges (`boost-spark`, `boost-surge`, `boost-overdrive`), Task Skip tokens (duplicate EP if holding the cap of 4), bonus banked chests (`chest-common`, `chest-rare`, `chest-epic`), unowned companions, all **26 permanent regular Shop auras** pooled across Rare–GODLY tiers (excluding retired/event-only auras), and five exclusive vault auras (`chest-brass`, `chest-sapphire`, `chest-amethyst`, `chest-sunfire`, `chest-sovereign`).
-- **Economy protection:** Every chest stays tightly balanced below `1.0` expected value (`0.566–0.602` total, `0.458–0.502` direct EP), chest payouts never pad rebirth `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly under `spent`.
-- **Atomic persistence:** `chest-buy` deducts EP and commits all six pre-rolled slots into `progress.pendingChest`. `chest-reveal-slot` is strictly idempotent and resolves duplicate ownership against live state. `chest-complete` requires all six slots revealed, clears `pendingChest`, increments `progress.chests`, and logs one `chest-open` row. Rebirths, prestige, rollback, and fresh starts are blocked while a chest is open.
+- **Single 6-digit number across six wheels:** Each chest opens immediately in a full-screen stage with six vertical rectangular digit columns mounted directly on the chest body. Each column reveals **one digit** (`0–9`, padded with leading zeros; `1,000,000` displays `10` in wheel 1) to form **one rolled number**. Once all six digits lock in, the chest reads that number's rarity, lifts its lid with light shafts and sparks, and reveals **one reward** (honoring `prefers-reduced-motion`).
+- **Numbers and rarity only:** Chest draws evaluate **only** the rolled number, its scoring-table rarity tier, and the single granted reward. Badges, skills, and companions never apply or unlock from chest rolls, and main roll stats/cooldowns are untouched.
+- **Separate Shop & seasonal reward tables:** Shop chests roll from `CHEST_REWARD_TABLES` (`common` through `godly`) and drop EP, Vault Cache EP, Battle Pass BPEP (`65 EP` per BPEP off-season), banked boosts (`boost-spark`, `boost-surge`, `boost-overdrive`), Task Skip tokens (duplicate EP at cap of 4), bonus banked Shop chests, unowned companions, all **26 permanent regular Shop auras**, and five exclusive Shop chest auras (`chest-brass`, `chest-sapphire`, `chest-amethyst`, `chest-sunfire`, `chest-sovereign`). Seasonal chests roll from `SEASONAL_REWARD_TABLES[seasonId]` and can drop the **active season's Battle Pass auras** (`pass-zero-mark` and `pass-silver-thread` in Season 3) plus bonus seasonal chests.
+- **Economy protection:** Every chest stays below `1.0` expected value (`0.575–0.611` Shop, `0.569–0.636` Season 3), chest payouts never pad rebirth `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly under `spent`.
+- **Atomic persistence:** `chest-buy` deducts EP (or consumes 1 banked chest; rejects buying any `shopAvailable === false` chest) and commits `{ number, tier, digits, revealed: [false×6], reward, granted: null }` into `progress.pendingChest`. `chest-reveal-slot` flips one digit idempotently and credits `granted` exactly once when the 6th digit locks in. `chest-complete` requires all six digits revealed, clears `pendingChest`, increments `progress.chests`, and logs one `chest-open` row. Legacy 6-slot saves/history rows remain parseable. Rebirths, prestige, rollback, and fresh starts are blocked while a chest is open.
 
 ## Rebirth ladder (`src/rebirth.js`)
 
@@ -56,9 +66,9 @@ Rebirth becomes visible at `20%` badge discovery (`49` of `242` badges) and adds
 ## Battle Pass — Season 3 (_Chests, Chests, Chests!_)
 
 - **Window:** January 3, 2027 00:00 UTC → January 30, 2027 00:00 UTC (`season-3`, golden-orange accent `#ff9f1c`, optional seasonal theme enabled).
-- **Track:** 30 levels (`500 BPEP` per level, `15,000 BPEP` total), optional EP-only premium unlock (`2,000,000 EP`). Ten chest stops across the track (**Free:** L6 Common, L14 Common, L22 Rare, L30 Common; **Premium:** L4 Common, L12 Rare, L16 Common, L24 Epic, L27 Rare, L30 Common), plus `1` free **Common Chest** every `500` overflow BPEP past Level 30 (preserved across Rebirth).
-- **Cosmetics:** Full custom SVG/CSS reskins in `src/components/PassAura.jsx` — `pass-zero-mark` (_Vault Latch_, Free 10) and `pass-silver-thread` (_Gilded Seam_, Premium 20).
-- **Odds & rewards:** Stacked probability/reward-mix charts, tier tables, vault auras and regular Shop aura pools are published at `/shop/chests/odds`.
+- **Track:** 30 levels (`500 BPEP` per level, `15,000 BPEP` total), optional EP-only premium unlock (`2,000,000 EP`). Ten non-purchasable seasonal chest stops across the track (**Free:** L6, L14 & L30 Season 3 Chest, L22 Season 3 Rare Chest; **Premium:** L4, L16 & L30 Season 3 Chest, L12 & L27 Season 3 Rare Chest, L24 Season 3 Epic Chest), plus `1` free **Season 3 Chest** every `500` overflow BPEP past Level 30 (preserved across Rebirth). Seasonal chests rotate each season via `SEASONAL_CHESTS_BY_SEASON` and can drop the active season's special pass auras (`pass-zero-mark` and `pass-silver-thread`).
+- **Cosmetics:** Unified overflowing ornament frames and SVG inlays in `src/components/VaultAura.jsx` + `src/vault-auras.css` — `pass-zero-mark` (_Vault Latch_, Free 10) and `pass-silver-thread` (_Gilded Seam_, Premium 20), shared with all five exclusive Shop chest auras.
+- **Odds & rewards:** Stacked probability/reward-mix charts, live aura previews, tier tables, vault auras, Season 3 pass chests and regular Shop aura pools are published at `/shop/chests/odds`.
 - **Retired seasons:** Season 1 (_First Light_) and Season 2 (_RNGmas 2026_) are retired; `RETIRED_SEASON_ENDS` keeps archive boundaries intact and previously earned cosmetics remain permanent and equippable.
 
 ## Retired event compatibility

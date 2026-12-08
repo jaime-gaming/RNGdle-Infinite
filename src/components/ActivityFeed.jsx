@@ -35,7 +35,7 @@ import { dejaVuIds } from "../deja-vu.js";
 import {
   chestById,
   chestHistorySummary,
-  chestRewardLabel,
+  describeGrantedReward,
   tierLabel,
 } from "../chests.js";
 import { ChestMark } from "./game-icons.jsx";
@@ -179,9 +179,14 @@ export default function ActivityFeed({
                 "rngween-finale",
               ].includes(e.type)) ||
             (filter === "Pass" &&
-              ["pass-reward", "pass-mission", "pass-upgrade", "boost"].includes(
-                e.type,
-              )),
+              ([
+                "pass-reward",
+                "pass-mission",
+                "pass-upgrade",
+                "boost",
+              ].includes(e.type) ||
+                (e.type === "chest-open" &&
+                  Boolean(chestById.get(e.chestId)?.seasonal)))),
         )
         .filter(
           (e) =>
@@ -952,9 +957,13 @@ export default function ActivityFeed({
                   ) : event.type === "chest-open" ? (
                     <>
                       <p className="activity-transaction">
-                        <strong>−{formatEP(event.price)} EP</strong>
+                        <strong>
+                          {event.price > 0
+                            ? `−${formatEP(event.price)} EP`
+                            : "Free"}
+                        </strong>
                         {(() => {
-                          const sum = chestHistorySummary(event.slots);
+                          const sum = chestHistorySummary(event);
                           const parts = [];
                           if (sum.totalEP > 0)
                             parts.push(`+${formatEP(sum.totalEP)} EP`);
@@ -970,31 +979,49 @@ export default function ActivityFeed({
                             parts.push(
                               `+${sum.skips} Task Skip${sum.skips === 1 ? "" : "s"}`,
                             );
-                          if (sum.bonusChests?.length)
+                          if (sum.bonusChests.length)
                             parts.push(
                               sum.bonusChests
                                 .map((name) => `Bonus ${name}`)
                                 .join(", "),
                             );
                           if (sum.pets.length) parts.push(sum.pets.join(", "));
-                          if (sum.cosmetics.length)
-                            parts.push(sum.cosmetics.join(", "));
+                          if (sum.auras.length)
+                            parts.push(sum.auras.join(", "));
                           return parts.length ? ` · ${parts.join(" · ")}` : "";
                         })()}
                       </p>
                       <div className="activity-chest-slots">
-                        {(event.slots ?? []).map((slot, idx) => (
+                        {Number.isInteger(event.number) && event.granted ? (
                           <span
-                            key={idx}
-                            className={`activity-chest-pill is-tier-${slot.tier}`}
-                            title={chestRewardLabel(slot.granted, formatEP)}
+                            className={`activity-chest-pill is-tier-${event.tier}`}
+                            title={
+                              describeGrantedReward(event.granted, formatEP)
+                                .label
+                            }
                           >
                             <span>
-                              {Number(slot.number).toLocaleString("en-US")}
+                              {Number(event.number).toLocaleString("en-US")}
                             </span>
-                            <span>{tierLabel(slot.tier)}</span>
+                            <span>{tierLabel(event.tier)}</span>
                           </span>
-                        ))}
+                        ) : (
+                          (event.slots ?? []).map((slot, idx) => (
+                            <span
+                              key={idx}
+                              className={`activity-chest-pill is-tier-${slot.tier}`}
+                              title={
+                                describeGrantedReward(slot.granted, formatEP)
+                                  .label
+                              }
+                            >
+                              <span>
+                                {Number(slot.number).toLocaleString("en-US")}
+                              </span>
+                              <span>{tierLabel(slot.tier)}</span>
+                            </span>
+                          ))
+                        )}
                       </div>
                     </>
                   ) : event.type === "winter-daily" ? (

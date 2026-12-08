@@ -97,7 +97,7 @@ self.onmessage = async ({ data }) => {
       result = { scoringReady: ready };
     } else if (type === "roll-chest") {
       const table = await loadScoreTable();
-      result = table.drawForMinTier(data.minTier, data.count ?? 6);
+      result = table.drawForMinTier(data.minTier, data.count ?? 1);
     } else {
       const index = await load();
       if (type === "roll") result = index.evaluate(randomNumber());

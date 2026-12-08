@@ -5,7 +5,7 @@ import {
 import { unpackVaultSave } from "./save-codec.js";
 import {
   CHEST_BPEP_FALLBACK_EP,
-  CHEST_SLOT_COUNT,
+  CHEST_DIGIT_COUNT,
   addBankedChests,
   bankedChestCount,
   chestAuraById,
@@ -13,12 +13,15 @@ import {
   chestHistorySummary,
   consumeBankedChest,
   emptyChestStats,
+  isPendingChestUnlocked,
+  numberToChestDigits,
+  parseChestHistoryEntry,
   parseChestStats,
-  parseGranted,
   parsePendingChest,
+  seasonAuraById,
   shopAuraById,
   tierAtLeast,
-  validRewardForTier,
+  validRewardForChest,
 } from "./chests.js";
 
 import { reaperAct } from "./rngween-legacy.js";
@@ -137,10 +140,10 @@ import {
   BATTLE_PASS_CURRENT_SEASON,
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_XP,
-  BATTLE_PASS_OVERFLOW_CHEST_ID,
   BATTLE_PASS_PREMIUM_PRICE,
   BATTLE_PASS_VARIANT,
   BPEP_PER_ROLL,
+  passOverflowChestId,
   passRewardsFor,
   battlePassSeason,
   passOverflowChests,
@@ -177,6 +180,7 @@ import {
   LEGACY_CABIN_GIFT_IDS,
   LEGACY_RNGMAS_WEEKS,
   LEGACY_WINTER_MARKET,
+  GOLDEN_TICKET_ID,
   LEGACY_WINTER_MISSIONS,
   RNGMAS_ID,
   SNOWCOIN_EXCHANGE_CAP,
@@ -1496,6 +1500,10 @@ function applyEvent(state, action) {
       action.useBanked === true && bankedChestCount(state.chests, chest.id) > 0;
     if (action.useBanked === true && !usingBanked)
       throw new Error(`You have no free ${chest.name} banked.`);
+    if (!usingBanked && chest.shopAvailable === false)
+      throw new Error(
+        `${chest.name} cannot be bought. Earn it from the Battle Pass.`,
+      );
     const cost = usingBanked ? 0 : chest.price;
     if (state.balance < cost)
       throw new Error(
@@ -1507,31 +1515,17 @@ function applyEvent(state, action) {
     const id = typeof action.id === "string" ? action.id.trim() : "";
     if (!id || id.length > 100) throw new Error("Invalid chest receipt id.");
     if ((state.history ?? []).some((e) => e.id === id)) return state;
+    const draw = action.draw;
+    if (!draw || typeof draw !== "object" || Array.isArray(draw))
+      throw new Error("Invalid chest draw payload.");
     if (
-      !Array.isArray(action.slots) ||
-      action.slots.length !== CHEST_SLOT_COUNT
+      !Number.isInteger(draw.number) ||
+      draw.number < 0 ||
+      draw.number > 1_000_000 ||
+      !tierAtLeast(draw.tier, chest.minTier) ||
+      !validRewardForChest(chest.id, draw.tier, draw.reward)
     )
-      throw new Error("Invalid chest roll payload.");
-    const slots = action.slots.map((slot, index) => {
-      if (!slot || typeof slot !== "object" || Array.isArray(slot))
-        throw new Error("Invalid chest slot.");
-      if (
-        !Number.isInteger(slot.number) ||
-        slot.number < 0 ||
-        slot.number > 1_000_000 ||
-        !tierAtLeast(slot.tier, chest.minTier) ||
-        !validRewardForTier(slot.tier, slot.reward)
-      )
-        throw new Error("Chest slot roll does not match its tier rules.");
-      return {
-        index,
-        number: slot.number,
-        tier: slot.tier,
-        revealed: false,
-        reward: slot.reward,
-        granted: null,
-      };
-    });
+      throw new Error("Chest draw does not match its tier rules.");
     const nextChests = usingBanked
       ? consumeBankedChest(state.chests, chest.id)
       : state.chests;
@@ -1544,7 +1538,12 @@ function applyEvent(state, action) {
         chestId: chest.id,
         price: cost,
         openedAt: at,
-        slots,
+        number: draw.number,
+        tier: draw.tier,
+        digits: numberToChestDigits(draw.number),
+        revealed: Array.from({ length: CHEST_DIGIT_COUNT }, () => false),
+        reward: draw.reward,
+        granted: null,
       },
     };
   }
@@ -1553,13 +1552,24 @@ function applyEvent(state, action) {
     const pending = state.pendingChest;
     if (!pending) throw new Error("No chest is currently open.");
     const index = action.index;
-    if (!Number.isInteger(index) || index < 0 || index >= pending.slots.length)
-      throw new Error("Choose a valid chest slot.");
-    const slot = pending.slots[index];
-    if (slot.revealed) return state;
+    if (!Number.isInteger(index) || index < 0 || index >= CHEST_DIGIT_COUNT)
+      throw new Error("Choose a valid chest dial column.");
+    if (pending.revealed[index]) return state;
     const at = action.at ?? Math.ceil(Date.now());
     if (!validAmount(at) || at > 8640000000000000)
       throw new Error("Invalid reveal time.");
+
+    const nextRevealed = pending.revealed.map((flag, i) =>
+      i === index ? true : flag,
+    );
+    const unlocked = nextRevealed.every(Boolean);
+
+    if (!unlocked || pending.granted) {
+      return {
+        ...state,
+        pendingChest: { ...pending, revealed: nextRevealed },
+      };
+    }
 
     let balance = state.balance;
     let totalEarned = state.totalEarned;
@@ -1569,7 +1579,7 @@ function applyEvent(state, action) {
     let battlePass = state.battlePass ?? emptyBattlePass();
     let chests = state.chests ?? emptyChestStats();
     let granted = null;
-    const reward = slot.reward;
+    const reward = pending.reward;
 
     if (reward.kind === "ep") {
       balance += reward.ep;
@@ -1587,20 +1597,19 @@ function applyEvent(state, action) {
         const overflow = passOverflowAfter(synced, reward.bpep);
         const bonusEP = passOverflowEP(synced.xp, reward.bpep);
         const bonusChests = passOverflowChests(synced, reward.bpep);
+        const overflowChestId = passOverflowChestId(season.id);
         balance += bonusEP;
         totalEarned += bonusEP;
         if (bonusChests > 0)
-          chests = addBankedChests(
-            chests,
-            BATTLE_PASS_OVERFLOW_CHEST_ID,
-            bonusChests,
-          );
+          chests = addBankedChests(chests, overflowChestId, bonusChests);
         battlePass = { ...synced, xp: nextXp, overflow };
         granted = {
           kind: "bpep",
           bpep: reward.bpep,
           ...(bonusEP > 0 ? { overflowEP: bonusEP } : {}),
-          ...(bonusChests > 0 ? { overflowChests: bonusChests } : {}),
+          ...(bonusChests > 0
+            ? { overflowChests: bonusChests, overflowChestId }
+            : {}),
         };
       } else {
         const fallbackEP = reward.bpep * CHEST_BPEP_FALLBACK_EP;
@@ -1680,6 +1689,25 @@ function applyEvent(state, action) {
           duplicateOf: aura?.name ?? "Shop Aura",
         };
       }
+    } else if (reward.kind === "season-aura") {
+      const aura = seasonAuraById.get(reward.auraId);
+      if (aura && !owned.includes(aura.id)) {
+        owned = [...owned, aura.id];
+        granted = {
+          kind: "season-aura",
+          seasonId: aura.seasonId,
+          auraId: aura.id,
+          name: aura.name,
+        };
+      } else {
+        balance += reward.duplicateEP;
+        totalEarned += reward.duplicateEP;
+        granted = {
+          kind: "ep",
+          ep: reward.duplicateEP,
+          duplicateOf: aura?.name ?? "Season Aura",
+        };
+      }
     } else if (reward.kind === "aura") {
       const aura = chestAuraById.get(reward.auraId);
       if (aura && !owned.includes(aura.id)) {
@@ -1701,9 +1729,6 @@ function applyEvent(state, action) {
     if (!validAmount(balance) || !validAmount(totalEarned))
       throw new Error("EP balance limit reached.");
 
-    const nextSlots = pending.slots.map((item, i) =>
-      i === index ? { ...item, revealed: true, granted } : item,
-    );
     return {
       ...state,
       balance,
@@ -1713,22 +1738,22 @@ function applyEvent(state, action) {
       tasks,
       chests,
       battlePass,
-      pendingChest: { ...pending, slots: nextSlots },
+      pendingChest: { ...pending, revealed: nextRevealed, granted },
     };
   }
 
   if (action.type === "chest-complete") {
     const pending = state.pendingChest;
     if (!pending) return state;
-    if (!pending.slots.every((slot) => slot.revealed && slot.granted))
-      throw new Error("Open all six slots before closing the chest.");
+    if (!isPendingChestUnlocked(pending))
+      throw new Error("Reveal all six digits before closing the chest.");
     const chest = chestById.get(pending.chestId);
     const at = action.at ?? Math.ceil(Date.now());
     if (!validAmount(at) || at > 8640000000000000)
       throw new Error("Invalid completion time.");
     const prevStats = state.chests ?? emptyChestStats();
     const tierKey = chest?.tier ?? "common";
-    const summary = chestHistorySummary(pending.slots);
+    const summary = chestHistorySummary(pending);
     const entry = {
       id: pending.id,
       type: "chest-open",
@@ -1736,11 +1761,9 @@ function applyEvent(state, action) {
       chestId: pending.chestId,
       price: pending.price,
       totalEP: summary.totalEP,
-      slots: pending.slots.map((slot) => ({
-        number: slot.number,
-        tier: slot.tier,
-        granted: slot.granted,
-      })),
+      number: pending.number,
+      tier: pending.tier,
+      granted: pending.granted,
     };
     return {
       ...state,
@@ -1835,7 +1858,7 @@ function applyEvent(state, action) {
       overflowChests > 0
         ? addBankedChests(
             ready.chests,
-            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            passOverflowChestId(claimed.seasonId),
             overflowChests,
           )
         : ready.chests;
@@ -2354,7 +2377,7 @@ function applyEvent(state, action) {
       passChests > 0
         ? addBankedChests(
             state.chests,
-            BATTLE_PASS_OVERFLOW_CHEST_ID,
+            passOverflowChestId(battlePass.seasonId),
             passChests,
           )
         : state.chests;
@@ -3058,37 +3081,9 @@ function parseHistory(value) {
         return [];
       next = { ...base, seasonId: e.seasonId, name: e.name, ep: e.ep };
     } else if (e.type === "chest-open") {
-      const chest = chestById.get(e.chestId);
-      if (
-        !chest ||
-        !validAmount(e.price) ||
-        !Array.isArray(e.slots) ||
-        e.slots.length !== CHEST_SLOT_COUNT
-      )
-        return [];
-      const slots = [];
-      for (const s of e.slots) {
-        if (
-          !s ||
-          typeof s !== "object" ||
-          Array.isArray(s) ||
-          !Number.isInteger(s.number) ||
-          s.number < 0 ||
-          s.number > 1_000_000 ||
-          typeof s.tier !== "string"
-        )
-          return [];
-        const granted = parseGranted(s.granted);
-        if (!granted) return [];
-        slots.push({ number: s.number, tier: s.tier, granted });
-      }
-      next = {
-        ...base,
-        chestId: e.chestId,
-        price: e.price,
-        totalEP: validAmount(e.totalEP) ? e.totalEP : 0,
-        slots,
-      };
+      const parsedChest = parseChestHistoryEntry(e, base);
+      if (!parsedChest) return [];
+      next = parsedChest;
     } else if (e.type === "winter-cabin") {
       if (e.giftId != null && !LEGACY_CABIN_GIFT_IDS.has(e.giftId)) return [];
       next = { ...base, ...(e.giftId ? { giftId: e.giftId } : {}) };

@@ -8,12 +8,13 @@ import ChestOpening from "../../src/components/ChestOpening.jsx";
 import {
   CHESTS,
   CHEST_AURAS,
+  CHEST_DIGIT_COUNT,
   CHEST_REWARD_TIERS,
-  CHEST_SLOT_COUNT,
+  SEASONAL_CHESTS,
   addBankedChests,
   bankedChestCount,
-  buildChestSlots,
-  chestExpectedValue,
+  buildChestDraw,
+  expectedChestValue,
   tierAtLeast,
 } from "../../src/chests.js";
 import { createScoreTable } from "../../src/game-index.js";
@@ -38,14 +39,17 @@ const settle = (ms = 20) =>
   });
 
 export async function run() {
-  check(CHESTS.length === 5, "five compact chest rarities are registered");
+  check(CHESTS.length === 5, "five shop chest rarities are registered");
+  check(
+    SEASONAL_CHESTS.length >= 3 &&
+      SEASONAL_CHESTS.every((c) => c.shopAvailable === false && c.seasonal),
+    "seasonal pass chests are registered as pass-exclusive",
+  );
   for (const chest of CHESTS) {
-    const ev = chestExpectedValue(chest);
+    const ev = expectedChestValue(chest);
     check(
-      ev.expectedRatio >= 0.52 &&
-        ev.expectedRatio <= 0.68 &&
-        ev.directEpRatio <= 0.56,
-      `${chest.id} EV ratio stays balanced (${ev.expectedRatio} total, ${ev.directEpRatio} direct EP)`,
+      ev.ratio >= 0.52 && ev.ratio <= 0.66 && ev.directRatio <= 0.56,
+      `${chest.id} EV ratio stays balanced (${ev.ratio.toFixed(3)} total, ${ev.directRatio.toFixed(3)} direct EP)`,
     );
   }
 
@@ -86,7 +90,12 @@ export async function run() {
         <ChestsShelf
           balance={500_000}
           owned={[]}
-          chestStats={{ opened: 0, spent: 0, byTier: {}, banked: {} }}
+          chestStats={{
+            opened: 0,
+            spent: 0,
+            byTier: {},
+            banked: { "chest-s3-common": 2 },
+          }}
           hasProfile
           onOpenChest={(id, opts) => {
             chosen = { id, opts };
@@ -102,7 +111,11 @@ export async function run() {
   await settle();
   check(
     shelfHost.querySelectorAll(".shop-card[data-chest-id]").length === 5,
-    "ChestsShelf renders all 5 chest cards in native .shop-card markup",
+    "ChestsShelf renders all 5 shop chest cards in native .shop-card markup",
+  );
+  check(
+    shelfHost.querySelectorAll(".chest-seasonal-pill").length === 1,
+    "ChestsShelf surfaces banked seasonal pass chests without buy buttons",
   );
   check(
     !/\b6\s+rolls\b/i.test(shelfHost.textContent ?? ""),
@@ -124,16 +137,7 @@ export async function run() {
   act(() =>
     shelfRoot.render(
       <SettingsProvider>
-        <ChestOddsPage
-          owned={["chest-brass"]}
-          chestStats={{
-            opened: 1,
-            spent: 125_000,
-            byTier: { common: 1 },
-            banked: { "chest-common": 2 },
-          }}
-          onBack={() => {}}
-        />
+        <ChestOddsPage owned={["chest-brass"]} onBack={() => {}} />
       </SettingsProvider>,
     ),
   );
@@ -154,29 +158,47 @@ export async function run() {
     balance: 1_000_000,
     totalEarned: 1_000_000,
     discovered: [],
-    chests: addBankedChests(undefined, "chest-common", 1),
+    chests: addBankedChests(undefined, "chest-s3-common", 1),
   };
-  const freeSlots = buildChestSlots(
-    "chest-common",
-    table.drawForMinTier("common", CHEST_SLOT_COUNT),
-    { owned: [], pets: [], passActive: true },
-  );
+
+  let seasonalBuyBlocked = false;
+  try {
+    applyProgress(state, {
+      type: "chest-buy",
+      id: "chest:s3-bad",
+      chestId: "chest-s3-common",
+      at,
+      draw: buildChestDraw(
+        "chest-s3-common",
+        table.drawForMinTier("common", 1),
+        { owned: [], pets: [], passActive: true },
+      ),
+    });
+  } catch {
+    seasonalBuyBlocked = true;
+  }
+  check(seasonalBuyBlocked, "seasonal pass chest cannot be bought with EP");
+
   const freeOpened = applyProgress(state, {
     type: "chest-buy",
-    id: "chest:free-1",
-    chestId: "chest-common",
+    id: "chest:free-s3",
+    chestId: "chest-s3-common",
     useBanked: true,
     at,
-    slots: freeSlots,
+    draw: buildChestDraw("chest-s3-common", table.drawForMinTier("common", 1), {
+      owned: [],
+      pets: [],
+      passActive: true,
+    }),
   });
   check(
     freeOpened.balance === 1_000_000 &&
       freeOpened.pendingChest?.price === 0 &&
-      bankedChestCount(freeOpened.chests, "chest-common") === 0,
-    "banked free chest opens at 0 EP and consumes 1 banked count",
+      bankedChestCount(freeOpened.chests, "chest-s3-common") === 0,
+    "banked seasonal pass chest opens at 0 EP and consumes 1 banked count",
   );
-  const drawn = table.drawForMinTier("rare", CHEST_SLOT_COUNT);
-  const slots = buildChestSlots("chest-rare", drawn, {
+
+  const draw = buildChestDraw("chest-rare", table.drawForMinTier("rare", 1), {
     owned: state.owned,
     pets: state.pets,
     passActive: true,
@@ -186,11 +208,13 @@ export async function run() {
     id: "chest:test-1",
     chestId: "chest-rare",
     at,
-    slots,
+    draw,
   });
   check(
-    state.balance === 520_000 && state.pendingChest?.slots.length === 6,
-    "buying Rare Chest deducts 480,000 EP and stores 6 pending slots",
+    state.balance === 520_000 &&
+      state.pendingChest?.digits.length === CHEST_DIGIT_COUNT &&
+      state.pendingChest?.granted === null,
+    "buying Rare Chest deducts 480,000 EP and stores 1 six-digit pending number",
   );
 
   let badBuyRejected = false;
@@ -200,9 +224,9 @@ export async function run() {
       id: "chest:test-2",
       chestId: "chest-common",
       at,
-      slots: buildChestSlots(
+      draw: buildChestDraw(
         "chest-common",
-        table.drawForMinTier("common", 6),
+        table.drawForMinTier("common", 1),
         {},
       ),
     });
@@ -243,38 +267,47 @@ export async function run() {
   act(() => openRoot.render(<Harness />));
   await settle();
   check(
-    openHost.querySelectorAll(".chest-slot").length === 6,
-    "ChestOpening renders 6 clickable rectangular slots",
+    openHost.querySelectorAll(".chest-digit-col").length === CHEST_DIGIT_COUNT,
+    "ChestOpening renders 6 vertical single-digit columns embedded in the chest",
   );
 
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < CHEST_DIGIT_COUNT; i += 1) {
     const btn = openHost.querySelector(`[data-slot-index="${i}"]`);
     act(() => btn?.click());
-    const afterRepeat = applyProgress(state, {
-      type: "chest-reveal-slot",
-      index: i,
-      at: at + i + 1,
-    });
-    check(
-      afterRepeat === state,
-      `slot ${i + 1} reveal is idempotent (no double-credit)`,
-    );
   }
-  await settle(1350);
+  await settle(760);
+  check(
+    state.pendingChest?.revealed.every(Boolean) &&
+      state.pendingChest?.granted !== null,
+    "revealing all 6 single digits unlocks the single chest reward",
+  );
+  const repeatCheck = applyProgress(state, {
+    type: "chest-reveal-slot",
+    index: 5,
+    at: at + 20,
+  });
+  check(repeatCheck === state, "digit reveal is idempotent (no double-credit)");
+
+  await settle(1000);
 
   const midReparse = parseAndRepairProgress(JSON.stringify(state));
   check(
     midReparse.repairs.length === 0 &&
-      midReparse.progress.pendingChest?.slots.every((s) => s.revealed),
+      midReparse.progress.pendingChest?.revealed.every(Boolean) &&
+      Boolean(midReparse.progress.pendingChest?.granted),
     "pending chest survives JSON save/reload roundtrip without repairs",
   );
   check(
     state.discovered.length === 0 && state.cycleEarnedEP === 0,
-    "chest rolls unlock zero badges and never pad rebirth cycleEarnedEP",
+    "chest draw unlocks zero badges and never pads rebirth cycleEarnedEP",
   );
 
   const collectBtn = openHost.querySelector(".chest-collect-button");
-  check(!!collectBtn, "Collect & close button appears once all 6 slots open");
+  check(
+    !!collectBtn &&
+      !!openHost.querySelector('[data-testid="chest-reward-card"]'),
+    "chest opens, displays reward card and shows Collect & close button",
+  );
   act(() => collectBtn?.click());
   await settle();
   check(

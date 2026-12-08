@@ -60,7 +60,7 @@ export const prepareRolls = () => request("init");
 export const scoringTablesReady = () => ready;
 export const requestScoringStatus = () => request("status");
 export const generateRoll = () => request("roll");
-export const generateChestRolls = (minTier, count = 6) =>
+export const generateChestRolls = (minTier, count = 1) =>
   request("roll-chest", { minTier, count });
 
 export const restoreRoll = (number) => request("restore", { number });

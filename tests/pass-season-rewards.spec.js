@@ -29,7 +29,7 @@ const cosmetics = (id) =>
     .filter((reward) => reward.kind !== "ep" && reward.kind !== "chest")
     .map((reward) => reward.id);
 
-test("the live Season 3 pass has Chests, Chests, Chests! rewards and Common Chests at level 30", () => {
+test("the live Season 3 pass has Chests, Chests, Chests! rewards and Season 3 Chests at level 30", () => {
   expect(cosmetics("season-3")).toEqual([
     "pass-zero-mark",
     "pass-silver-thread",
@@ -37,12 +37,12 @@ test("the live Season 3 pass has Chests, Chests, Chests! rewards and Common Ches
   const level30 = passRewardsFor("season-3").find((row) => row.level === 30);
   expect(level30.free).toMatchObject({
     kind: "chest",
-    chestId: "chest-common",
+    chestId: "chest-s3-common",
     count: 1,
   });
   expect(level30.premium).toMatchObject({
     kind: "chest",
-    chestId: "chest-common",
+    chestId: "chest-s3-common",
     count: 1,
   });
   const freeChests = passRewardsFor("season-3").filter(
@@ -53,6 +53,12 @@ test("the live Season 3 pass has Chests, Chests, Chests! rewards and Common Ches
   );
   expect(freeChests.length).toBeGreaterThanOrEqual(4);
   expect(premiumChests.length).toBeGreaterThanOrEqual(6);
+  for (const row of [
+    ...freeChests.map((r) => r.free),
+    ...premiumChests.map((r) => r.premium),
+  ]) {
+    expect(row.chestId).toMatch(/^chest-s3-/);
+  }
   expect(cosmetics("season-3")).not.toContain("pass-snowglobe");
   expect(cosmetics("season-3")).not.toContain("pass-firstlight");
   expect(passRewardsFor("season-1")).toBe(passRewardsFor("season-3"));
@@ -90,12 +96,12 @@ test("claims and receipt repair restore the live season without leaking Season 3
     ).toThrow(/not ready/);
   }
   expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
-  expect(state.owned).not.toContain("chest-common");
-  expect(state.chests.banked["chest-common"]).toBe(2);
+  expect(state.owned).not.toContain("chest-s3-common");
+  expect(state.chests.banked["chest-s3-common"]).toBe(2);
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
   expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
-  expect(repaired.owned).not.toContain("chest-common");
-  expect(repaired.chests.banked["chest-common"]).toBe(2);
+  expect(repaired.owned).not.toContain("chest-s3-common");
+  expect(repaired.chests.banked["chest-s3-common"]).toBe(2);
 
   const s2Save = {
     ...ready("season-2"),

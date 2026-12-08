@@ -149,12 +149,12 @@ export async function run() {
     "the panel explains Level 30 and beyond overflow",
   );
   check(
-    /Common Chest/i.test(overflowText),
-    "the panel says overflow banks Common Chests",
+    /Season 3 Chest/i.test(overflowText),
+    "the panel says overflow banks Season 3 Chests",
   );
   check(
     /500/.test(overflowText) && /140 \/ 500 BPEP/.test(overflowText),
-    "the overflow progress toward the next Common Chest is shown",
+    "the overflow progress toward the next Season 3 Chest is shown",
   );
   check(
     (

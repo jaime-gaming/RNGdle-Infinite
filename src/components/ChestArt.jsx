@@ -1,289 +1,310 @@
-import React from "react";
+import React, { useId } from "react";
 
 const PALETTE = {
   common: {
     body: "#334155",
-    bodyDark: "#1e293b",
+    bodyDark: "#1a2230",
     lid: "#475569",
+    lidTop: "#64748b",
     trim: "#cbd5e1",
     trimDark: "#64748b",
-    glow: "#99a1af",
-    core: "#e2e8f0",
-    clasp: "#f1f5f9",
+    highlight: "#f1f5f9",
+    seam: "#e2e8f0",
   },
   rare: {
-    body: "#1e3a5f",
-    bodyDark: "#0f2342",
-    lid: "#254e82",
-    trim: "#51a2ff",
+    body: "#1b3a63",
+    bodyDark: "#0e203a",
+    lid: "#254f85",
+    lidTop: "#3b82f6",
+    trim: "#7db8ff",
     trimDark: "#1d4ed8",
-    glow: "#51a2ff",
-    core: "#bfdbfe",
-    clasp: "#dbeafe",
+    highlight: "#dbeafe",
+    seam: "#93c5fd",
   },
   epic: {
-    body: "#3b1d5a",
-    bodyDark: "#240f3b",
-    lid: "#50287a",
-    trim: "#c27aff",
-    trimDark: "#7e22ce",
-    glow: "#c27aff",
-    core: "#f3e8ff",
-    clasp: "#e9d5ff",
+    body: "#3b1c5c",
+    bodyDark: "#200d36",
+    lid: "#50277c",
+    lidTop: "#7e3bc4",
+    trim: "#cfa0ff",
+    trimDark: "#6d28d9",
+    highlight: "#f3e8ff",
+    seam: "#d8b4fe",
   },
   mythic: {
-    body: "#56163a",
-    bodyDark: "#360c24",
-    lid: "#751e4f",
-    trim: "#f472b6",
+    body: "#56173a",
+    bodyDark: "#300a1f",
+    lid: "#73204f",
+    lidTop: "#a6306f",
+    trim: "#f9a8d4",
     trimDark: "#be185d",
-    glow: "#fda5d5",
-    core: "#fce7f3",
-    clasp: "#fbcfe8",
+    highlight: "#fce7f3",
+    seam: "#f472b6",
   },
   godly: {
-    body: "#5a3208",
-    bodyDark: "#381e04",
-    lid: "#78440c",
-    trim: "#f59e0b",
+    body: "#4f2e08",
+    bodyDark: "#291603",
+    lid: "#6d400b",
+    lidTop: "#a16207",
+    trim: "#facc15",
+    trimDark: "#a16207",
+    highlight: "#fef9c3",
+    seam: "#fde047",
+  },
+};
+
+const SEASONAL_BODY = {
+  common: {
+    body: "#4a2707",
+    bodyDark: "#261202",
+    lid: "#6b3809",
+    lidTop: "#9a500c",
+    trim: "#ff9f1c",
     trimDark: "#b45309",
-    glow: "#fde68a",
-    core: "#fef9c3",
-    clasp: "#fde68a",
+    highlight: "#ffe4b5",
+    seam: "#ffd166",
+    badge: "#e2e8f0",
+  },
+  rare: {
+    body: "#283148",
+    bodyDark: "#141926",
+    lid: "#374463",
+    lidTop: "#4f628c",
+    trim: "#ff9f1c",
+    trimDark: "#b45309",
+    highlight: "#ffebc2",
+    seam: "#7db8ff",
+    badge: "#60a5fa",
+  },
+  epic: {
+    body: "#3d1e4a",
+    bodyDark: "#1f0e27",
+    lid: "#532a64",
+    lidTop: "#713b88",
+    trim: "#ff9f1c",
+    trimDark: "#b45309",
+    highlight: "#ffebc2",
+    seam: "#d8b4fe",
+    badge: "#c084fc",
   },
 };
 
 export default function ChestArt({
   tier = "common",
+  seasonal = false,
+  seasonNumber = 3,
   progress = 0,
   size = 160,
   className = "",
   label,
 }) {
-  const colors = PALETTE[tier] ?? PALETTE.common;
-  const uid = `chest-${tier}-${Math.round(size)}`;
+  const rawId = useId();
+  const uid = `ca-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const colors = seasonal
+    ? (SEASONAL_BODY[tier] ?? SEASONAL_BODY.common)
+    : (PALETTE[tier] ?? PALETTE.common);
   const clamped = Math.max(0, Math.min(1, progress));
-  const lidLift = clamped * 18;
-  const lidTilt = clamped * -5;
-  const coreOpacity = clamped > 0 ? 0.28 + clamped * 0.72 : 0.14;
+  const lidLift = clamped * 16;
+  const lidTilt = clamped * -4.5;
+  const seamOpacity = clamped > 0 ? 0.35 + clamped * 0.65 : 0.12;
+  const roman = seasonNumber === 3 ? "III" : `S${seasonNumber}`;
 
   return (
     <svg
-      viewBox="0 0 220 180"
+      viewBox="0 0 220 176"
       width={size}
-      height={Math.round(size * (180 / 220))}
-      className={`chest-art chest-art-${tier} ${className}`.trim()}
+      height={Math.round(size * (176 / 220))}
+      className={`chest-art chest-art-${tier} ${seasonal ? "is-seasonal" : ""} ${className}`.trim()}
       role={label ? "img" : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : "true"}
     >
       <defs>
-        <radialGradient id={`${uid}-aura`} cx="50%" cy="54%" r="50%">
-          <stop offset="0%" stopColor={colors.glow} stopOpacity="0.55" />
-          <stop offset="65%" stopColor={colors.glow} stopOpacity="0.12" />
-          <stop offset="100%" stopColor={colors.glow} stopOpacity="0" />
-        </radialGradient>
         <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={colors.body} />
           <stop offset="100%" stopColor={colors.bodyDark} />
         </linearGradient>
         <linearGradient id={`${uid}-lid`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={colors.lid} />
+          <stop offset="0%" stopColor={colors.lidTop} />
+          <stop offset="42%" stopColor={colors.lid} />
           <stop offset="100%" stopColor={colors.bodyDark} />
         </linearGradient>
-        <linearGradient id={`${uid}-trim`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={colors.clasp} />
-          <stop offset="50%" stopColor={colors.trim} />
+        <linearGradient id={`${uid}-trim`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={colors.highlight} />
+          <stop offset="46%" stopColor={colors.trim} />
           <stop offset="100%" stopColor={colors.trimDark} />
+        </linearGradient>
+        <linearGradient id={`${uid}-band`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={colors.trimDark} />
+          <stop offset="45%" stopColor={colors.highlight} />
+          <stop offset="100%" stopColor={colors.trimDark} />
+        </linearGradient>
+        <linearGradient id={`${uid}-beam`} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor={colors.seam} stopOpacity="0.45" />
+          <stop offset="100%" stopColor={colors.seam} stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      <ellipse cx="110" cy="148" rx="74" ry="15" fill="rgba(0,0,0,0.34)" />
-      <ellipse
-        cx="110"
-        cy="96"
-        rx="92"
-        ry="72"
-        fill={`url(#${uid}-aura)`}
-        opacity={0.45 + clamped * 0.55}
-      />
-
-      {tier === "godly" && (
-        <g opacity={0.42 + clamped * 0.4} stroke={colors.core} strokeWidth="2">
-          <line x1="110" y1="12" x2="110" y2="28" strokeLinecap="round" />
-          <line x1="60" y1="26" x2="70" y2="39" strokeLinecap="round" />
-          <line x1="160" y1="26" x2="150" y2="39" strokeLinecap="round" />
-          <line x1="34" y1="62" x2="48" y2="69" strokeLinecap="round" />
-          <line x1="186" y1="62" x2="172" y2="69" strokeLinecap="round" />
-        </g>
-      )}
+      <ellipse cx="110" cy="150" rx="78" ry="12" fill="rgba(0,0,0,0.28)" />
 
       {clamped > 0 && (
         <polygon
-          points="44,92 176,92 198,28 22,28"
-          fill={colors.core}
-          opacity={clamped * 0.22}
+          points="42,90 178,90 198,22 22,22"
+          fill={`url(#${uid}-beam)`}
+          opacity={clamped}
         />
       )}
 
       <rect
-        x="38"
+        x="34"
         y="86"
-        width="144"
+        width="152"
         height="62"
-        rx="10"
+        rx="8"
         fill={`url(#${uid}-body)`}
         stroke={`url(#${uid}-trim)`}
-        strokeWidth="3.5"
-      />
-      <rect
-        x="43"
-        y="91"
-        width="134"
-        height="10"
-        rx="3"
-        fill={colors.core}
-        opacity={coreOpacity}
-      />
-      <rect
-        x="62"
-        y="87"
-        width="11"
-        height="60"
-        fill={`url(#${uid}-trim)`}
-        opacity="0.92"
-      />
-      <rect
-        x="147"
-        y="87"
-        width="11"
-        height="60"
-        fill={`url(#${uid}-trim)`}
-        opacity="0.92"
-      />
-      <rect
-        x="36"
-        y="138"
-        width="148"
-        height="11"
-        rx="4"
-        fill={`url(#${uid}-trim)`}
+        strokeWidth="3.2"
       />
 
-      {tier !== "common" && (
-        <g stroke={colors.trim} strokeWidth="1.6" fill="none" opacity="0.55">
-          <path d="M82 114 L92 104 L92 130 L82 122" />
-          <path d="M138 114 L128 104 L128 130 L138 122" />
+      <line
+        x1="37"
+        y1="106"
+        x2="183"
+        y2="106"
+        stroke="rgba(0,0,0,0.28)"
+        strokeWidth="1.2"
+      />
+      <line
+        x1="37"
+        y1="128"
+        x2="183"
+        y2="128"
+        stroke="rgba(0,0,0,0.28)"
+        strokeWidth="1.2"
+      />
+
+      <rect
+        x="40"
+        y="89"
+        width="140"
+        height="7"
+        rx="2"
+        fill={colors.seam}
+        opacity={seamOpacity}
+      />
+
+      <rect x="57" y="87" width="12" height="60" fill={`url(#${uid}-band)`} />
+      <rect x="151" y="87" width="12" height="60" fill={`url(#${uid}-band)`} />
+
+      {[98, 118, 138].map((y) => (
+        <g key={y} fill={colors.bodyDark} opacity="0.62">
+          <circle cx="63" cy={y} r="1.7" />
+          <circle cx="157" cy={y} r="1.7" />
         </g>
-      )}
+      ))}
+
+      <rect
+        x="32"
+        y="138"
+        width="18"
+        height="12"
+        rx="3"
+        fill={`url(#${uid}-trim)`}
+      />
+      <rect
+        x="170"
+        y="138"
+        width="18"
+        height="12"
+        rx="3"
+        fill={`url(#${uid}-trim)`}
+      />
 
       <g
-        className="chest-art-lid"
-        transform={`translate(0 ${-lidLift.toFixed(2)}) rotate(${lidTilt.toFixed(2)} 110 86)`}
+        transform={`translate(0 ${(-lidLift).toFixed(1)}) rotate(${lidTilt.toFixed(1)} 110 86)`}
       >
         <path
-          d="M36 86 L48 48 Q110 34 172 48 L184 86 Z"
+          d="M32 84V63c0-18 14-31 32-31h92c18 0 32 13 32 31v21Z"
           fill={`url(#${uid}-lid)`}
           stroke={`url(#${uid}-trim)`}
-          strokeWidth="3.5"
+          strokeWidth="3.2"
           strokeLinejoin="round"
         />
+
         <path
-          d="M62 85 L68 45 L79 43 L73 85 Z"
-          fill={`url(#${uid}-trim)`}
-          opacity="0.95"
-        />
-        <path
-          d="M158 85 L152 45 L141 43 L147 85 Z"
-          fill={`url(#${uid}-trim)`}
-          opacity="0.95"
-        />
-        <path
-          d="M46 66 Q110 56 174 66"
+          d="M42 52c8-10 18-13 31-13h74c13 0 23 3 31 13"
           fill="none"
-          stroke={colors.clasp}
-          strokeWidth="2"
-          opacity="0.35"
+          stroke={colors.highlight}
+          strokeOpacity="0.28"
+          strokeWidth="2.4"
+          strokeLinecap="round"
         />
 
-        {tier === "rare" && (
-          <polygon
-            points="110,41 120,53 110,64 100,53"
-            fill={colors.core}
-            stroke={colors.trimDark}
-            strokeWidth="2"
-          />
-        )}
-        {tier === "epic" && (
-          <g>
+        <line
+          x1="35"
+          y1="67"
+          x2="185"
+          y2="67"
+          stroke="rgba(0,0,0,0.22)"
+          strokeWidth="1.2"
+        />
+
+        <path d="M57 83V33h12v50Z" fill={`url(#${uid}-band)`} />
+        <path d="M151 83V33h12v50Z" fill={`url(#${uid}-band)`} />
+
+        <rect
+          x="29"
+          y="78"
+          width="162"
+          height="10"
+          rx="4"
+          fill={`url(#${uid}-trim)`}
+        />
+
+        {seasonal && (
+          <g transform="translate(110 52)">
             <polygon
-              points="110,36 123,53 110,67 97,53"
-              fill={colors.core}
-              stroke={colors.trim}
-              strokeWidth="2"
-            />
-            <polygon points="110,42 117,53 110,61 103,53" fill={colors.trim} />
-          </g>
-        )}
-        {tier === "mythic" && (
-          <g>
-            <path
-              d="M90 54 L100 38 L110 47 L120 38 L130 54 L110 66 Z"
-              fill={`url(#${uid}-trim)`}
-              stroke={colors.core}
+              points="0,-13 18,-6 18,7 0,14 -18,7 -18,-6"
+              fill={colors.bodyDark}
+              stroke={colors.highlight}
               strokeWidth="1.6"
-              strokeLinejoin="round"
             />
-            <circle cx="110" cy="52" r="4.5" fill={colors.core} />
-          </g>
-        )}
-        {tier === "godly" && (
-          <g>
-            <path
-              d="M84 54 L94 31 L104 44 L110 24 L116 44 L126 31 L136 54 Z"
-              fill={`url(#${uid}-trim)`}
-              stroke={colors.core}
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-            <polygon points="110,39 117,50 110,60 103,50" fill={colors.core} />
+            <text
+              x="0"
+              y="4"
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="700"
+              fontFamily='"Space Mono", monospace'
+              fill={colors.badge ?? colors.highlight}
+              letterSpacing="0.06em"
+            >
+              {roman}
+            </text>
           </g>
         )}
 
         <rect
-          x="33"
-          y="78"
-          width="154"
-          height="11"
-          rx="4"
+          x="95"
+          y="72"
+          width="30"
+          height="31"
+          rx="6"
           fill={`url(#${uid}-trim)`}
+          stroke={colors.bodyDark}
+          strokeWidth="1.6"
         />
+        <rect
+          x="100"
+          y="77"
+          width="20"
+          height="21"
+          rx="3.5"
+          fill={colors.bodyDark}
+        />
+        <circle cx="110" cy="85" r="3.4" fill={colors.seam} />
+        <path d="M108.4 87.2h3.2l1 6.8h-5.2Z" fill={colors.seam} />
       </g>
-
-      <rect
-        x="97"
-        y="76"
-        width="26"
-        height="30"
-        rx="6"
-        fill={`url(#${uid}-trim)`}
-        stroke={colors.bodyDark}
-        strokeWidth="2.5"
-      />
-      <circle
-        cx="110"
-        cy="89"
-        r="4.2"
-        fill={clamped > 0 ? colors.core : colors.bodyDark}
-      />
-      <path
-        d="M108 91 L112 91 L113.5 99 L106.5 99 Z"
-        fill={clamped > 0 ? colors.core : colors.bodyDark}
-      />
-      <circle cx="51" cy="104" r="2.1" fill={colors.clasp} opacity="0.7" />
-      <circle cx="169" cy="104" r="2.1" fill={colors.clasp} opacity="0.7" />
-      <circle cx="51" cy="128" r="2.1" fill={colors.clasp} opacity="0.7" />
-      <circle cx="169" cy="128" r="2.1" fill={colors.clasp} opacity="0.7" />
     </svg>
   );
 }

@@ -3,9 +3,11 @@ import { ArrowUpRight, Coins, Lock } from "lucide-react";
 import {
   CHESTS,
   CHEST_AURAS,
+  SEASONAL_CHESTS,
   bankedChestCount,
   chestReachableAuras,
   tierLabel,
+  totalBankedChests,
 } from "../chests.js";
 import { pathForShelfFamily } from "../router.js";
 import { useFormatEP } from "../use-settings.jsx";
@@ -26,9 +28,9 @@ export default function ChestsShelf({
   const formatEP = useFormatEP();
   const ownedChestAuras = CHEST_AURAS.filter((aura) => owned.includes(aura.id));
   const totalOpened = chestStats?.opened ?? 0;
-  const totalBanked = CHESTS.reduce(
-    (sum, chest) => sum + bankedChestCount(chestStats, chest.id),
-    0,
+  const totalBanked = totalBankedChests(chestStats);
+  const bankedSeasonal = SEASONAL_CHESTS.filter(
+    (chest) => bankedChestCount(chestStats, chest.id) > 0,
   );
   const oddsHref = pathForShelfFamily("shop", "chests", "odds");
 
@@ -45,9 +47,9 @@ export default function ChestsShelf({
             <ChestMark size={17} /> Chests
           </h2>
           <p>
-            Open a chest to draw numbers at or above its minimum rarity. Only
-            number and rarity count — badges, skills and companions do not
-            apply.
+            Spin six single digits on the chest to draw one number at or above
+            its minimum rarity. Only number and rarity count; badges, skills and
+            companions do not apply.
           </p>
         </div>
         <div className="chest-heading-actions">
@@ -78,6 +80,52 @@ export default function ChestsShelf({
         </div>
       </div>
 
+      {bankedSeasonal.length > 0 && (
+        <div
+          className="chest-seasonal-banked"
+          aria-label="Banked Battle Pass chests"
+        >
+          <div className="chest-seasonal-banked-head">
+            <h3>Pass chests ready to open</h3>
+            <span>Earned in the Battle Pass · not sold in the Shop</span>
+          </div>
+          <div className="chest-seasonal-banked-row">
+            {bankedSeasonal.map((chest) => {
+              const count = bankedChestCount(chestStats, chest.id);
+              const busy = busyId === chest.id;
+              return (
+                <div
+                  key={chest.id}
+                  className={`chest-seasonal-pill is-tier-${chest.tier}`}
+                >
+                  <ChestArt
+                    tier={chest.tier}
+                    seasonal
+                    seasonNumber={chest.seasonNumber}
+                    size={46}
+                  />
+                  <div className="chest-seasonal-pill-copy">
+                    <strong>{chest.name}</strong>
+                    <small>
+                      Min. {tierLabel(chest.minTier)} ·{" "}
+                      {count.toLocaleString("en-US")} ready
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={Boolean(busyId) || !hasProfile}
+                    onClick={() => onOpenChest(chest.id, { useBanked: true })}
+                  >
+                    {busy ? "Preparing…" : "Open"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="shop-grid shop-grid-rows">
         {CHESTS.map((chest) => {
           const affordable = balance >= chest.price;
@@ -88,14 +136,13 @@ export default function ChestsShelf({
           const missing = Math.max(0, chest.price - balance);
           const auras = chestReachableAuras(chest);
           const ownedReachable = auras.filter((entry) =>
-            owned.includes(entry.aura.id),
+            owned.includes(entry.id),
           ).length;
 
           return (
             <article
               key={chest.id}
-              className={`shop-card shop-card-chest chest-card-${chest.tier}`}
-              data-product={chest.id}
+              className={`shop-card shop-card-chest is-tier-${chest.tier}${freeCount > 0 ? " has-free" : ""}`}
               data-chest-id={chest.id}
               data-chest-tier={chest.tier}
             >
@@ -200,8 +247,7 @@ export default function ChestsShelf({
                   </small>
                 ) : freeCount > 0 ? (
                   <small className="shop-item-note">
-                    Earned from the Season Pass. Free chests stay banked across
-                    Rebirth.
+                    Free chests stay banked across Rebirth.
                   </small>
                 ) : null}
               </div>

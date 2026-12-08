@@ -1,211 +1,269 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Lock, Sparkles } from "lucide-react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Check, Coins, FastForward, Sparkles, Ticket, Zap } from "lucide-react";
 import {
-  CHEST_SLOT_COUNT,
+  CHEST_DIGIT_COUNT,
   chestById,
-  chestHistorySummary,
-  chestRewardLabel,
+  chestDigitLabel,
+  describeGrantedReward,
+  formatChestNumber,
+  numberToChestDigits,
   tierLabel,
 } from "../chests.js";
-import { useFormatEP, useMotionPreference } from "../use-settings.jsx";
+import { useFormatEP } from "../use-settings.jsx";
+import ChestArt from "./ChestArt.jsx";
+import { CreatureIcon } from "./game-icons.jsx";
+import NumberBox from "./NumberBox.jsx";
 import "../chests.css";
 
-const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const SPIN_CYCLES_BASE = 2;
+const SPARK_SEEDS = [
+  { x: 14, dx: -26, dy: -115, delay: 0.0, size: 5 },
+  { x: 24, dx: -14, dy: -145, delay: 0.05, size: 4 },
+  { x: 35, dx: -10, dy: -165, delay: 0.02, size: 6 },
+  { x: 46, dx: -4, dy: -180, delay: 0.08, size: 4 },
+  { x: 54, dx: 6, dy: -178, delay: 0.03, size: 5 },
+  { x: 65, dx: 12, dy: -160, delay: 0.09, size: 4 },
+  { x: 76, dx: 18, dy: -142, delay: 0.04, size: 6 },
+  { x: 86, dx: 28, dy: -112, delay: 0.07, size: 4 },
+  { x: 30, dx: -20, dy: -125, delay: 0.14, size: 3 },
+  { x: 50, dx: 2, dy: -195, delay: 0.11, size: 5 },
+  { x: 70, dx: 22, dy: -128, delay: 0.16, size: 3 },
+  { x: 42, dx: -12, dy: -138, delay: 0.18, size: 3 },
+];
 
-function displayNumber(n) {
-  return Number(n).toLocaleString("en-US");
+const EVALUATION_DELAY_MS = {
+  common: 260,
+  uncommon: 280,
+  rare: 320,
+  epic: 360,
+  anomaly: 400,
+  mythic: 460,
+  godly: 540,
+};
+
+const OPEN_TO_REWARD_MS = 320;
+const SINGLE_SPIN_MS = 640;
+const SPIN_ALL_BASE_MS = 520;
+const SPIN_ALL_STEP_MS = 135;
+
+function buildDrumStrip(targetDigit, index) {
+  const laps = 2 + (index % 2);
+  const startOffset = (index * 3 + 2) % 10;
+  const cells = [];
+  for (let step = 0; step < laps * 10; step += 1) {
+    cells.push(String((startOffset + step) % 10));
+  }
+  const leadDigit = targetDigit === 10 ? 9 : (targetDigit + 9) % 10;
+  if (cells.at(-1) !== String(leadDigit)) {
+    cells.push(String(leadDigit));
+  }
+  cells.push(chestDigitLabel(targetDigit));
+  return cells;
 }
 
-function splitDigits(number) {
-  const safe = Math.max(0, Math.floor(Number(number) || 0));
-  const raw = String(safe);
-  const padded = raw.length >= 7 ? raw : raw.padStart(6, "0");
-  const leadingZeros = padded.length - raw.length;
-  return padded.split("").map((char, idx) => ({
-    digit: Number(char),
-    leading: idx < leadingZeros && padded.length > 1,
-  }));
+function neighborDigit(digit, delta) {
+  if (digit === 10) return delta < 0 ? "9" : "0";
+  return String((digit + delta + 10) % 10);
 }
 
-function buildReelTape(targetDigit, seed, extraCycles) {
-  const start = (((seed * 7 + 3) % 10) + 10) % 10;
-  const totalCycles = SPIN_CYCLES_BASE + extraCycles;
-  const items = [];
-  for (let cycle = 0; cycle < totalCycles; cycle += 1) {
-    for (let step = 0; step < 10; step += 1) {
-      items.push(DIGITS[(start + step) % 10]);
-    }
+function prefersReducedMotion() {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return false;
   }
-  const offset = (targetDigit - start + 10) % 10;
-  for (let step = 0; step <= offset; step += 1) {
-    items.push(DIGITS[(start + step) % 10]);
-  }
-  return items;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function DigitReel({
-  targetDigit,
-  leading,
-  digitIndex,
-  slotIndex,
-  state,
-  reducedMotion,
-}) {
-  const tape = useMemo(
-    () =>
-      buildReelTape(
-        targetDigit,
-        slotIndex * 13 + digitIndex * 5 + targetDigit,
-        Math.min(2, Math.floor(digitIndex / 2)),
-      ),
-    [targetDigit, slotIndex, digitIndex],
-  );
-  const stopIndex = tape.length - 1;
-  const durationMs = 460 + digitIndex * 92;
-  const delayMs = digitIndex * 32;
-
-  if (state === "locked") {
-    return (
-      <span className="chest-digit-window is-locked" aria-hidden="true">
-        <span className="chest-digit-idle">?</span>
-      </span>
-    );
-  }
-
-  if (state === "revealed" || reducedMotion) {
-    return (
-      <span
-        className={`chest-digit-window is-settled${leading ? " is-leading" : ""}`}
-        aria-hidden="true"
-      >
-        <span className="chest-digit-final">{targetDigit}</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className="chest-digit-window is-spinning" aria-hidden="true">
-      <span
-        className="chest-digit-strip"
-        style={{
-          "--reel-stop": stopIndex,
-          "--reel-duration": `${durationMs}ms`,
-          "--reel-delay": `${delayMs}ms`,
-        }}
-      >
-        {tape.map((value, idx) => (
-          <span key={idx} className="chest-digit-cell">
-            {value}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
-
-function ChestSlot({
-  slot,
+function DigitColumn({
   index,
-  rolling,
-  justLanded,
-  reducedMotion,
-  onClick,
-  formatEP,
+  digit,
+  revealed,
+  spinning,
+  spinMs,
+  lockedFlash,
+  highlightTier,
+  disabled,
+  onSpin,
 }) {
-  const settled = slot.revealed && !rolling;
-  const state = settled ? "revealed" : rolling ? "rolling" : "locked";
-  const tier = settled ? slot.tier : null;
-  const reward = settled ? (slot.granted ?? slot.reward) : null;
-  const digits = useMemo(() => splitDigits(slot.number), [slot.number]);
-  const highTier =
-    tier === "epic" ||
-    tier === "anomaly" ||
-    tier === "mythic" ||
-    tier === "godly";
+  const strip = useMemo(() => buildDrumStrip(digit, index), [digit, index]);
+  const [stripActive, setStripActive] = useState(false);
+
+  useEffect(() => {
+    if (!spinning) {
+      setStripActive(false);
+      return;
+    }
+    let rafA = 0;
+    let rafB = 0;
+    rafA = requestAnimationFrame(() => {
+      rafB = requestAnimationFrame(() => setStripActive(true));
+    });
+    return () => {
+      cancelAnimationFrame(rafA);
+      cancelAnimationFrame(rafB);
+    };
+  }, [spinning]);
+
+  const stopIndex = strip.length - 1;
+  const digitText = chestDigitLabel(digit);
+  const stateLabel = revealed
+    ? `Column ${index + 1}: ${digitText}`
+    : spinning
+      ? `Column ${index + 1}: spinning`
+      : `Spin column ${index + 1}`;
 
   return (
     <button
       type="button"
-      className={`chest-slot${rolling ? " is-rolling" : ""}${settled ? ` is-revealed is-tier-${tier}` : " is-locked"}${justLanded ? " is-bursting" : ""}${highTier ? " is-high-tier" : ""}`}
       data-slot-index={index}
-      data-slot-state={state}
-      data-slot-tier={tier ?? undefined}
-      disabled={slot.revealed || rolling}
-      onClick={() => onClick(index)}
-      aria-label={
-        settled
-          ? `Slot ${index + 1}: ${displayNumber(slot.number)}, ${tierLabel(tier)}, ${chestRewardLabel(reward, formatEP)}`
-          : rolling
-            ? `Slot ${index + 1}: spinning`
-            : `Open slot ${index + 1}`
-      }
+      className={[
+        "chest-digit-col",
+        revealed ? "is-revealed" : "",
+        spinning ? "is-spinning" : "",
+        lockedFlash ? "is-lock-flash" : "",
+        highlightTier ? `is-tier-${highlightTier}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-label={stateLabel}
+      aria-pressed={revealed}
+      disabled={disabled || revealed || spinning}
+      onClick={() => onSpin(index)}
     >
-      <span className="chest-slot-chrome" aria-hidden="true" />
-      {justLanded && <span className="chest-slot-burst" aria-hidden="true" />}
-
-      <span className="chest-slot-head">
-        <span className="chest-slot-index">0{index + 1}</span>
-        {settled ? (
-          <span className="chest-slot-tier-tag">{tierLabel(tier)}</span>
-        ) : rolling ? (
-          <span className="chest-slot-tier-tag is-live">Spin</span>
+      <span className="chest-digit-pip" aria-hidden="true" />
+      <span className="chest-digit-window" aria-hidden="true">
+        {spinning ? (
+          <span
+            className={`chest-digit-strip ${stripActive ? "is-running" : ""}`}
+            style={{
+              "--strip-steps": stopIndex,
+              "--spin-ms": `${spinMs}ms`,
+            }}
+          >
+            {strip.map((value, step) => (
+              <span
+                key={step}
+                className={`chest-digit-cell ${value.length > 1 ? "is-wide" : ""}`}
+              >
+                {value}
+              </span>
+            ))}
+          </span>
+        ) : revealed ? (
+          <span className="chest-digit-locked">
+            <span className="chest-digit-ghost is-top">
+              {neighborDigit(digit, -1)}
+            </span>
+            <span
+              className={`chest-digit-value ${digitText.length > 1 ? "is-wide" : ""}`}
+            >
+              {digitText}
+            </span>
+            <span className="chest-digit-ghost is-bottom">
+              {neighborDigit(digit, 1)}
+            </span>
+          </span>
         ) : (
-          <span className="chest-slot-lock" aria-hidden="true">
-            <Lock size={11} />
+          <span className="chest-digit-idle">
+            <span className="chest-digit-ghost is-top">
+              {(index * 2 + 7) % 10}
+            </span>
+            <span className="chest-digit-q">?</span>
+            <span className="chest-digit-ghost is-bottom">
+              {(index * 2 + 1) % 10}
+            </span>
           </span>
         )}
+        <span className="chest-digit-shade" />
+        <span className="chest-digit-rule" />
       </span>
-
-      <span
-        className={`chest-reel-column${digits.length > 6 ? " is-seven" : ""}`}
-        aria-hidden="true"
-      >
-        {digits.map((item, digitIndex) => (
-          <DigitReel
-            key={digitIndex}
-            targetDigit={item.digit}
-            leading={item.leading}
-            digitIndex={digitIndex}
-            slotIndex={index}
-            state={state}
-            reducedMotion={reducedMotion}
-          />
-        ))}
-      </span>
-
-      <span className="chest-slot-foot">
-        {!settled && !rolling && (
-          <span className="chest-slot-cta">
-            <Sparkles size={11} aria-hidden="true" />
-            <span>Spin</span>
-          </span>
-        )}
-        {rolling && <span className="chest-slot-status-live">Spinning…</span>}
-        {settled && (
-          <>
-            <span className="chest-slot-number">
-              {displayNumber(slot.number)}
-            </span>
-            <span className="chest-slot-reward" data-reward-kind={reward?.kind}>
-              {chestRewardLabel(reward, formatEP)}
-            </span>
-          </>
-        )}
+      <span className="chest-digit-index" aria-hidden="true">
+        {revealed ? "LOCK" : spinning ? "···" : `0${index + 1}`}
       </span>
     </button>
   );
 }
 
-const SPARKS = [
-  { left: "12%", delay: "0s", size: 6 },
-  { left: "24%", delay: "0.4s", size: 4 },
-  { left: "38%", delay: "0.18s", size: 7 },
-  { left: "50%", delay: "0.62s", size: 5 },
-  { left: "63%", delay: "0.28s", size: 6 },
-  { left: "77%", delay: "0.5s", size: 4 },
-  { left: "88%", delay: "0.12s", size: 6 },
-];
+function RewardVisual({ granted }) {
+  if (!granted) return null;
+  if (
+    granted.kind === "aura" ||
+    granted.kind === "shop-aura" ||
+    granted.kind === "season-aura"
+  ) {
+    return (
+      <div className="chest-reward-aura-preview">
+        <NumberBox
+          value="777777"
+          tier={granted.kind === "aura" ? "epic" : "rare"}
+          aura={granted.auraId}
+          auraLayout="contained"
+          compact
+        />
+      </div>
+    );
+  }
+  if (granted.kind === "pet") {
+    return (
+      <div className="chest-reward-glyph is-pet">
+        <CreatureIcon pet={granted.petId} size={56} />
+      </div>
+    );
+  }
+  if (granted.kind === "chest") {
+    const bonusChest = chestById.get(granted.chestId);
+    return (
+      <div className="chest-reward-glyph is-chest">
+        <ChestArt
+          tier={bonusChest?.tier ?? "common"}
+          seasonal={Boolean(bonusChest?.seasonal)}
+          seasonNumber={bonusChest?.seasonNumber ?? 3}
+          size={84}
+        />
+      </div>
+    );
+  }
+  if (granted.kind === "bpep") {
+    return (
+      <div className="chest-reward-glyph is-bpep">
+        <Ticket size={34} />
+      </div>
+    );
+  }
+  if (granted.kind === "boost") {
+    return (
+      <div className="chest-reward-glyph is-boost">
+        <Zap size={34} />
+      </div>
+    );
+  }
+  if (granted.kind === "skip") {
+    return (
+      <div className="chest-reward-glyph is-skip">
+        <FastForward size={34} />
+      </div>
+    );
+  }
+  if (granted.kind === "ep" && granted.variant === "cache") {
+    return (
+      <div className="chest-reward-glyph is-cache">
+        <Sparkles size={34} />
+      </div>
+    );
+  }
+  return (
+    <div className="chest-reward-glyph is-ep">
+      <Coins size={34} />
+    </div>
+  );
+}
 
 export default function ChestOpening({
   pendingChest,
@@ -214,279 +272,413 @@ export default function ChestOpening({
   completing = false,
 }) {
   const formatEP = useFormatEP();
-  const reducedMotion = useMotionPreference();
-  const chest = chestById.get(pendingChest?.chestId);
-  const [rolling, setRolling] = useState({});
-  const [landed, setLanded] = useState({});
-  const [thump, setThump] = useState(0);
-  const timers = useRef(new Map());
+  const chest = pendingChest ? chestById.get(pendingChest.chestId) : null;
+  const digits = useMemo(
+    () =>
+      Array.isArray(pendingChest?.digits) &&
+      pendingChest.digits.length === CHEST_DIGIT_COUNT
+        ? pendingChest.digits
+        : numberToChestDigits(pendingChest?.number ?? 0),
+    [pendingChest?.digits, pendingChest?.number],
+  );
+  const revealed = useMemo(
+    () =>
+      Array.isArray(pendingChest?.revealed) &&
+      pendingChest.revealed.length === CHEST_DIGIT_COUNT
+        ? pendingChest.revealed
+        : Array.from({ length: CHEST_DIGIT_COUNT }, () => false),
+    [pendingChest?.revealed],
+  );
+
+  const alreadyCompleteOnMount = useRef(
+    revealed.every(Boolean) && Boolean(pendingChest?.granted),
+  );
+  const [spinningMap, setSpinningMap] = useState(() => ({}));
+  const [flashMap, setFlashMap] = useState(() => ({}));
+  const [chestKick, setChestKick] = useState(0);
+  const [phase, setPhase] = useState(() =>
+    alreadyCompleteOnMount.current ? "rewarded" : "dialing",
+  );
+  const timersRef = useRef([]);
+  const phaseStartedRef = useRef(alreadyCompleteOnMount.current);
+
+  const schedule = useCallback((fn, delay) => {
+    const id = window.setTimeout(fn, delay);
+    timersRef.current.push(id);
+    return id;
+  }, []);
 
   useEffect(() => {
-    const activeTimers = timers.current;
     return () => {
-      for (const id of activeTimers.values()) clearTimeout(id);
-      activeTimers.clear();
+      for (const id of timersRef.current) window.clearTimeout(id);
+      timersRef.current = [];
     };
   }, []);
 
   useEffect(() => {
-    setRolling({});
-    setLanded({});
-    for (const id of timers.current.values()) clearTimeout(id);
-    timers.current.clear();
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+    const done =
+      Array.isArray(pendingChest?.revealed) &&
+      pendingChest.revealed.length === CHEST_DIGIT_COUNT &&
+      pendingChest.revealed.every(Boolean) &&
+      Boolean(pendingChest?.granted);
+    alreadyCompleteOnMount.current = done;
+    phaseStartedRef.current = done;
+    setSpinningMap({});
+    setFlashMap({});
+    setPhase(done ? "rewarded" : "dialing");
   }, [pendingChest?.id]);
 
-  if (!pendingChest || !chest) return null;
+  const revealedCount = revealed.filter(Boolean).length;
+  const allRevealed = revealedCount === CHEST_DIGIT_COUNT;
+  const anySpinning = Object.keys(spinningMap).length > 0;
+  const remainingCount = CHEST_DIGIT_COUNT - revealedCount;
 
-  const slots = pendingChest.slots;
-  const hasRolling = Object.keys(rolling).length > 0;
-  const settledCount = slots.filter(
-    (slot, index) => slot.revealed && !rolling[index],
-  ).length;
-  const allRevealed = slots.every((slot) => slot.revealed);
-  const allSettled = allRevealed && !hasRolling;
-  const progress = settledCount / CHEST_SLOT_COUNT;
-  const remaining = CHEST_SLOT_COUNT - settledCount;
-  const summary = allSettled ? chestHistorySummary(slots) : null;
-
-  function triggerSlot(index) {
-    const slot = slots[index];
-    if (!slot || slot.revealed || rolling[index]) return;
-    if (reducedMotion) {
-      onRevealSlot?.(index);
+  useEffect(() => {
+    if (!allRevealed || !pendingChest?.granted || phaseStartedRef.current)
+      return;
+    phaseStartedRef.current = true;
+    if (prefersReducedMotion()) {
+      setPhase("rewarded");
       return;
     }
-    const digitCount = splitDigits(slot.number).length;
-    const duration = 460 + (digitCount - 1) * 92 + (digitCount - 1) * 32 + 120;
-    setRolling((prev) => ({ ...prev, [index]: true }));
-    onRevealSlot?.(index);
-    const id = setTimeout(() => {
-      timers.current.delete(`spin-${index}`);
-      setRolling((prev) => {
-        if (!prev[index]) return prev;
-        const next = { ...prev };
-        delete next[index];
-        return next;
-      });
-      setLanded((prev) => ({ ...prev, [index]: true }));
-      setThump((value) => value + 1);
-      const burstId = setTimeout(() => {
-        timers.current.delete(`burst-${index}`);
-        setLanded((prev) => {
-          if (!prev[index]) return prev;
+    setPhase("evaluating");
+    const evalDelay = EVALUATION_DELAY_MS[pendingChest.tier] ?? 320;
+    schedule(() => {
+      setPhase("opening");
+      schedule(() => {
+        setPhase("rewarded");
+      }, OPEN_TO_REWARD_MS);
+    }, evalDelay);
+  }, [allRevealed, pendingChest?.granted, pendingChest?.tier, schedule]);
+
+  const launchColumn = useCallback(
+    (index, durationMs) => {
+      if (revealed[index] || spinningMap[index]) return;
+      if (prefersReducedMotion()) {
+        setChestKick((value) => value + 1);
+        onRevealSlot?.(index);
+        return;
+      }
+      setSpinningMap((prev) => ({ ...prev, [index]: durationMs }));
+      schedule(() => {
+        setSpinningMap((prev) => {
           const next = { ...prev };
           delete next[index];
           return next;
         });
-      }, 650);
-      timers.current.set(`burst-${index}`, burstId);
-    }, duration);
-    timers.current.set(`spin-${index}`, id);
-  }
+        setFlashMap((prev) => ({ ...prev, [index]: true }));
+        setChestKick((value) => value + 1);
+        onRevealSlot?.(index);
+        schedule(() => {
+          setFlashMap((prev) => {
+            const next = { ...prev };
+            delete next[index];
+            return next;
+          });
+        }, 420);
+      }, durationMs);
+    },
+    [onRevealSlot, revealed, schedule, spinningMap],
+  );
+
+  const handleSpinOne = useCallback(
+    (index) => {
+      launchColumn(index, SINGLE_SPIN_MS);
+    },
+    [launchColumn],
+  );
+
+  const handleSpinRemaining = useCallback(() => {
+    const queue = [];
+    for (let i = 0; i < CHEST_DIGIT_COUNT; i += 1) {
+      if (!revealed[i] && !spinningMap[i]) queue.push(i);
+    }
+    if (!queue.length) return;
+    if (prefersReducedMotion()) {
+      for (const index of queue) onRevealSlot?.(index);
+      return;
+    }
+    queue.forEach((colIndex, step) => {
+      const isFinal =
+        revealedCount + Object.keys(spinningMap).length + step + 1 ===
+        CHEST_DIGIT_COUNT;
+      const duration =
+        SPIN_ALL_BASE_MS +
+        step * SPIN_ALL_STEP_MS +
+        (isFinal && queue.length > 1 ? 140 : 0);
+      launchColumn(colIndex, duration);
+    });
+  }, [launchColumn, onRevealSlot, revealed, revealedCount, spinningMap]);
+
+  if (!pendingChest) return null;
+
+  const rarityVisible = phase === "opening" || phase === "rewarded";
+  const lidOpen = phase === "opening" || phase === "rewarded";
+  const rewardShown = phase === "rewarded" && Boolean(pendingChest.granted);
+  const chestTier = chest?.tier ?? "common";
+  const activeTier = rarityVisible ? pendingChest.tier : chestTier;
+  const tension = revealedCount / CHEST_DIGIT_COUNT;
+  const rewardCopy = pendingChest.granted
+    ? describeGrantedReward(pendingChest.granted, formatEP)
+    : null;
+  const rewardTag =
+    pendingChest.granted?.kind === "aura"
+      ? "Vault aura"
+      : pendingChest.granted?.kind === "season-aura"
+        ? `Season ${chest?.seasonNumber ?? 3} aura`
+        : pendingChest.granted?.kind === "shop-aura"
+          ? "Shop aura"
+          : pendingChest.granted?.kind === "pet"
+            ? "Companion"
+            : pendingChest.granted?.kind === "chest"
+              ? "Bonus chest"
+              : pendingChest.granted?.kind === "skip"
+                ? "Task Skip"
+                : pendingChest.granted?.kind === "boost"
+                  ? "Pass boost"
+                  : pendingChest.granted?.kind === "bpep"
+                    ? "Battle Pass XP"
+                    : pendingChest.granted?.variant === "cache"
+                      ? "EP Cache"
+                      : "EP payout";
 
   return (
     <section
-      className={`chest-stage chest-stage-${chest.tier}${allSettled ? " is-complete" : ""}${hasRolling ? " is-active" : ""}`}
-      data-chest-id={chest.id}
-      data-chest-progress={settledCount}
-      style={{
-        "--chest-accent": chest.accent,
-        "--chest-glow": chest.glow,
-        "--chest-a": chest.surfaceA,
-        "--chest-b": chest.surfaceB,
-        "--open-progress": progress,
-      }}
-      aria-label={`Opening ${chest.name}`}
+      className={[
+        "chest-opening",
+        `is-chest-${chestTier}`,
+        `is-active-${activeTier}`,
+        `is-phase-${phase}`,
+        chest?.seasonal ? "is-seasonal" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ "--vault-tension": tension.toFixed(3) }}
+      aria-label={`Opening ${chest?.name ?? "Chest"}`}
     >
-      <div className="chest-stage-backdrop" aria-hidden="true">
-        <div className="chest-stage-glow" />
-        <div className="chest-stage-grid" />
-        <div className="chest-stage-vignette" />
-      </div>
-
-      <div className="chest-stage-inner">
-        <header className="chest-stage-header">
-          <span className="chest-stage-kicker">
-            {tierLabel(chest.tier)} Vault
-          </span>
-          <h1 className="chest-stage-title">{chest.name}</h1>
-          <p className="chest-stage-subtitle">
-            {allSettled
-              ? "All six vault reels are unlocked. Every reward is already credited to your save."
-              : remaining === CHEST_SLOT_COUNT
-                ? "Click each vertical slot on the chest to spin its digits."
-                : `${remaining} vertical ${remaining === 1 ? "slot" : "slots"} left on the chest.`}
-          </p>
-          <div className="chest-stage-pips" aria-hidden="true">
-            {slots.map((slot, idx) => {
-              const isDone = slot.revealed && !rolling[idx];
-              const isSpin = Boolean(rolling[idx]);
-              return (
-                <span
-                  key={idx}
-                  className={`chest-pip${isDone ? ` is-done is-tier-${slot.tier}` : ""}${isSpin ? " is-spinning" : ""}`}
-                />
-              );
-            })}
-            <span className="chest-stage-counter">
-              {settledCount} / {CHEST_SLOT_COUNT}
+      <div className="chest-opening-inner">
+        <header className="chest-opening-head">
+          <div className="chest-opening-title">
+            <span className="chest-opening-eyebrow">
+              {chest?.seasonal
+                ? `Season ${chest.seasonNumber} pass chest · Min. ${tierLabel(chest.minTier)}`
+                : pendingChest.price > 0
+                  ? `${formatEP(pendingChest.price)} EP · Min. ${tierLabel(chest?.minTier ?? "common")}`
+                  : `Free chest · Min. ${tierLabel(chest?.minTier ?? "common")}`}
             </span>
+            <h1>{chest?.name ?? "Chest"}</h1>
+          </div>
+          <div className="chest-opening-counter" aria-live="polite">
+            <span className="chest-counter-fraction">
+              {revealedCount} / {CHEST_DIGIT_COUNT}
+            </span>
+            <span className="chest-counter-label">digits</span>
           </div>
         </header>
 
-        <div
-          className={`chest-vault-wrap${hasRolling ? " is-shaking" : ""}${allSettled ? " is-open" : ""}`}
-          data-thump={thump % 2}
-        >
-          <div className="chest-vault-sparks" aria-hidden="true">
-            {(hasRolling || settledCount > 0) &&
-              SPARKS.map((spark, index) => (
-                <i
-                  key={index}
-                  className="chest-spark"
-                  style={{
-                    left: spark.left,
-                    animationDelay: spark.delay,
-                    width: `${spark.size}px`,
-                    height: `${spark.size}px`,
-                  }}
-                />
-              ))}
-          </div>
-
-          <div className="chest-vault-machine">
-            <div className="chest-vault-lid chest-art-lid" aria-hidden="true">
-              <div className="chest-lid-dome">
-                <span className="chest-lid-strap is-left" />
-                <span className="chest-lid-strap is-center" />
-                <span className="chest-lid-strap is-right" />
-                <span className="chest-lid-shine" />
-                <span className="chest-lid-crest">
-                  <span className="chest-lid-gem" />
-                </span>
-              </div>
-              <div className="chest-lid-rim">
-                <span className="chest-rivet" />
-                <span className="chest-rivet" />
-                <span className="chest-rivet" />
-                <span className="chest-rivet" />
-              </div>
-            </div>
-
-            <div className="chest-vault-seam" aria-hidden="true">
-              <div className="chest-vault-spill" />
-              <div className="chest-vault-clasp">
-                <span className="chest-clasp-keyhole" />
-              </div>
-            </div>
-
-            <div className="chest-vault-body">
-              <span className="chest-body-strap is-left" aria-hidden="true" />
-              <span className="chest-body-strap is-right" aria-hidden="true" />
-              <span className="chest-corner is-tl" aria-hidden="true" />
-              <span className="chest-corner is-tr" aria-hidden="true" />
-              <span className="chest-corner is-bl" aria-hidden="true" />
-              <span className="chest-corner is-br" aria-hidden="true" />
-
-              <div
-                className="chest-reel-bay"
-                role="group"
-                aria-label="Chest slot reels"
-              >
-                {slots.map((slot, index) => (
-                  <ChestSlot
-                    key={slot.index}
-                    slot={slot}
-                    index={index}
-                    rolling={Boolean(rolling[index])}
-                    justLanded={Boolean(landed[index])}
-                    reducedMotion={reducedMotion}
-                    onClick={triggerSlot}
-                    formatEP={formatEP}
-                  />
-                ))}
-              </div>
-
-              <div className="chest-body-base" aria-hidden="true">
-                <span className="chest-foot is-left" />
-                <span className="chest-base-plate">
-                  {tierLabel(chest.tier).toUpperCase()} SERIES ·{" "}
-                  {CHEST_SLOT_COUNT} REELS
-                </span>
-                <span className="chest-foot is-right" />
-              </div>
-            </div>
-          </div>
-
-          <div className="chest-vault-shadow" aria-hidden="true" />
-        </div>
-
-        <footer className="chest-stage-footer">
-          {allSettled && summary ? (
-            <div className="chest-summary-bar" role="status" aria-live="polite">
-              <div className="chest-summary-pills">
-                {summary.totalEP > 0 && (
-                  <span className="chest-summary-pill">
-                    +{formatEP(summary.totalEP)} EP
-                  </span>
-                )}
-                {summary.totalBPEP > 0 && (
-                  <span className="chest-summary-pill">
-                    +{summary.totalBPEP.toLocaleString("en-US")} BPEP
-                  </span>
-                )}
-                {summary.boosts > 0 && (
-                  <span className="chest-summary-pill">
-                    +{summary.boosts}{" "}
-                    {summary.boosts === 1 ? "boost" : "boosts"}
-                  </span>
-                )}
-                {summary.skips > 0 && (
-                  <span className="chest-summary-pill">
-                    +{summary.skips}{" "}
-                    {summary.skips === 1 ? "Task Skip" : "Task Skips"}
-                  </span>
-                )}
-                {summary.bonusChests.map((name, i) => (
-                  <span
-                    key={`c-${i}`}
-                    className="chest-summary-pill is-highlight"
-                  >
-                    Bonus: {name}
-                  </span>
-                ))}
-                {summary.pets.map((name, i) => (
-                  <span
-                    key={`p-${i}`}
-                    className="chest-summary-pill is-highlight"
-                  >
-                    {name}
-                  </span>
-                ))}
-                {summary.cosmetics.map((name, i) => (
-                  <span
-                    key={`a-${i}`}
-                    className="chest-summary-pill is-highlight"
-                  >
-                    {name}
-                  </span>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="primary-button chest-collect-button"
-                disabled={completing}
-                onClick={() => onComplete?.()}
-              >
-                <Check size={16} aria-hidden="true" />
-                {completing ? "Saving…" : "Collect & close"}
-              </button>
+        <div className="chest-readout" aria-live="polite">
+          {phase === "dialing" ? (
+            <p className="chest-readout-hint">
+              {revealedCount === 0
+                ? "Spin each column to form your number. Only number and rarity count."
+                : `${remainingCount} ${remainingCount === 1 ? "digit" : "digits"} left to unlock the chest.`}
+            </p>
+          ) : phase === "evaluating" ? (
+            <div className="chest-number-banner is-checking">
+              <span className="chest-number-drawn">
+                {formatChestNumber(pendingChest.number)}
+              </span>
+              <span className="chest-rarity-pill is-pending">
+                Checking rarity…
+              </span>
             </div>
           ) : (
-            <p className="chest-stage-footnote">
-              Numbers and rarity tiers only — badges, skills and companions do
-              not apply to chests. Progress is saved automatically if you
-              reload.
+            <div className={`chest-number-banner is-tier-${pendingChest.tier}`}>
+              <span className="chest-number-drawn">
+                {formatChestNumber(pendingChest.number)}
+              </span>
+              <span
+                className={`chest-rarity-pill is-tier-${pendingChest.tier}`}
+              >
+                {tierLabel(pendingChest.tier)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="chest-stage">
+          <div
+            className={`chest-burst-layer ${lidOpen ? "is-active" : ""}`}
+            aria-hidden="true"
+          >
+            <span className="chest-shockwave" />
+            <span className="chest-light-fan" />
+            <span className="chest-light-core" />
+            {lidOpen && (
+              <span className="chest-sparks">
+                {SPARK_SEEDS.map((spark, idx) => (
+                  <i
+                    key={idx}
+                    style={{
+                      left: `${spark.x}%`,
+                      width: `${spark.size}px`,
+                      height: `${spark.size * 2.2}px`,
+                      "--dx": `${spark.dx}px`,
+                      "--dy": `${spark.dy}px`,
+                      animationDelay: `${spark.delay}s`,
+                    }}
+                  />
+                ))}
+              </span>
+            )}
+          </div>
+
+          <div
+            className={`chest-vault ${chestKick % 2 === 1 ? "is-kick-a" : chestKick > 0 ? "is-kick-b" : ""}`}
+            data-revealed={revealedCount}
+          >
+            <div className="chest-vault-cavity" aria-hidden="true" />
+
+            <div className="chest-vault-lid" aria-hidden="true">
+              <div className="chest-lid-grain" />
+              <div className="chest-lid-strap is-left" />
+              <div className="chest-lid-strap is-right" />
+              {chest?.seasonal && (
+                <span className="chest-lid-seal">
+                  {chest.seasonNumber === 3 ? "III" : `S${chest.seasonNumber}`}
+                </span>
+              )}
+              <div className="chest-lid-rim" />
+              <div className={`chest-clasp ${lidOpen ? "is-unlocked" : ""}`}>
+                <span className="chest-clasp-plate">
+                  <span className="chest-clasp-keyhole" />
+                </span>
+              </div>
+            </div>
+
+            {rewardShown && rewardCopy && (
+              <div
+                className={`chest-reward-pop is-tier-${pendingChest.tier}`}
+                data-testid="chest-reward-card"
+              >
+                <span className="chest-reward-tag">{rewardTag}</span>
+                <RewardVisual granted={pendingChest.granted} />
+                <strong className="chest-reward-label">
+                  {rewardCopy.label}
+                </strong>
+                {rewardCopy.detail && (
+                  <span className="chest-reward-detail">
+                    {rewardCopy.detail}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="chest-vault-seam" aria-hidden="true" />
+
+            <div className="chest-vault-body">
+              <div className="chest-body-strap is-left" aria-hidden="true" />
+              <div className="chest-body-strap is-right" aria-hidden="true" />
+              <div className="chest-body-corner is-bl" aria-hidden="true" />
+              <div className="chest-body-corner is-br" aria-hidden="true" />
+
+              <div
+                className="chest-dial-bezel"
+                role="group"
+                aria-label="Six digit reels"
+              >
+                <div className="chest-dial-group">
+                  {[0, 1, 2].map((index) => (
+                    <DigitColumn
+                      key={index}
+                      index={index}
+                      digit={digits[index]}
+                      revealed={revealed[index]}
+                      spinning={Boolean(spinningMap[index])}
+                      spinMs={spinningMap[index] ?? SINGLE_SPIN_MS}
+                      lockedFlash={Boolean(flashMap[index])}
+                      highlightTier={rarityVisible ? pendingChest.tier : null}
+                      disabled={phase !== "dialing"}
+                      onSpin={handleSpinOne}
+                    />
+                  ))}
+                </div>
+                <span
+                  className={`chest-dial-comma ${allRevealed ? "is-lit" : ""}`}
+                  aria-hidden="true"
+                >
+                  ,
+                </span>
+                <div className="chest-dial-group">
+                  {[3, 4, 5].map((index) => (
+                    <DigitColumn
+                      key={index}
+                      index={index}
+                      digit={digits[index]}
+                      revealed={revealed[index]}
+                      spinning={Boolean(spinningMap[index])}
+                      spinMs={spinningMap[index] ?? SINGLE_SPIN_MS}
+                      lockedFlash={Boolean(flashMap[index])}
+                      highlightTier={rarityVisible ? pendingChest.tier : null}
+                      disabled={phase !== "dialing"}
+                      onSpin={handleSpinOne}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="chest-vault-plinth" aria-hidden="true">
+                <span>
+                  {chest?.seasonal
+                    ? `SEASON ${chest.seasonNumber}`
+                    : tierLabel(chestTier).toUpperCase()}
+                </span>
+                <span className="chest-plinth-dots">
+                  {revealed.map((done, idx) => (
+                    <i key={idx} className={done ? "is-done" : ""} />
+                  ))}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer className="chest-opening-foot">
+          {rewardShown ? (
+            <button
+              type="button"
+              className="primary-button chest-collect-button"
+              disabled={completing}
+              onClick={onComplete}
+            >
+              <Check size={16} aria-hidden="true" />
+              {completing ? "Saving…" : "Collect & close"}
+            </button>
+          ) : phase === "dialing" ? (
+            <div className="chest-dial-actions">
+              <button
+                type="button"
+                className="primary-button chest-spin-all-button"
+                disabled={anySpinning || remainingCount === 0}
+                onClick={handleSpinRemaining}
+              >
+                {anySpinning
+                  ? "Spinning…"
+                  : revealedCount === 0
+                    ? "Spin all"
+                    : `Spin remaining (${remainingCount})`}
+              </button>
+              <span className="chest-safe-note">
+                Progress saves after each digit.
+              </span>
+            </div>
+          ) : (
+            <p className="chest-safe-note">
+              {phase === "evaluating"
+                ? "Calculating rarity from your drawn number…"
+                : "Unlocking chest…"}
             </p>
           )}
         </footer>

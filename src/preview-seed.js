@@ -10,12 +10,13 @@ import {
   emptyChestStats,
 } from "./chests.js";
 import { readCloudOwner } from "./cloud-save.js";
+import { gameNow } from "./game-clock.js";
 import { LOCAL_PLAY_KEY } from "./local-play.js";
 import { packDeviceSave } from "./local-save.js";
 import { PROGRESS_KEY, emptyProgress, parseProgress } from "./progress.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-2";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-3";
 
 const TARGET_EP = 50_000_000;
 const TARGET_BANKED = Object.freeze({
@@ -24,6 +25,9 @@ const TARGET_BANKED = Object.freeze({
   "chest-epic": 2,
   "chest-mythic": 1,
   "chest-godly": 1,
+  "chest-s3-common": 4,
+  "chest-s3-rare": 2,
+  "chest-s3-epic": 1,
 });
 
 export function applyPreviewAccountResources() {
@@ -46,7 +50,7 @@ export function applyPreviewAccountResources() {
   try {
     const raw = storage.getItem(PROGRESS_KEY);
     const parsed = raw ? parseProgress(raw) : emptyProgress();
-    const now = Date.now();
+    const now = Math.ceil(gameNow());
     const base = parsed?.profile
       ? parsed
       : {

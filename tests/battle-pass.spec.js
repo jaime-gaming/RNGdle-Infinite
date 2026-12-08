@@ -97,7 +97,7 @@ test("pass progression targets a season-long pace and avoids extreme mission goa
   expect(BATTLE_PASS_LEVELS * BPEP_PER_LEVEL).toBe(15_000);
   expect(BATTLE_PASS_MAX_XP).toBe(15_000);
   expect(BATTLE_PASS_OVERFLOW_EP_PER_BPEP).toBe(0);
-  expect(BATTLE_PASS_OVERFLOW_CHEST_ID).toBe("chest-common");
+  expect(BATTLE_PASS_OVERFLOW_CHEST_ID).toBe("chest-s3-common");
   expect(BATTLE_PASS_OVERFLOW_CHEST_BPEP).toBe(500);
   expect(passOverflowEP(BATTLE_PASS_MAX_XP, 500)).toBe(0);
   expect(
@@ -292,7 +292,7 @@ test("only BPEP beyond the finished track counts toward overflow Common Chests",
   expect(claimed.balance).toBe(0);
   expect(claimed.totalEarned).toBe(0);
   expect(claimed.cycleEarnedEP).toBe(0);
-  expect(claimed.chests?.banked?.["chest-common"] ?? 0).toBe(expectedChests);
+  expect(claimed.chests?.banked?.["chest-s3-common"] ?? 0).toBe(expectedChests);
   expect(claimed.history.at(-1)).toMatchObject({
     type: "pass-mission",
     bpep: mission.reward,
@@ -320,8 +320,10 @@ test("online rolls advance post-track overflow and bank a Common Chest every 500
   expect(settled.battlePass.overflow).toBe(BATTLE_PASS_OVERFLOW_CHEST_BPEP);
   expect(settled.balance).toBe(rollEP);
   expect(settled.cycleEarnedEP).toBe(rollEP);
-  expect(settled.chests.banked["chest-common"]).toBe(1);
-  expect(applyProgress(settled, action).chests.banked["chest-common"]).toBe(1);
+  expect(settled.chests.banked["chest-s3-common"]).toBe(1);
+  expect(applyProgress(settled, action).chests.banked["chest-s3-common"]).toBe(
+    1,
+  );
 });
 
 test("premium is an EP purchase, survives reload, and cannot be bought twice", () => {
@@ -1088,17 +1090,17 @@ test("past level 30 overflow accumulates toward Common Chests without replaying 
   };
   const first = applyProgress(state, roll("posttrack-1", at));
   expect(first.battlePass.overflow).toBe(500);
-  expect(first.chests.banked["chest-common"]).toBe(1);
+  expect(first.chests.banked["chest-s3-common"]).toBe(1);
   expect(first.balance).toBe(evaluate(1337).totalEP);
 
   const repeat = applyProgress(first, roll("posttrack-1", at));
   expect(repeat.balance).toBe(first.balance);
   expect(repeat.battlePass.overflow).toBe(500);
-  expect(repeat.chests.banked["chest-common"]).toBe(1);
+  expect(repeat.chests.banked["chest-s3-common"]).toBe(1);
 
   const second = applyProgress(first, roll("posttrack-2", at + 1_000));
   expect(second.battlePass.overflow).toBe(501);
-  expect(second.chests.banked["chest-common"]).toBe(1);
+  expect(second.chests.banked["chest-s3-common"]).toBe(1);
   expect(second.balance).toBe(first.balance + evaluate(1337).totalEP);
 });
 

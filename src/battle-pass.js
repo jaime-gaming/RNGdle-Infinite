@@ -1,3 +1,4 @@
+import { seasonalOverflowChestFor } from "./chests.js";
 import { gameNow } from "./game-clock.js";
 import { RNGMAS_END } from "./rngmas.js";
 
@@ -29,7 +30,14 @@ export const BPEP_PER_LEVEL = 500;
 export const BPEP_PER_ROLL = 1;
 export const BATTLE_PASS_MAX_XP = BATTLE_PASS_LEVELS * BPEP_PER_LEVEL;
 export const BATTLE_PASS_OVERFLOW_EP_PER_BPEP = 0;
-export const BATTLE_PASS_OVERFLOW_CHEST_ID = "chest-common";
+export function passOverflowChestId(
+  seasonIdOrNumber = BATTLE_PASS_CURRENT_SEASON.id,
+) {
+  return seasonalOverflowChestFor(seasonIdOrNumber)?.id ?? "chest-common";
+}
+export const BATTLE_PASS_OVERFLOW_CHEST_ID = passOverflowChestId(
+  BATTLE_PASS_CURRENT_SEASON.id,
+);
 export const BATTLE_PASS_OVERFLOW_CHEST_BPEP = BPEP_PER_LEVEL;
 export const BATTLE_PASS_PREMIUM_PRICE = 2_000_000;
 
@@ -186,7 +194,7 @@ export const BATTLE_PASS_COSMETICS = [
     swatch: ["#271e16", "#ff9f1c"],
     icon: "orbit",
     description:
-      "Chests, Chests, Chests! free track: armored steel vault door with sliding brass deadbolts, rotating tumbler dial and amber keyhole glow. Permanent and cosmetic only.",
+      "Season 3 free track: brushed steel safe frame with side brass deadbolts, a rotating tumbler ring and an amber keyhole crest. Also drops from Season 3 chests.",
   },
   {
     id: "pass-silver-thread",
@@ -198,7 +206,7 @@ export const BATTLE_PASS_COSMETICS = [
     swatch: ["#3a1e06", "#ffd166"],
     icon: "circuit",
     description:
-      "Chests, Chests, Chests! premium track: hammered bronze treasure frame split by molten-gold kintsugi seams, radiant sunbeam lift and rising embers. Permanent and cosmetic only.",
+      "Season 3 premium track: dark bronze frame laced with gold kintsugi seams, a diamond-clasp crest and rising gold flecks. Also drops from Season 3 chests.",
   },
   {
     id: "pass-snowglobe",
@@ -380,25 +388,25 @@ export const BATTLE_PASS_REWARDS = Array.from(
 
 const SEASON_3_CHEST_STOPS = Object.freeze({
   free: Object.freeze({
-    6: { chestId: "chest-common", count: 1, name: "Common Chest" },
-    14: { chestId: "chest-common", count: 1, name: "Common Chest" },
-    22: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
+    6: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
+    14: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
+    22: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
     30: {
-      chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
+      chestId: "chest-s3-common",
       count: 1,
-      name: "Common Chest",
+      name: "Season 3 Chest",
     },
   }),
   premium: Object.freeze({
-    4: { chestId: "chest-common", count: 1, name: "Common Chest" },
-    12: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
-    16: { chestId: "chest-common", count: 1, name: "Common Chest" },
-    24: { chestId: "chest-epic", count: 1, name: "Epic Chest" },
-    27: { chestId: "chest-rare", count: 1, name: "Rare Chest" },
+    4: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
+    12: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
+    16: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
+    24: { chestId: "chest-s3-epic", count: 1, name: "Season 3 Epic Chest" },
+    27: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
     30: {
-      chestId: BATTLE_PASS_OVERFLOW_CHEST_ID,
+      chestId: "chest-s3-common",
       count: 1,
-      name: "Common Chest",
+      name: "Season 3 Chest",
     },
   }),
 });

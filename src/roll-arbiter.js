@@ -1,8 +1,8 @@
 import { BASE_COOLDOWN_MS, rollSettings } from "./shop-data.js";
 
-export const ROLL_ARBITER_TOLERANCE_MS = 1_500;
-export const ROLL_ARBITER_MAX_FUTURE_SKEW_MS = 120_000;
-export const CLOUD_ROLL_LOCK_KEY = "rngdle-cloud-roll-lock-v1";
+const ROLL_ARBITER_TOLERANCE_MS = 1_500;
+const ROLL_ARBITER_MAX_FUTURE_SKEW_MS = 120_000;
+const CLOUD_ROLL_LOCK_KEY = "rngdle-cloud-roll-lock-v1";
 const CLOUD_ROLL_CHANNEL = "rngdle-cloud-roll-lock";
 
 const validTimestamp = (value) =>
@@ -23,7 +23,7 @@ function isInstantFollowupRoll(entry) {
   );
 }
 
-export function extractOnlineRollActions(history = []) {
+function extractOnlineRollActions(history = []) {
   if (!Array.isArray(history) || history.length === 0) return [];
   const byAction = new Map();
   for (const entry of history) {
@@ -49,7 +49,7 @@ export function extractOnlineRollActions(history = []) {
   );
 }
 
-export function conservativeCooldownWindowMs(local, cloud) {
+function conservativeCooldownWindowMs(local, cloud) {
   const localCd = rollSettings(local?.owned ?? []).cooldownMS;
   const cloudCd = rollSettings(cloud?.owned ?? []).cooldownMS;
   const minOwned = Math.min(
@@ -67,7 +67,7 @@ function sameLineageProfile(local, cloud) {
   );
 }
 
-export function clampSkewedRollLock(unlockAt, now, fullCooldownMs) {
+function clampSkewedRollLock(unlockAt, now, fullCooldownMs) {
   if (!validTimestamp(unlockAt)) return 0;
   const maxSafe = now + Math.max(fullCooldownMs, BASE_COOLDOWN_MS);
   return Math.min(unlockAt, maxSafe);

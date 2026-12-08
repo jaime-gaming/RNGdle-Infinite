@@ -11,6 +11,7 @@ import {
   publicProfileId,
 } from "./public-profile.js";
 import { allTimeTally } from "./profile-stats.js";
+import { pendingChestRevealedCount } from "./chests.js";
 import {
   parseAndRepairProgress,
   preservePermanentCosmetics,
@@ -474,9 +475,7 @@ export function saveProgressScore(progress) {
   score += uniqueIds(progress.rngmas?.skins).size * 120;
   score += safeAmount(progress.chests?.opened) * 60;
   if (progress.pendingChest) {
-    const revealed = Array.isArray(progress.pendingChest.slots)
-      ? progress.pendingChest.slots.filter((slot) => slot?.revealed).length
-      : 0;
+    const revealed = pendingChestRevealedCount(progress.pendingChest);
     score += 30 + revealed * 10;
   }
   score += Math.round(
@@ -592,8 +591,8 @@ export function compareSaveRichness(local, cloud) {
   if (localChest && cloudChest) {
     if (localChest.id === cloudChest.id) {
       compareNumber(
-        (localChest.slots ?? []).filter((slot) => slot?.revealed).length,
-        (cloudChest.slots ?? []).filter((slot) => slot?.revealed).length,
+        pendingChestRevealedCount(localChest),
+        pendingChestRevealedCount(cloudChest),
       );
     } else {
       localAhead = true;

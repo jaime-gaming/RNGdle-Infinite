@@ -54,7 +54,7 @@ import "../progress-links.css";
 import PetShelf from "./PetShelf";
 import ChestOddsPage from "./ChestOddsPage.jsx";
 import ChestsShelf from "./ChestsShelf.jsx";
-import { CHESTS, bankedChestCount } from "../chests.js";
+import { CHESTS, totalBankedChests } from "../chests.js";
 import { TIERS } from "../history-tally.js";
 import { PETS } from "../pets.js";
 import { flywheelRequired } from "../flywheel.js";
@@ -998,9 +998,11 @@ export default function Shop({
       return `${settings.rollMS / 1000}s · ${formatDuration(settings.cooldownMS / 1000)}`;
     if (section.id === "chests") {
       const opened = progress.chests?.opened ?? 0;
-      return opened > 0
-        ? `${CHESTS.length} tiers · ${opened} opened`
-        : `${CHESTS.length} tiers`;
+      const freeTotal = totalBankedChests(progress.chests);
+      const parts = [`${CHESTS.length} tiers`];
+      if (freeTotal > 0) parts.push(`${freeTotal} free`);
+      if (opened > 0) parts.push(`${opened} opened`);
+      return parts.join(" · ");
     }
     if (section.id === "companions") {
       const owned = PETS.filter((pet) =>
@@ -1556,11 +1558,7 @@ export default function Shop({
             <span className="shop-count" role="status">
               {shelf.id === "chests"
                 ? (() => {
-                    const freeTotal = CHESTS.reduce(
-                      (sum, chest) =>
-                        sum + bankedChestCount(progress.chests, chest.id),
-                      0,
-                    );
+                    const freeTotal = totalBankedChests(progress.chests);
                     const base = `${CHESTS.length} rarity chests · ${(progress.chests?.opened ?? 0).toLocaleString("en-US")} opened`;
                     return freeTotal > 0
                       ? `${base} · ${freeTotal.toLocaleString("en-US")} free`
@@ -1895,7 +1893,6 @@ export default function Shop({
         (chestOddsOpen ? (
           <ChestOddsPage
             owned={progress.owned ?? []}
-            chestStats={progress.chests}
             onBack={() => onOpenShelf("chests")}
           />
         ) : (

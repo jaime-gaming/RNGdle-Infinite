@@ -1,20 +1,27 @@
 import { test, expect } from "@playwright/test";
 import {
   CHESTS,
+  CHEST_DIGIT_COUNT,
   CHEST_REWARD_TABLES,
   CHEST_REWARD_TIERS,
-  CHEST_SLOT_COUNT,
+  SEASONAL_CHESTS,
+  SEASONAL_REWARD_TABLES,
   SHOP_AURA_POOLS,
+  addBankedChests,
   bankedChestCount,
-  buildChestSlots,
-  chestExpectedValue,
-  chestTierRewards,
+  buildChestDraw,
+  chestAuraOdds,
+  chestDigitsToNumber,
+  expectedChestValue,
+  numberToChestDigits,
+  seasonalChestsForSeason,
   tierAtLeast,
 } from "../src/chests.js";
 import { auraProducts } from "../src/shop-data.js";
 import {
   BATTLE_PASS_MAX_XP,
   BATTLE_PASS_OVERFLOW_CHEST_BPEP,
+  BATTLE_PASS_OVERFLOW_CHEST_ID,
   emptyBattlePass,
 } from "../src/battle-pass.js";
 import { tallyEntries } from "../src/history-tally.js";
@@ -26,7 +33,22 @@ import {
 import { seedProgress, testProfile } from "./helpers/progress.js";
 import { waitForApp } from "./helpers/app.js";
 
-test("all five compact chests maintain balanced expected value below 100%", () => {
+function revealAllSixDigits(state, at) {
+  let next = state;
+  for (let i = 0; i < CHEST_DIGIT_COUNT; i += 1) {
+    if (i < CHEST_DIGIT_COUNT - 1) {
+      expect(next.pendingChest.granted).toBeNull();
+    }
+    next = applyProgress(next, {
+      type: "chest-reveal-slot",
+      index: i,
+      at: at + i + 1,
+    });
+  }
+  return next;
+}
+
+test("all five shop chests and Season 3 pass chests maintain balanced weights, EV, and 26-aura parity", () => {
   expect(CHESTS.map((c) => c.id)).toEqual([
     "chest-common",
     "chest-rare",
@@ -35,151 +57,280 @@ test("all five compact chests maintain balanced expected value below 100%", () =
     "chest-godly",
   ]);
   for (const chest of CHESTS) {
-    const ev = chestExpectedValue(chest);
-    expect(ev.expectedRatio).toBeGreaterThanOrEqual(0.52);
-    expect(ev.expectedRatio).toBeLessThanOrEqual(0.68);
-    expect(ev.directEpRatio).toBeLessThanOrEqual(0.56);
+    const ev = expectedChestValue(chest);
+    expect(ev.ratio).toBeGreaterThanOrEqual(0.52);
+    expect(ev.ratio).toBeLessThanOrEqual(0.66);
+    expect(ev.directRatio).toBeLessThanOrEqual(0.56);
+    expect(chest.shopAvailable).toBe(true);
   }
-  for (const tier of CHEST_REWARD_TIERS) {
-    const weightSum = CHEST_REWARD_TABLES[tier].reduce(
-      (sum, entry) => sum + entry.weight,
-      0,
-    );
-    expect(weightSum).toBeCloseTo(100, 6);
+  for (const chest of SEASONAL_CHESTS) {
+    expect(chest.seasonal).toBe(true);
+    expect(chest.shopAvailable).toBe(false);
+    expect(chest.price).toBe(0);
+    const ev = expectedChestValue(chest);
+    expect(ev.ratio).toBeGreaterThanOrEqual(0.5);
+    expect(ev.ratio).toBeLessThanOrEqual(0.68);
+  }
+  for (const tableMap of [
+    CHEST_REWARD_TABLES,
+    SEASONAL_REWARD_TABLES["season-3"],
+  ]) {
+    for (const tier of CHEST_REWARD_TIERS) {
+      const weightSum = tableMap[tier].reduce(
+        (sum, entry) => sum + entry.weight,
+        0,
+      );
+      expect(weightSum).toBeCloseTo(100, 6);
+    }
   }
   const regularShopAuraIds = auraProducts
-    .filter((item) => !item.eventOnly && item.family !== "chests")
+    .filter((item) => !item.eventOnly && item.family !== "vault")
     .map((item) => item.id)
     .sort();
   const pooledShopAuraIds = Object.values(SHOP_AURA_POOLS).flat().sort();
   expect(pooledShopAuraIds).toEqual(regularShopAuraIds);
 });
 
-test("chest slot rewards grant regular shop auras, task skip tokens, and bonus banked chests cleanly", () => {
+test("numberToChestDigits maps 0..1,000,000 cleanly to 6 unique digit columns", () => {
+  expect(numberToChestDigits(0)).toEqual([0, 0, 0, 0, 0, 0]);
+  expect(numberToChestDigits(4219)).toEqual([0, 0, 4, 2, 1, 9]);
+  expect(numberToChestDigits(529148)).toEqual([5, 2, 9, 1, 4, 8]);
+  expect(numberToChestDigits(999999)).toEqual([9, 9, 9, 9, 9, 9]);
+  expect(numberToChestDigits(1_000_000)).toEqual([10, 0, 0, 0, 0, 0]);
+  for (const sample of [0, 7, 4219, 529148, 999999, 1_000_000]) {
+    expect(chestDigitsToNumber(numberToChestDigits(sample))).toBe(sample);
+  }
+});
+
+test("single-number chest grants reward only once all six digits are revealed and supports all reward kinds", () => {
   const at = Date.UTC(2027, 0, 10, 12);
   let state = {
     ...emptyProgress(),
     profile: testProfile,
-    balance: 2_000_000,
-    totalEarned: 2_000_000,
+    balance: 4_000_000,
+    totalEarned: 4_000_000,
     tasks: {
       daily: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
       weekly: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
-      skip: { tokens: 3, bought: [] },
+      skip: { tokens: 3, bought: [], lastUsed: {} },
     },
   };
-  const slots = [
-    {
-      index: 0,
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:shop-aura-1",
+    chestId: "chest-rare",
+    at,
+    draw: {
       number: 529148,
       tier: "rare",
       reward: {
         kind: "shop-aura",
+        poolTier: "rare",
         auraId: "starfall",
-        name: "Starfall",
-        duplicateEP: 36_000,
+        duplicateEP: 115_000,
       },
-      revealed: false,
-      granted: null,
     },
-    {
-      index: 1,
-      number: 530001,
-      tier: "rare",
-      reward: {
-        kind: "shop-aura",
-        auraId: "starfall",
-        name: "Starfall",
-        duplicateEP: 36_000,
-      },
-      revealed: false,
-      granted: null,
-    },
-    {
-      index: 2,
-      number: 664925,
-      tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 65_000 },
-      revealed: false,
-      granted: null,
-    },
-    {
-      index: 3,
-      number: 664926,
-      tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 65_000 },
-      revealed: false,
-      granted: null,
-    },
-    {
-      index: 4,
-      number: 664927,
-      tier: "epic",
-      reward: {
-        kind: "chest",
-        chestId: "chest-common",
-        name: "Common Chest",
-        count: 1,
-      },
-      revealed: false,
-      granted: null,
-    },
-    {
-      index: 5,
-      number: 530002,
-      tier: "rare",
-      reward: { kind: "ep", ep: 32_000, variant: "cache" },
-      revealed: false,
-      granted: null,
-    },
-  ];
-  state = applyProgress(state, {
-    type: "chest-buy",
-    id: "chest:variety-1",
-    chestId: "chest-rare",
-    at,
-    slots,
   });
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     state = applyProgress(state, {
       type: "chest-reveal-slot",
       index: i,
       at: at + i + 1,
     });
   }
+  expect(state.owned).not.toContain("starfall");
+  expect(state.pendingChest.granted).toBeNull();
+  state = applyProgress(state, {
+    type: "chest-reveal-slot",
+    index: 5,
+    at: at + 6,
+  });
   expect(state.owned).toContain("starfall");
-  expect(state.pendingChest.slots[0].granted).toMatchObject({
+  expect(state.pendingChest.granted).toMatchObject({
     kind: "shop-aura",
     auraId: "starfall",
   });
-  expect(state.pendingChest.slots[1].granted).toMatchObject({
+  state = applyProgress(state, { type: "chest-complete", at: at + 10 });
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:shop-aura-dup",
+    chestId: "chest-rare",
+    at: at + 20,
+    draw: {
+      number: 530001,
+      tier: "rare",
+      reward: {
+        kind: "shop-aura",
+        poolTier: "rare",
+        auraId: "starfall",
+        duplicateEP: 115_000,
+      },
+    },
+  });
+  state = revealAllSixDigits(state, at + 20);
+  expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 36_000,
+    ep: 115_000,
     duplicateOf: "Starfall",
   });
-  expect(state.tasks.skip.tokens).toBe(4);
-  expect(state.pendingChest.slots[2].granted).toMatchObject({
-    kind: "skip",
-    count: 1,
+  state = applyProgress(state, { type: "chest-complete", at: at + 30 });
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:skip-1",
+    chestId: "chest-epic",
+    at: at + 40,
+    draw: {
+      number: 664925,
+      tier: "epic",
+      reward: { kind: "skip", count: 1, duplicateEP: 150_000 },
+    },
   });
-  expect(state.pendingChest.slots[3].granted).toMatchObject({
+  state = revealAllSixDigits(state, at + 40);
+  expect(state.tasks.skip.tokens).toBe(4);
+  expect(state.pendingChest.granted).toMatchObject({ kind: "skip", count: 1 });
+  state = applyProgress(state, { type: "chest-complete", at: at + 50 });
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:skip-full",
+    chestId: "chest-epic",
+    at: at + 60,
+    draw: {
+      number: 664926,
+      tier: "epic",
+      reward: { kind: "skip", count: 1, duplicateEP: 150_000 },
+    },
+  });
+  state = revealAllSixDigits(state, at + 60);
+  expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 65_000,
+    ep: 150_000,
     duplicateOf: "Task Skip",
   });
+  state = applyProgress(state, { type: "chest-complete", at: at + 70 });
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:bonus-1",
+    chestId: "chest-epic",
+    at: at + 80,
+    draw: {
+      number: 664927,
+      tier: "epic",
+      reward: { kind: "chest", chestId: "chest-common", count: 1 },
+    },
+  });
+  state = revealAllSixDigits(state, at + 80);
   expect(bankedChestCount(state.chests, "chest-common")).toBe(1);
-  expect(state.pendingChest.slots[4].granted).toMatchObject({
+  expect(state.pendingChest.granted).toMatchObject({
     kind: "chest",
     chestId: "chest-common",
     count: 1,
   });
-  expect(state.pendingChest.slots[5].granted).toMatchObject({
-    kind: "ep",
-    ep: 32_000,
-    variant: "cache",
-  });
   const roundtrip = parseAndRepairProgress(JSON.stringify(state));
   expect(roundtrip.repairs).toEqual([]);
+});
+
+test("seasonal pass chests are non-purchasable and can drop active season pass auras", () => {
+  const s3Chests = seasonalChestsForSeason("season-3");
+  expect(s3Chests.map((c) => c.id)).toEqual([
+    "chest-s3-common",
+    "chest-s3-rare",
+    "chest-s3-epic",
+  ]);
+  for (const chest of s3Chests) {
+    const odds = chestAuraOdds(chest);
+    expect(odds.map((a) => a.id)).toEqual([
+      "pass-zero-mark",
+      "pass-silver-thread",
+    ]);
+    expect(odds.every((a) => a.probability > 0)).toBe(true);
+  }
+
+  const at = Date.UTC(2027, 0, 10, 12);
+  let state = {
+    ...emptyProgress(),
+    profile: testProfile,
+    balance: 5_000_000,
+    totalEarned: 5_000_000,
+    chests: addBankedChests(undefined, "chest-s3-epic", 2),
+  };
+
+  expect(() =>
+    applyProgress(state, {
+      type: "chest-buy",
+      id: "chest:s3-cant-buy",
+      chestId: "chest-s3-epic",
+      at,
+      draw: {
+        number: 664925,
+        tier: "epic",
+        reward: {
+          kind: "season-aura",
+          seasonId: "season-3",
+          auraId: "pass-silver-thread",
+          duplicateEP: 420_000,
+        },
+      },
+    }),
+  ).toThrow(/cannot be bought/i);
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:s3-open-1",
+    chestId: "chest-s3-epic",
+    useBanked: true,
+    at,
+    draw: {
+      number: 664925,
+      tier: "epic",
+      reward: {
+        kind: "season-aura",
+        seasonId: "season-3",
+        auraId: "pass-silver-thread",
+        duplicateEP: 420_000,
+      },
+    },
+  });
+  expect(state.balance).toBe(5_000_000);
+  expect(bankedChestCount(state.chests, "chest-s3-epic")).toBe(1);
+  state = revealAllSixDigits(state, at);
+  expect(state.owned).toContain("pass-silver-thread");
+  expect(state.pendingChest.granted).toMatchObject({
+    kind: "season-aura",
+    auraId: "pass-silver-thread",
+  });
+  state = applyProgress(state, { type: "chest-complete", at: at + 20 });
+
+  state = applyProgress(state, {
+    type: "chest-buy",
+    id: "chest:s3-open-dup",
+    chestId: "chest-s3-epic",
+    useBanked: true,
+    at: at + 30,
+    draw: {
+      number: 664926,
+      tier: "epic",
+      reward: {
+        kind: "season-aura",
+        seasonId: "season-3",
+        auraId: "pass-silver-thread",
+        duplicateEP: 420_000,
+      },
+    },
+  });
+  state = revealAllSixDigits(state, at + 30);
+  expect(state.pendingChest.granted).toMatchObject({
+    kind: "ep",
+    ep: 420_000,
+    duplicateOf: "Gilded Seam",
+  });
+  expect(state.balance).toBe(5_420_000);
+  const rehydrated = parseAndRepairProgress(JSON.stringify(state));
+  expect(rehydrated.repairs).toEqual([]);
 });
 
 test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cycleEarnedEP", () => {
@@ -190,16 +341,9 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
     balance: 1_000_000,
     totalEarned: 1_000_000,
   };
-  const rolls = [
-    { number: 529148, tier: "rare" },
-    { number: 664925, tier: "epic" },
-    { number: 718364, tier: "anomaly" },
-    { number: 852719, tier: "mythic" },
-    { number: 993399, tier: "godly" },
-    { number: 530001, tier: "rare" },
-  ];
-  expect(rolls.every((row) => tierAtLeast(row.tier, "rare"))).toBe(true);
-  const slots = buildChestSlots("chest-rare", rolls, {
+  const roll = { number: 529148, tier: "rare" };
+  expect(tierAtLeast(roll.tier, "rare")).toBe(true);
+  const draw = buildChestDraw("chest-rare", roll, {
     owned: [],
     pets: [],
     passActive: true,
@@ -210,15 +354,15 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
     id: "chest:spec-1",
     chestId: "chest-rare",
     at,
-    slots,
+    draw,
   });
   expect(state.balance).toBe(520_000);
-  expect(state.pendingChest?.slots).toHaveLength(CHEST_SLOT_COUNT);
+  expect(state.pendingChest?.digits).toEqual([5, 2, 9, 1, 4, 8]);
   expect(() =>
     applyProgress(state, { type: "chest-complete", at: at + 1 }),
-  ).toThrow(/six slots/i);
+  ).toThrow(/six digits/i);
 
-  for (let i = 0; i < CHEST_SLOT_COUNT; i += 1) {
+  for (let i = 0; i < CHEST_DIGIT_COUNT; i += 1) {
     state = applyProgress(state, {
       type: "chest-reveal-slot",
       index: i,
@@ -250,53 +394,13 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
   expect(tally.spent).toBe(480_000);
 });
 
-test("buying a chest in Shop -> Chests opens the dedicated full-screen vault without header or footer", async ({
-  page,
-}) => {
-  await seedProgress(page, {
-    profile: testProfile,
-    balance: 500_000,
-    totalEarned: 500_000,
-  });
-  await page.goto("/shop/chests");
-  await waitForApp(page);
-
-  await expect(page.locator("#shop-chests .chest-card")).toHaveCount(5);
-  await page
-    .locator('[data-chest-id="chest-common"] .chest-buy-button')
-    .click();
-
-  await expect(page.locator(".chest-stage")).toBeVisible();
-  await expect(page.locator("header.header")).toHaveCount(0);
-  await expect(page.locator("footer")).toHaveCount(0);
-  await expect(page.locator(".chest-slot")).toHaveCount(6);
-
-  for (let i = 0; i < 6; i += 1) {
-    await page.locator(`[data-slot-index="${i}"]`).click();
-  }
-  await expect(page.locator(".chest-collect-button")).toBeVisible();
-  await page.locator(".chest-collect-button").click();
-  await expect(page.locator("header.header")).toBeVisible();
-});
-
-test("chestTierRewards sums to 100% per tier and chest BPEP overflow banks Common Chests cleanly", () => {
-  for (const tier of CHEST_REWARD_TIERS) {
-    const entries = chestTierRewards(tier);
-    expect(entries.length).toBeGreaterThan(0);
-    const total = entries.reduce((sum, entry) => sum + entry.probability, 0);
-    expect(total).toBeCloseTo(1, 6);
-  }
+test("chest BPEP overflow banks the active season pass chest cleanly", () => {
   const at = Date.UTC(2027, 0, 10, 12);
-  const bpepReward = chestTierRewards("rare").find(
+  const bpepEntry = CHEST_REWARD_TABLES.rare.find(
     (entry) => entry.kind === "bpep",
   );
-  expect(bpepReward).toBeTruthy();
-  const bpepAmount = bpepReward.min;
-  const slots = Array.from({ length: CHEST_SLOT_COUNT }, (_, i) => ({
-    number: 500_000 + i,
-    tier: "rare",
-    reward: { kind: "bpep", bpep: bpepAmount },
-  }));
+  expect(bpepEntry).toBeTruthy();
+  const bpepAmount = bpepEntry.min;
   let state = {
     ...emptyProgress(),
     profile: testProfile,
@@ -314,21 +418,53 @@ test("chestTierRewards sums to 100% per tier and chest BPEP overflow banks Commo
     id: "chest:overflow-1",
     chestId: "chest-rare",
     at,
-    slots,
+    draw: {
+      number: 500_000,
+      tier: "rare",
+      reward: { kind: "bpep", bpep: bpepAmount },
+    },
   });
-  state = applyProgress(state, {
-    type: "chest-reveal-slot",
-    index: 0,
-    at,
-  });
+  state = revealAllSixDigits(state, at);
   expect(Number.isNaN(state.balance)).toBe(false);
-  expect(bankedChestCount(state.chests, "chest-common")).toBe(1);
-  expect(state.pendingChest.slots[0].granted).toMatchObject({
+  expect(bankedChestCount(state.chests, BATTLE_PASS_OVERFLOW_CHEST_ID)).toBe(1);
+  expect(state.pendingChest.granted).toMatchObject({
     kind: "bpep",
     bpep: bpepAmount,
     overflowChests: 1,
+    overflowChestId: "chest-s3-common",
   });
   const parsed = parseAndRepairProgress(JSON.stringify(state));
   expect(parsed.repairs).toEqual([]);
-  expect(bankedChestCount(parsed.progress.chests, "chest-common")).toBe(1);
+  expect(
+    bankedChestCount(parsed.progress.chests, BATTLE_PASS_OVERFLOW_CHEST_ID),
+  ).toBe(1);
+});
+
+test("buying a chest in Shop -> Chests opens the dedicated full-screen vault without header or footer", async ({
+  page,
+}) => {
+  await seedProgress(page, {
+    profile: testProfile,
+    balance: 500_000,
+    totalEarned: 500_000,
+  });
+  await page.goto("/shop/chests");
+  await waitForApp(page);
+
+  await expect(page.locator("#shop-chests .shop-card-chest")).toHaveCount(5);
+  await page
+    .locator('[data-chest-id="chest-common"] .chest-buy-button')
+    .click();
+
+  await expect(page.locator(".chest-opening")).toBeVisible();
+  await expect(page.locator("header.header")).toHaveCount(0);
+  await expect(page.locator("footer")).toHaveCount(0);
+  await expect(page.locator(".chest-digit-col")).toHaveCount(6);
+
+  for (let i = 0; i < 6; i += 1) {
+    await page.locator(`[data-slot-index="${i}"]`).click();
+  }
+  await expect(page.locator(".chest-collect-button")).toBeVisible();
+  await page.locator(".chest-collect-button").click();
+  await expect(page.locator("header.header")).toBeVisible();
 });
