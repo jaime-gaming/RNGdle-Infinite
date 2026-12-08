@@ -299,7 +299,7 @@ test("help links use themed buttons and changelog copy stays lowercase", async (
     page.getByRole("heading", { name: "Changelog", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".changelog-title").first()).toHaveText(
-    "chests, season 3 chests chests chests and rngmas retirement",
+    "chests, season 3 and a refreshed task board",
   );
   await expect(
     page.locator(".changelog-entry").first().locator("p").first(),

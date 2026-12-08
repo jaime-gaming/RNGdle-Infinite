@@ -26,7 +26,7 @@ import {
   seasonNumber,
 } from "../src/battle-pass.js";
 
-const at = Date.UTC(2026, 10, 18, 12);
+const at = BATTLE_PASS_FIRST_START + 12 * 60 * 60 * 1000;
 const emojiMap = JSON.parse(fs.readFileSync("src/emoji-map.json", "utf8"));
 const originals = infiniteBadges.filter(
   (badge) => !["INFINITE_PENDULUM", "INFINITE_LAST_SECOND"].includes(badge.id),
@@ -261,17 +261,17 @@ test("the pass page shows its season name, milestones and past seasons", async (
   await expect(hero.locator(".pass-hero-next")).toHaveCount(0);
 
   await expect(page.locator(".pass-level")).toHaveCount(BATTLE_PASS_LEVELS);
-  await expect(page.locator(".pass-level.is-milestone")).toHaveCount(3);
+  await expect(page.locator(".pass-level.is-milestone")).toHaveCount(11);
   await expect(page.locator(".pass-level.is-next")).toHaveCount(1);
   await expect(page.locator('[data-reward="premium-20"]')).toContainText(
-    "Prism Axolotl",
+    "Gilded Seam",
   );
   await expect(page.locator('[data-reward="free-10"]')).toContainText(
-    "Signal Flare",
+    "Vault Latch",
   );
 
   const archive = page.getByRole("region", { name: "Past seasons" });
-  await expect(archive).toContainText("Season 1 · First Light");
+  await expect(archive).toContainText("Season 1");
   await expect(archive).toContainText("24 rewards claimed");
   await expect(archive.locator("li")).toHaveCount(2);
   await expect(archive.locator(".pass-archive-premium")).toHaveCount(1);

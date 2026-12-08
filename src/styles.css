@@ -336,34 +336,31 @@
   border-color: var(--pass-accent);
   font-weight: 650;
 }
-:root[data-pass-theme] .best-card,
 :root[data-pass-theme] .badge-card,
 :root[data-pass-theme] .task-card,
 :root[data-pass-theme] .task-bonus,
 :root[data-pass-theme] .tasks-summary,
-:root[data-pass-theme] .activity-summary,
 :root[data-pass-theme] .activity-event,
 :root[data-pass-theme] .activity-offline-group,
-:root[data-pass-theme] .profile-history,
-:root[data-pass-theme] .profile-card,
-:root[data-pass-theme] .profile-panel,
 :root[data-pass-theme] .rebirth-card,
-:root[data-pass-theme] .rebirth-panel,
-:root[data-pass-theme] .settings-panel,
-:root[data-pass-theme] .legal-page,
-:root[data-pass-theme] .about-card,
 :root[data-pass-theme] .odds-keys,
 :root[data-pass-theme] .odds-summary-card,
 :root[data-pass-theme] .odds-aura-card,
 :root[data-pass-theme] .odds-tier-card,
 :root[data-pass-theme] .odds-table-wrap,
-:root[data-pass-theme] .info-box,
-:root[data-pass-theme] .goal-recap,
-:root[data-pass-theme] .skill-bar,
-:root[data-pass-theme] .offline-summary,
-:root[data-pass-theme] .status-banner {
+:root[data-pass-theme] .goal-recap {
   background: var(--surface);
   border-color: var(--border);
+  color: var(--text);
+}
+:root[data-pass-theme] .info-box {
+  background: color-mix(in srgb, var(--bg) 78%, var(--surface));
+  border-color: var(--border);
+  color: var(--secondary);
+}
+:root[data-pass-theme] .status-banner {
+  background: color-mix(in srgb, var(--status-accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--status-accent) 42%, var(--border));
   color: var(--text);
 }
 :root[data-pass-theme] .badge-card:hover,
@@ -416,11 +413,13 @@
     #ffd166
   );
 }
-:root[data-pass-theme] .sign-in,
-:root[data-pass-theme] .generate:not(.roll-experience .generate) {
+:root[data-pass-theme] .sign-in {
   background: var(--surface);
   border-color: var(--pass-line);
   color: var(--text);
+}
+:root[data-pass-theme] .battle-pass {
+  --pass-accent: var(--season-accent, #f59e0b);
 }
 :root[data-pass-theme] .search-field input,
 :root[data-pass-theme] .filters select,

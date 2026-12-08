@@ -407,9 +407,9 @@ const SEASON_3_CHEST_STOPS = Object.freeze({
       upgradable: true,
     },
     30: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
   }),
@@ -445,9 +445,9 @@ const SEASON_3_CHEST_STOPS = Object.freeze({
       upgradable: true,
     },
     30: {
-      chestId: "chest-s3-common",
+      chestId: "chest-s3-upgradable",
       count: 1,
-      name: "Season 3 Chest",
+      name: "Upgradable Season 3 Chest",
       upgradable: true,
     },
   }),

@@ -117,7 +117,7 @@ test("rebirth bonuses are named parts of the wallet total", () => {
     "ultra",
   ]);
   expect(stacked.next.walletMultiplier).toBeCloseTo(
-    petById.get("pebble").multiplier * 1.02 * 1.1,
+    petById.get("pebble").multiplier * (1 + REBIRTH_BONUS_PER_REBIRTH) * 1.1,
     6,
   );
 });
@@ -385,7 +385,7 @@ test("saved racks survive a reload, are repaired when damaged and kept through r
 
   const ladder = {
     ...saved,
-    discovered: ids.slice(0, 60),
+    discovered: ids.slice(0, 61),
     balance: 9_000_000,
     totalEarned: 20_000_000,
     cycleEarnedEP: 9_000_000,

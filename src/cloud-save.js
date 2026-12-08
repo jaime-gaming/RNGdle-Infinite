@@ -378,7 +378,6 @@ export function saveHasProgress(progress) {
   if (progress.blackFriday?.skinEarned) return true;
   if (
     progress.rngmas?.participant ||
-    progress.rngmas?.frostfallKeepsake ||
     uniqueIds(progress.rngmas?.auras).size > 0 ||
     uniqueIds(progress.rngmas?.skins).size > 0
   )
@@ -470,7 +469,6 @@ export function saveProgressScore(progress) {
   score += Math.round(Math.log10(safeAmount(tally.spent) + 1) * 80);
   score += safeAmount(progress.blackFriday?.stamps) * 40;
   if (progress.rngmas?.participant) score += 25;
-  if (progress.rngmas?.frostfallKeepsake) score += 150;
   score += uniqueIds(progress.rngmas?.auras).size * 120;
   score += uniqueIds(progress.rngmas?.skins).size * 120;
   score += safeAmount(progress.chests?.opened) * 60;
@@ -581,7 +579,6 @@ export function compareSaveRichness(local, cloud) {
   compareNumber(local.blackFriday?.spent, cloud.blackFriday?.spent);
   compareFlag(local.blackFriday?.skinEarned, cloud.blackFriday?.skinEarned);
   compareFlag(local.rngmas?.participant, cloud.rngmas?.participant);
-  compareFlag(local.rngmas?.frostfallKeepsake, cloud.rngmas?.frostfallKeepsake);
   compareSet(local.rngmas?.auras, cloud.rngmas?.auras);
   compareSet(local.rngmas?.skins, cloud.rngmas?.skins);
   compareNumber(local.chests?.opened, cloud.chests?.opened);

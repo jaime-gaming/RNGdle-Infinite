@@ -357,9 +357,14 @@ test("purchasing during a reveal or cooldown affects only rolls started afterwar
   await nav(page, "Shop");
   await buy(page, "quickwind-1");
   await buy(page, "clockwork-1");
-  await page.clock.runFor(42800);
+  const beforeRun = await saved(page);
+  const remaining = await page.evaluate(
+    (startedAt) => startedAt + 45000 - Date.now(),
+    beforeRun.pendingRoll.startedAt,
+  );
+  await page.clock.runFor(Math.max(100, remaining - 800));
   expect((await saved(page)).receipts).toHaveLength(0);
-  await page.clock.runFor(1300);
+  await page.clock.runFor(1000);
   await expect.poll(async () => (await saved(page)).receipts.length).toBe(1);
   const deadline = (await saved(page)).cooldownUntil;
   expect(await page.evaluate((t) => t - Date.now(), deadline)).toBeGreaterThan(

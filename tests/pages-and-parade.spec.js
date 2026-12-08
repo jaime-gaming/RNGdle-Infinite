@@ -212,7 +212,7 @@ test("the rebirth page explains the ladder, its rewards and the reset once it un
   ).toHaveText("#4");
   await expect(page.locator(".rebirth-reward")).toHaveCount(4);
   await expect(page.locator(".rebirth-reward-chip").first()).toContainText(
-    "+2% EP",
+    "+3% EP",
   );
 
   await mutateSavedProgress(page, { rebirths: 1 });
@@ -298,7 +298,7 @@ test("equipped skills stand alone while pet and rebirth families stack in the sk
   await expect(bar.locator('[data-skill="pet:pebble"]')).toContainText(
     "+5% EP",
   );
-  await expect(bar.locator('[data-skill="rebirth"]')).toContainText("+4% EP");
+  await expect(bar.locator('[data-skill="rebirth"]')).toContainText("+6% EP");
   await expect(bar.locator('[data-skill="ultra"]')).toContainText("+10% EP");
   await expect(bar.locator('[data-skill="surplus"]')).toContainText("+3% EP");
 });

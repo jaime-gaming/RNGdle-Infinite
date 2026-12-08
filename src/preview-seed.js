@@ -22,7 +22,7 @@ import { productById } from "./shop-data.js";
 import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-7";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-8";
 
 const TARGET_EP = 250_000_000;
 const TARGET_TOTAL_EARNED = 500_000_000;
@@ -40,6 +40,7 @@ const TARGET_BANKED = Object.freeze({
   "chest-s3-common": 12,
   "chest-s3-rare": 8,
   "chest-s3-epic": 5,
+  "chest-s3-upgradable": 6,
 });
 
 function buildMaxOwned(existing = []) {
@@ -67,7 +68,7 @@ function buildMaxEquippedSkills(existing = [], owned = [], unlocked = []) {
 }
 
 export function applyPreviewAccountResources() {
-  if (!import.meta.env?.DEV) return;
+  if (!import.meta.env?.DEV || import.meta.env?.MODE === "test") return;
   if (typeof window === "undefined") return;
   let storage;
   try {

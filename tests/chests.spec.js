@@ -10,6 +10,7 @@ import {
   addBankedChests,
   bankedChestCount,
   buildChestDraw,
+  buildChestUpgrade,
   chestAuraOdds,
   chestDigitsToNumber,
   expectedChestValue,
@@ -109,8 +110,8 @@ test("single-number chest grants reward only once all six digits are revealed an
   let state = {
     ...emptyProgress(),
     profile: testProfile,
-    balance: 4_000_000,
-    totalEarned: 4_000_000,
+    balance: 6_000_000,
+    totalEarned: 6_000_000,
     tasks: {
       daily: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
       weekly: { period: "", counts: {}, claimed: [], swaps: [], bonus: false },
@@ -130,7 +131,7 @@ test("single-number chest grants reward only once all six digits are revealed an
         kind: "shop-aura",
         poolTier: "rare",
         auraId: "starfall",
-        duplicateEP: 115_000,
+        duplicateEP: 110_000,
       },
     },
   });
@@ -167,14 +168,14 @@ test("single-number chest grants reward only once all six digits are revealed an
         kind: "shop-aura",
         poolTier: "rare",
         auraId: "starfall",
-        duplicateEP: 115_000,
+        duplicateEP: 110_000,
       },
     },
   });
   state = revealAllSixDigits(state, at + 20);
   expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 115_000,
+    ep: 110_000,
     duplicateOf: "Starfall",
   });
   state = applyProgress(state, { type: "chest-complete", at: at + 30 });
@@ -187,7 +188,7 @@ test("single-number chest grants reward only once all six digits are revealed an
     draw: {
       number: 664925,
       tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 145_000 },
+      reward: { kind: "skip", count: 1, duplicateEP: 175_000 },
     },
   });
   state = revealAllSixDigits(state, at + 40);
@@ -203,13 +204,13 @@ test("single-number chest grants reward only once all six digits are revealed an
     draw: {
       number: 664926,
       tier: "epic",
-      reward: { kind: "skip", count: 1, duplicateEP: 145_000 },
+      reward: { kind: "skip", count: 1, duplicateEP: 175_000 },
     },
   });
   state = revealAllSixDigits(state, at + 60);
   expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 145_000,
+    ep: 175_000,
     duplicateOf: "Task Skip",
   });
   state = applyProgress(state, { type: "chest-complete", at: at + 70 });
@@ -274,7 +275,7 @@ test("seasonal pass chests are non-purchasable and can drop active season pass a
           kind: "season-aura",
           seasonId: "season-3",
           auraId: "pass-silver-thread",
-          duplicateEP: 420_000,
+          duplicateEP: 480_000,
         },
       },
     }),
@@ -293,7 +294,7 @@ test("seasonal pass chests are non-purchasable and can drop active season pass a
         kind: "season-aura",
         seasonId: "season-3",
         auraId: "pass-silver-thread",
-        duplicateEP: 420_000,
+        duplicateEP: 480_000,
       },
     },
   });
@@ -320,17 +321,17 @@ test("seasonal pass chests are non-purchasable and can drop active season pass a
         kind: "season-aura",
         seasonId: "season-3",
         auraId: "pass-silver-thread",
-        duplicateEP: 420_000,
+        duplicateEP: 480_000,
       },
     },
   });
   state = revealAllSixDigits(state, at + 30);
   expect(state.pendingChest.granted).toMatchObject({
     kind: "ep",
-    ep: 420_000,
+    ep: 480_000,
     duplicateOf: "Gilded Seam",
   });
-  expect(state.balance).toBe(5_420_000);
+  expect(state.balance).toBe(5_480_000);
   const rehydrated = parseAndRepairProgress(JSON.stringify(state));
   expect(rehydrated.repairs).toEqual([]);
 });
@@ -358,7 +359,7 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
     at,
     draw,
   });
-  expect(state.balance).toBe(520_000);
+  expect(state.balance).toBe(500_000);
   expect(state.pendingChest?.digits).toEqual([5, 2, 9, 1, 4, 8]);
   expect(() =>
     applyProgress(state, { type: "chest-complete", at: at + 1 }),
@@ -387,13 +388,13 @@ test("chest lifecycle is atomic, idempotent, reload-safe, and excludes badges/cy
   });
   expect(state.pendingChest).toBeNull();
   expect(state.chests.opened).toBe(1);
-  expect(state.chests.spent).toBe(480_000);
+  expect(state.chests.spent).toBe(500_000);
   expect(state.discovered).toEqual([]);
   expect(state.cycleEarnedEP).toBe(0);
 
   const tally = tallyEntries(state.history);
   expect(tally.rolls).toBe(0);
-  expect(tally.spent).toBe(480_000);
+  expect(tally.spent).toBe(500_000);
 });
 
 test("chest BPEP overflow banks the active season pass chest cleanly", () => {
@@ -433,13 +434,31 @@ test("chest BPEP overflow banks the active season pass chest cleanly", () => {
     kind: "bpep",
     bpep: bpepAmount,
     overflowChests: 1,
-    overflowChestId: "chest-s3-common",
+    overflowChestId: "chest-s3-upgradable",
   });
   const parsed = parseAndRepairProgress(JSON.stringify(state));
   expect(parsed.repairs).toEqual([]);
   expect(
     bankedChestCount(parsed.progress.chests, BATTLE_PASS_OVERFLOW_CHEST_ID),
   ).toBe(1);
+
+  const completed = applyProgress(parsed.progress, {
+    type: "chest-complete",
+    at: at + 50,
+  });
+  const upgradeStarted = applyProgress(completed, {
+    type: "chest-upgrade-start",
+    chestId: "chest-s3-upgradable",
+    at: at + 100,
+    upgrade: buildChestUpgrade("season-3", {
+      source: "overflow",
+      startedAt: at + 100,
+    }),
+  });
+  expect(bankedChestCount(upgradeStarted.chests, "chest-s3-upgradable")).toBe(
+    0,
+  );
+  expect(upgradeStarted.pendingChestUpgrade?.source).toBe("overflow");
 });
 
 test("online rolls can drop banked Shop and active-season chests while offline rolls never do", () => {
@@ -575,8 +594,10 @@ test("buying a chest in Shop -> Chests opens the dedicated full-screen vault wit
   await expect(page.locator(".chest-digit-col")).toHaveCount(6);
 
   for (let i = 0; i < 6; i += 1) {
-    await page.locator(`[data-slot-index="${i}"]`).click();
+    await page.getByTestId(`chest-digit-${i}`).click();
   }
+  await expect(page.getByTestId("chest-unlock-button")).toBeVisible();
+  await page.getByTestId("chest-unlock-button").click();
   await expect(page.locator(".chest-collect-button")).toBeVisible();
   await page.locator(".chest-collect-button").click();
   await expect(page.locator("header.header")).toBeVisible();

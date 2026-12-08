@@ -36,23 +36,23 @@ const save = (extra) => ({
 test("the one percentage is the mean of the badge share and the EP share, rounded down", () => {
   expect(
     rebirthProgress(
-      save({ discovered: badgeIds.slice(0, 47), history: earned(125000) }),
+      save({ discovered: badgeIds.slice(0, 58), history: earned(625000) }),
     ).percent,
   ).toBe(72);
-  expect(blendedPercent(47, 125000, rebirthRequirement(0))).toBe(72);
+  expect(blendedPercent(58, 625000, rebirthRequirement(0))).toBe(72);
   expect(
-    rebirthProgress(save({ discovered: badgeIds.slice(0, 47) })).percent,
+    rebirthProgress(save({ discovered: badgeIds.slice(0, 58) })).percent,
   ).toBe(47);
-  expect(rebirthProgress(save({ history: earned(250000) })).percent).toBe(50);
+  expect(rebirthProgress(save({ history: earned(1250000) })).percent).toBe(50);
 
   expect(
     rebirthProgress(
-      save({ discovered: badgeIds.slice(0, 47), history: earned(249999) }),
+      save({ discovered: badgeIds.slice(0, 58), history: earned(1249999) }),
     ).percent,
   ).toBe(97);
   expect(
     rebirthProgress(
-      save({ discovered: badgeIds.slice(0, 47), history: earned(250000) }),
+      save({ discovered: badgeIds.slice(0, 58), history: earned(1250000) }),
     ).percent,
   ).toBe(97);
 });
@@ -99,8 +99,8 @@ test("the gauge, the top-bar ring and the current rung show the same number", as
 }) => {
   await seedProgress(page, {
     profile: testProfile,
-    discovered: badgeIds.slice(0, 47),
-    history: earned(125000),
+    discovered: badgeIds.slice(0, 58),
+    history: earned(625000),
   });
   await page.goto("/rebirth");
   await waitForApp(page);

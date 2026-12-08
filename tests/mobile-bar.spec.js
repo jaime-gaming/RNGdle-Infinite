@@ -5,7 +5,7 @@ import { seedProgress, testProfile } from "./helpers/progress.js";
 
 const badgeIds = allBadgeMetadata.map((b) => b.id);
 
-const seeded = { profile: testProfile, discovered: badgeIds.slice(0, 40) };
+const seeded = { profile: testProfile, discovered: badgeIds.slice(0, 49) };
 
 test.use({ viewport: { width: 390, height: 844 } });
 

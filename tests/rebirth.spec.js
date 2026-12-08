@@ -681,12 +681,12 @@ test("bar maths starts at zero after the reveal, reaches one only at readiness, 
 
 for (const [count, rebirths, ep, expected] of [
   [35, 0, 0, "hidden"],
-  [36, 0, 0, "hidden"],
-  [37, 0, 0, "disabled"],
-  [48, 0, 250000, "disabled"],
-  [49, 0, 250000, "ready"],
-  [60, 1, 600000, "disabled"],
-  [61, 1, 600000, "ready"],
+  [48, 0, 0, "hidden"],
+  [49, 0, 0, "disabled"],
+  [60, 0, 1250000, "disabled"],
+  [61, 0, 1250000, "ready"],
+  [72, 1, 2800000, "disabled"],
+  [73, 1, 2800000, "ready"],
 ])
   test(`rebirth at ${count} of 242 badges, ${ep} EP and ${rebirths} rebirths reads "${expected}" on its own page`, async ({
     page,
@@ -737,9 +737,10 @@ test("rebirth confirms in its dialog, applies once, and restarts the run without
   );
   initial.discovered = ids;
 
-  initial.history = [...initial.history, ...earned(350000, 2000)];
+  initial.history = [...initial.history, ...earned(1500000, 2000)];
+  initial.cycleEarnedEP = 1500000 + evaluate(604827).totalEP;
 
-  const carry = rebirthSurplus(cycleEarnedEp(initial), 250000).starterBonus;
+  const carry = rebirthSurplus(cycleEarnedEp(initial), 1250000).starterBonus;
   expect(carry).toBeGreaterThan(0);
   await seedProgress(page, initial);
   await mockRandom(page, [604827]);
@@ -803,7 +804,7 @@ test("rebirth confirms in its dialog, applies once, and restarts the run without
   await expect
     .poll(async () => (await saved(page)).balance)
     .toBe(
-      REBIRTH_STARTER_EP + carry + Math.round(evaluate(604827).totalEP * 1.02),
+      REBIRTH_STARTER_EP + carry + Math.round(evaluate(604827).totalEP * 1.03),
     );
   expect((await saved(page)).discovered).toHaveLength(
     evaluate(604827).badges.length,
@@ -913,7 +914,7 @@ test("a tab missing the rebirth storage event cannot spend or restore old-cycle 
 
   const after = await saved(page);
   expect(after.owned).toEqual(auraIds);
-  expect(after.balance).toBe(REBIRTH_STARTER_EP + 17375000);
+  expect(after.balance).toBe(REBIRTH_STARTER_EP + 16875000);
   expect(after.surplusBanked).toBe(10);
   expect(after.rebirths).toBe(1);
   await other.close();
@@ -922,11 +923,11 @@ test("a tab missing the rebirth storage event cannot spend or restore old-cycle 
 test("rebirth waits for cooldown and remains usable on mobile without motion", async ({
   page,
 }) => {
-  await pauseClockAt(page, new Date(Date.now() + 1000));
-  const now = await page.evaluate(() => Date.now());
+  const startAt = Date.now() + 1000;
+  await pauseClockAt(page, new Date(startAt));
   await seedProgress(page, {
     ...funded(),
-    cooldownUntil: now + 10000,
+    cooldownUntil: startAt + 10000,
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -971,7 +972,9 @@ test("the moving bar uses the cooldown only, is smooth between seconds, survives
   expect(await scale(page)).toBeGreaterThan(fraction);
 
   await nav(page, "Shop");
+  await waitForApp(page);
   await page.getByRole("link", { name: "Pace", exact: true }).click();
+  await waitForApp(page);
   await page
     .locator(
       '[data-product="clockwork-1"] button:not(.shop-tag):not(.shop-look-eye)',
@@ -1191,9 +1194,9 @@ test("the rebirth page animates its gauge and ladder, and reduced motion leaves 
 }) => {
   await seedProgress(page, {
     profile: testProfile,
-    discovered: ids.slice(0, 73),
-    cycleEarnedEP: 2_000_000,
-    history: earned(2_000_000),
+    discovered: ids.slice(0, 85),
+    cycleEarnedEP: 5_500_000,
+    history: earned(5_500_000),
     rebirths: 2,
     skills: ["reborn-drive"],
     owned: ["reborn-drive"],

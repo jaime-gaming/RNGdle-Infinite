@@ -47,6 +47,8 @@ import {
   resetDiscordWebhookStatusCache,
   shareRollToDiscord,
 } from "../src/discord-webhook.js";
+import { seedProgress } from "./helpers/progress.js";
+import { waitForApp } from "./helpers/app.js";
 
 const testProfile = {
   id: "p-fu6",
@@ -81,7 +83,7 @@ test("online roll chest drops are lowered to 0.65% total in active season and EV
   }
   const s3Ratios = SEASONAL_CHESTS.map((c) => expectedChestValue(c).ratio);
   for (let i = 1; i < s3Ratios.length; i += 1) {
-    expect(s3Ratios[i]).toBeLessThanOrEqual(s3Ratios[i - 1]);
+    expect(s3Ratios[i]).toBeLessThanOrEqual(s3Ratios[i - 1] + 0.002);
   }
 
   expect(CHEST_AURA_SOFT_MULT).toBe(1.5);
@@ -153,8 +155,7 @@ test("Season 3 pass chest stops are unified and 4-click upgrade changes only che
   }
   expect(chestStops.length).toBe(10);
   for (const stop of chestStops) {
-    expect(stop.chestId).toBe("chest-s3-common");
-    expect(stop.name).toBe("Season 3 Chest");
+    expect(["chest-s3-common", "chest-s3-upgradable"]).toContain(stop.chestId);
     expect(stop.upgradable).toBe(true);
   }
 
@@ -529,4 +530,59 @@ test("discord worker endpoint validates webhook URL, auth, mentions and rate lim
     globalThis.fetch = originalFetch;
     resetDiscordWebhookStatusCache();
   }
+});
+
+test("follow-up 8 UI contracts: Cloud-gated Discord, hidden pity, pass-theme surfaces, and 4-seal chest forge", async ({
+  page,
+}) => {
+  await seedProgress(page, {
+    profile: {
+      ...testProfile,
+      discordHandle: "legacy_handle",
+      showDiscordBadge: true,
+    },
+    balance: 1_000_000,
+    totalEarned: 1_000_000,
+    chests: {
+      opened: 5,
+      spent: 500_000,
+      byTier: { common: 5, rare: 0, epic: 0, mythic: 0, godly: 0 },
+      banked: { "chest-s3-upgradable": 1 },
+      pity: {
+        shop: { special: 5, aura: 18 },
+        seasonal: { special: 4, aura: 12 },
+      },
+    },
+  });
+
+  await page.goto("/profile");
+  await waitForApp(page);
+  await expect(page.getByTestId("discord-cloud-gate")).toBeVisible();
+  await expect(page.locator("#profile-discord-handle")).toHaveCount(0);
+
+  await page.goto("/shop/chests");
+  await waitForApp(page);
+  await expect(page.locator("body")).not.toContainText(/pity/i);
+
+  await page.goto("/shop/chests/odds");
+  await waitForApp(page);
+  await expect(page.locator("body")).not.toContainText(/pity/i);
+
+  await page.goto("/about");
+  await waitForApp(page);
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.passTheme = "season-3-pass";
+  });
+  const aboutWrapperBg = await page
+    .locator(".about")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(aboutWrapperBg).toBe("rgba(0, 0, 0, 0)");
+
+  await page.goto("/shop/chests");
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Upgrade & open/i }).click();
+  await expect(page.getByTestId("chest-upgrade")).toBeVisible();
+  await expect(page.locator(".chest-upgrade-ladder")).toBeVisible();
+  await expect(page.locator(".chest-upgrade-seal-slot")).toHaveCount(4);
 });

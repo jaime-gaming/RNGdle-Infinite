@@ -42,7 +42,10 @@ export async function startRoll(page, number) {
   await expect(
     page.getByRole("button", { name: "GENERATE", exact: true }),
   ).toBeEnabled({ timeout: 45000 });
-  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  const now = await page.evaluate(() => Date.now());
+  const pauseAt = new Date(now + 1000);
+  await page.clock.pauseAt(pauseAt);
+  page.__clockPaused = true;
   await page.getByRole("button", { name: "GENERATE", exact: true }).click();
   await expect(page.locator(".roll-experience")).toHaveAttribute(
     "data-phase",

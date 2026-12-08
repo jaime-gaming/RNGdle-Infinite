@@ -6,7 +6,7 @@
 
   --input-hint: #6b7280;
 }
-:root[data-theme="dark"]:not([data-pass-theme]):not([data-rngmas-theme]) {
+:root[data-theme="dark"]:not([data-pass-theme]) {
   --bg: oklch(17.8% 0.014 295);
   --surface: oklch(25.7% 0.014 295);
   --hover: oklch(31.1% 0.014 295);

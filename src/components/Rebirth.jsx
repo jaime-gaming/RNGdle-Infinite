@@ -257,7 +257,10 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
     ...(ladderComplete
       ? []
       : [
-          ["Rebirth ladder", "your rebirths, their skills and the +2% EP each"],
+          [
+            "Rebirth ladder",
+            `your rebirths, their skills and the +${Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% EP each`,
+          ],
         ]),
     ["Aura collection", "every owned look, including the one you are wearing"],
     [
@@ -286,7 +289,7 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
       ? [
           [
             "Rebirth ladder",
-            `all ${REBIRTH_TOTAL} rungs, their skills and the +2% EP each — climb it again`,
+            `all ${REBIRTH_TOTAL} rungs, their skills and the +${Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% EP each — climb it again`,
           ],
         ]
       : []),
@@ -403,9 +406,10 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
               The collection and the run start over — the wallet, the upgrades,
               the companions. Your history, your rebirths, your auras, your
               Battle Pass season and every permanent bonus stay, and each rung
-              pays a skill, +2% EP for as long as the ladder stands and the EP
-              to start the next cycle. This step asks for <b>{target} badges</b>{" "}
-              and <b>{formatEP(epTarget)} EP</b> earned in this cycle.
+              pays a skill, +{Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% EP
+              for as long as the ladder stands and the EP to start the next
+              cycle. This step asks for <b>{target} badges</b> and{" "}
+              <b>{formatEP(epTarget)} EP</b> earned in this cycle.
             </p>
           )}
           <div className="rebirth-actions">
@@ -739,14 +743,15 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
           <p>
             Each step asks for a slice of the {BADGE_TOTAL}-badge collection and
             EP earned from rolls this cycle, and grants a skill found nowhere
-            else, a permanent +2% EP and the sum the next cycle starts with.
-            Each rung prints its exact badge count beside the percentage, and
-            task and pass payouts never count towards a gate. No purchase is
-            ever required. Whatever the cycle scores <em>over</em> the gate is
-            surplus: {Math.round(SURPLUS_START_SHARE * 100)}% joins the new
-            wallet, and every {formatEP(SURPLUS_BANKED_EP_STEP)} of it banks +1%
-            EP forever, up to +{Math.round(SURPLUS_BANKED_CAP * 100)}% on a
-            single rebirth. {ladderComplete && "Prestige banks up to +20%."}{" "}
+            else, a permanent +{Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% EP
+            and the sum the next cycle starts with. Each rung prints its exact
+            badge count beside the percentage, and task and pass payouts never
+            count towards a gate. No purchase is ever required. Whatever the
+            cycle scores <em>over</em> the gate is surplus:{" "}
+            {Math.round(SURPLUS_START_SHARE * 100)}% joins the new wallet, and
+            every {formatEP(SURPLUS_BANKED_EP_STEP)} of it banks +1% EP forever,
+            up to +{Math.round(SURPLUS_BANKED_CAP * 100)}% on a single rebirth.{" "}
+            {ladderComplete && "Prestige banks up to +20%."}{" "}
             {rollbackShown &&
               "Rollback banks up to +30% while still starting its wallet at zero."}{" "}
             There is no lifetime cap.
@@ -1090,7 +1095,9 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
                 </li>
                 <li>
                   <strong>Ladder and prestiges:</strong> all {REBIRTH_TOTAL}{" "}
-                  rebirths, their skills and their +2% each, and the {ultras}{" "}
+                  rebirths, their skills and their +
+                  {Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% each, and the{" "}
+                  {ultras}
                   prestiges with their +10% each go back to zero. Climb it all
                   again before the next Rollback.
                 </li>
@@ -1136,8 +1143,9 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
                 </li>
                 <li>
                   <strong>Ladder:</strong> all {REBIRTH_TOTAL} rebirths, their
-                  skills and their +2% each go back to zero. Climb it again
-                  before the next Prestige.
+                  skills and their +
+                  {Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% each go back to
+                  zero. Climb it again before the next Prestige.
                 </li>
                 <li>
                   <strong>Gain:</strong>{" "}

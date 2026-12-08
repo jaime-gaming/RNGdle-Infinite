@@ -220,7 +220,8 @@ test("four online completions charge a full-length fifth reveal with no cooldown
   test.setTimeout(60000);
   await seedProgress(page, { owned: ["flywheel"] });
   await mockRandom(page, [604827]);
-  await pauseClockAt(page, new Date(Date.now() + 1000));
+  const startAt = Date.UTC(2026, 11, 8, 12, 0, 0);
+  await pauseClockAt(page, new Date(startAt));
   await page.goto("/");
   await waitForApp(page);
   for (let n = 0; n < 6; n++) {
@@ -265,6 +266,7 @@ test("four online completions charge a full-length fifth reveal with no cooldown
     rolls(await saved(page)).filter((e) => e.flywheel === "boost"),
   ).toHaveLength(1);
   await nav(page, "History");
+  await waitForApp(page);
   await expect(page.locator(".activity-event")).toContainText([
     "Flywheel roll completed",
   ]);

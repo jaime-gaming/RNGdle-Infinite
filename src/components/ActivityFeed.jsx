@@ -325,6 +325,14 @@ export default function ActivityFeed({
 
   async function shareRollDiscord(event) {
     if (discordBusyId) return;
+    if (!cloudUser) {
+      notify?.({
+        kind: "warning",
+        title: "Cloud Account required",
+        text: "Sign in to a Cloud Account to share rolls to Discord.",
+      });
+      return;
+    }
     setDiscordBusyId(event.id);
     try {
       const idToken =
@@ -355,11 +363,9 @@ export default function ActivityFeed({
           kind: "done",
           title: "Copied for Discord",
           text:
-            result.reason === "guest"
-              ? "Formatted roll copied to clipboard for Discord."
-              : result.reason === "unconfigured"
-                ? "Copied to clipboard — paste into Discord (direct server posting is not connected yet)."
-                : "Discord highlight copied to clipboard.",
+            result.reason === "unconfigured"
+              ? "Copied to clipboard — paste into Discord (direct server posting is not connected yet)."
+              : "Discord highlight copied to clipboard.",
         });
       } else {
         notify?.({
@@ -1176,16 +1182,18 @@ export default function ActivityFeed({
                                   <Share2 size={15} aria-hidden="true" />
                                 )}
                               </button>
-                              <button
-                                type="button"
-                                className="activity-share activity-discord-share"
-                                disabled={discordBusyId === event.id}
-                                onClick={() => shareRollDiscord(event)}
-                                aria-label={`Share roll ${event.number} to Discord`}
-                                title="Share to Discord"
-                              >
-                                <Send size={14} aria-hidden="true" />
-                              </button>
+                              {cloudUser && (
+                                <button
+                                  type="button"
+                                  className="activity-share activity-discord-share"
+                                  disabled={discordBusyId === event.id}
+                                  onClick={() => shareRollDiscord(event)}
+                                  aria-label={`Share roll ${event.number} to Discord`}
+                                  title="Share to Discord"
+                                >
+                                  <Send size={14} aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -4,10 +4,8 @@ import { BATTLE_PASS_CURRENT_SEASON, passBoostById } from "../battle-pass.js";
 import {
   CHESTS,
   CHEST_AURAS,
-  CHEST_AURA_SOFT_MULT,
   CHEST_BPEP_FALLBACK_EP,
   CHEST_DIGIT_COUNT,
-  CHEST_PITY_THRESHOLDS,
   CHEST_REWARD_TABLES,
   CHEST_REWARD_TIERS,
   CHEST_UPGRADE_CLICKS,
@@ -806,54 +804,26 @@ export default function ChestOddsPage({ owned = [], onBack }) {
         </div>
       </section>
 
-      <section className="odds-section" aria-labelledby="odds-pity-title">
+      <section className="odds-section" aria-labelledby="odds-upgrades-title">
         <div className="odds-section-head">
-          <h2 id="odds-pity-title">Pity protection &amp; seasonal upgrades</h2>
-          <p className="odds-muted">
-            Pity counters persist separately for Shop chests and seasonal Battle
-            Pass chests. They guarantee steady variety without changing your
-            rolled 6-digit number.
-          </p>
+          <h2 id="odds-upgrades-title">
+            Season {currentSeason.index} Chest upgrades
+          </h2>
+          <span>{CHEST_UPGRADE_CLICKS} manual clicks · Common to Epic</span>
         </div>
         <div className="odds-summary-grid">
-          <article className="odds-summary-card">
-            <h3>Shop chest pity</h3>
-            <p className="odds-muted">
-              After <strong>{CHEST_PITY_THRESHOLDS.shop.special - 1}</strong>{" "}
-              pure-EP openings in a row, the next Shop chest guarantees a non-EP
-              reward (BPEP, Boost, Task Skip, bonus chest, companion, or aura).
-              Soft aura boost starts at opening{" "}
-              <strong>{CHEST_PITY_THRESHOLDS.shop.auraSoftStart}</strong>{" "}
-              (&times;{CHEST_AURA_SOFT_MULT} aura weight), with a guaranteed
-              aura or companion by opening{" "}
-              <strong>{CHEST_PITY_THRESHOLDS.shop.aura}</strong> when the rolled
-              tier contains one. Companions roll from tier-matched pools.
-            </p>
-          </article>
-          <article className="odds-summary-card">
-            <h3>Seasonal chest pity</h3>
-            <p className="odds-muted">
-              After{" "}
-              <strong>{CHEST_PITY_THRESHOLDS.seasonal.special - 1}</strong>{" "}
-              pure-EP openings, the next seasonal chest guarantees a non-EP
-              reward. Soft aura boost starts at opening{" "}
-              <strong>{CHEST_PITY_THRESHOLDS.seasonal.auraSoftStart}</strong>,
-              with guaranteed Season {currentSeason.index} aura or companion by
-              opening <strong>{CHEST_PITY_THRESHOLDS.seasonal.aura}</strong>{" "}
-              when the rolled tier contains one.
-            </p>
-          </article>
           <article className="odds-summary-card">
             <h3>
               Season {currentSeason.index} Chest upgrade ({CHEST_UPGRADE_CLICKS}{" "}
               clicks)
             </h3>
             <p className="odds-muted">
-              Every Battle Pass chest stop awards a{" "}
-              <strong>Season {currentSeason.index} Chest</strong>. Claiming it
-              gives <strong>{CHEST_UPGRADE_CLICKS}</strong> manual clicks that
-              can upgrade only the chest&apos;s rarity (never the rolled
-              number): Common &rarr; Rare{" "}
+              Every Battle Pass chest stop and every post-Level-30 overflow
+              chest awards an upgradable{" "}
+              <strong>Season {currentSeason.index} Chest</strong>. Claiming or
+              opening one gives <strong>{CHEST_UPGRADE_CLICKS}</strong> manual
+              clicks that can upgrade only the chest&apos;s rarity (never the
+              rolled number): Common &rarr; Rare{" "}
               <strong>
                 {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}%
               </strong>

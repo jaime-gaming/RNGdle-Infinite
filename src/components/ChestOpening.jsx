@@ -5,7 +5,15 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Check, Coins, FastForward, Sparkles, Ticket, Zap } from "lucide-react";
+import {
+  Check,
+  Coins,
+  FastForward,
+  LockOpen,
+  Sparkles,
+  Ticket,
+  Zap,
+} from "lucide-react";
 import {
   CHEST_DIGIT_COUNT,
   chestById,
@@ -42,19 +50,25 @@ const SPARK_SEEDS = [
   { x: 62, dx: 26, dy: -104, delay: 0.2, size: 3 },
 ];
 
-const EVALUATION_DELAY_MS = {
-  common: 280,
-  uncommon: 300,
-  rare: 340,
-  epic: 390,
-  anomaly: 440,
-  mythic: 500,
-  godly: 580,
+const UNLOCK_CHARGING_MS = 820;
+const UNLOCK_RUMBLING_BASE_MS = {
+  common: 980,
+  uncommon: 1020,
+  rare: 1080,
+  epic: 1160,
+  anomaly: 1240,
+  mythic: 1320,
+  godly: 1420,
 };
+const UNLOCK_BURSTING_MS = 680;
 
-const OPEN_TO_REWARD_MS = 380;
-const SINGLE_SPIN_MS = 640;
-const IDLE_NUDGE_MS = 2200;
+const REDUCED_CHARGING_MS = 90;
+const REDUCED_RUMBLING_MS = 110;
+const REDUCED_BURSTING_MS = 120;
+
+const SINGLE_SPIN_MS = 620;
+const ALL_STAGGER_MS = 105;
+const IDLE_NUDGE_MS = 2000;
 
 function buildDrumStrip(targetDigit, index) {
   const laps = 2 + (index % 2);
@@ -129,6 +143,7 @@ function DigitColumn({
     <button
       type="button"
       data-slot-index={index}
+      data-testid={`chest-digit-${index}`}
       className={[
         "chest-digit-col",
         revealed ? "is-revealed" : "",
@@ -302,19 +317,19 @@ export default function ChestOpening({
     [pendingChest?.revealed],
   );
 
-  const alreadyCompleteOnMount = useRef(
-    revealed.every(Boolean) && Boolean(pendingChest?.granted),
-  );
   const [spinningMap, setSpinningMap] = useState(() => ({}));
   const [flashMap, setFlashMap] = useState(() => ({}));
   const [chestKick, setChestKick] = useState(0);
   const [idleNudge, setIdleNudge] = useState(false);
   const [lastInteraction, setLastInteraction] = useState(() => Date.now());
+  // Phases: "dialing" -> "primed" (waits for manual click) -> "charging" -> "rumbling" -> "bursting" -> "rewarded"
   const [phase, setPhase] = useState(() =>
-    alreadyCompleteOnMount.current ? "rewarded" : "dialing",
+    revealed.every(Boolean) && Boolean(pendingChest?.granted)
+      ? "primed"
+      : "dialing",
   );
   const timersRef = useRef([]);
-  const phaseStartedRef = useRef(alreadyCompleteOnMount.current);
+  const queuedRef = useRef(new Set());
 
   const schedule = useCallback((fn, delay) => {
     const id = window.setTimeout(fn, delay);
@@ -332,16 +347,16 @@ export default function ChestOpening({
   useEffect(() => {
     for (const id of timersRef.current) window.clearTimeout(id);
     timersRef.current = [];
+    queuedRef.current = new Set();
     const done =
       Array.isArray(pendingChest?.revealed) &&
       pendingChest.revealed.length === CHEST_DIGIT_COUNT &&
       pendingChest.revealed.every(Boolean) &&
       Boolean(pendingChest?.granted);
-    alreadyCompleteOnMount.current = done;
-    phaseStartedRef.current = done;
     setSpinningMap({});
     setFlashMap({});
-    setPhase(done ? "rewarded" : "dialing");
+    setPhase(done ? "primed" : "dialing");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingChest?.id]);
 
   const revealedCount = revealed.filter(Boolean).length;
@@ -362,82 +377,116 @@ export default function ChestOpening({
     return () => window.clearTimeout(id);
   }, [phase, anySpinning, nextUnrevealedIndex, revealedCount, lastInteraction]);
 
+  // Once all 6 digits are revealed and settled, hold at "primed" until manual unlock click!
   useEffect(() => {
-    if (!allRevealed || !pendingChest?.granted || phaseStartedRef.current)
-      return;
-    phaseStartedRef.current = true;
+    if (!allRevealed || anySpinning || !pendingChest?.granted) return;
+    setPhase((prev) => (prev === "dialing" ? "primed" : prev));
+  }, [allRevealed, anySpinning, pendingChest?.granted]);
+
+  const handleManualUnlock = useCallback(() => {
+    if (phase !== "primed" || !allRevealed || !pendingChest?.granted) return;
+    setChestKick((value) => value + 1);
+    const reduced = prefersReducedMotion();
     const isSeasonal = Boolean(chest?.seasonal);
-    if (prefersReducedMotion()) {
-      setPhase("rewarded");
-      return;
-    }
-    setPhase("evaluating");
-    const evalDelay =
-      (EVALUATION_DELAY_MS[pendingChest.tier] ?? 320) + (isSeasonal ? 110 : 0);
+    const chargeMs = reduced ? REDUCED_CHARGING_MS : UNLOCK_CHARGING_MS;
+    const rumbleMs = reduced
+      ? REDUCED_RUMBLING_MS
+      : (UNLOCK_RUMBLING_BASE_MS[pendingChest.tier] ?? 1080) +
+        (isSeasonal ? 140 : 0);
+    const burstMs = reduced
+      ? REDUCED_BURSTING_MS
+      : UNLOCK_BURSTING_MS + (isSeasonal ? 80 : 0);
+
+    setPhase("charging");
     schedule(() => {
-      setPhase("opening");
-      schedule(
-        () => {
+      setPhase("rumbling");
+      schedule(() => {
+        setPhase("bursting");
+        schedule(() => {
           setPhase("rewarded");
-        },
-        isSeasonal ? OPEN_TO_REWARD_MS + 90 : OPEN_TO_REWARD_MS,
-      );
-    }, evalDelay);
+        }, burstMs);
+      }, rumbleMs);
+    }, chargeMs);
   }, [
     allRevealed,
     chest?.seasonal,
     pendingChest?.granted,
     pendingChest?.tier,
+    phase,
     schedule,
   ]);
 
   const launchColumn = useCallback(
-    (index, durationMs) => {
-      if (revealed[index] || spinningMap[index]) return;
-      setLastInteraction(Date.now());
-      setIdleNudge(false);
-      if (prefersReducedMotion()) {
-        setChestKick((value) => value + 1);
-        onRevealSlot?.(index);
+    (index, durationMs, delayMs = 0) => {
+      if (revealed[index] || spinningMap[index] || queuedRef.current.has(index))
         return;
-      }
-      setSpinningMap((prev) => ({ ...prev, [index]: durationMs }));
-      schedule(() => {
-        setSpinningMap((prev) => {
-          const next = { ...prev };
-          delete next[index];
-          return next;
-        });
-        setFlashMap((prev) => ({ ...prev, [index]: true }));
-        setChestKick((value) => value + 1);
-        onRevealSlot?.(index);
+      queuedRef.current.add(index);
+      const start = () => {
+        setLastInteraction(Date.now());
+        setIdleNudge(false);
+        if (prefersReducedMotion()) {
+          setChestKick((value) => value + 1);
+          onRevealSlot?.(index);
+          return;
+        }
+        setSpinningMap((prev) => ({ ...prev, [index]: durationMs }));
         schedule(() => {
-          setFlashMap((prev) => {
+          setSpinningMap((prev) => {
             const next = { ...prev };
             delete next[index];
             return next;
           });
-        }, 420);
-      }, durationMs);
+          setFlashMap((prev) => ({ ...prev, [index]: true }));
+          setChestKick((value) => value + 1);
+          onRevealSlot?.(index);
+          schedule(() => {
+            setFlashMap((prev) => {
+              const next = { ...prev };
+              delete next[index];
+              return next;
+            });
+          }, 420);
+        }, durationMs);
+      };
+      if (delayMs <= 0) start();
+      else schedule(start, delayMs);
     },
     [onRevealSlot, revealed, schedule, spinningMap],
   );
 
   const handleSpinOne = useCallback(
     (index) => {
-      launchColumn(index, SINGLE_SPIN_MS);
+      launchColumn(index, SINGLE_SPIN_MS, 0);
     },
     [launchColumn],
   );
 
+  const handleSpinRemaining = useCallback(() => {
+    if (phase !== "dialing" || allRevealed) return;
+    let step = 0;
+    for (let idx = 0; idx < CHEST_DIGIT_COUNT; idx += 1) {
+      if (!revealed[idx] && !spinningMap[idx] && !queuedRef.current.has(idx)) {
+        launchColumn(idx, SINGLE_SPIN_MS, step * ALL_STAGGER_MS);
+        step += 1;
+      }
+    }
+  }, [allRevealed, launchColumn, phase, revealed, spinningMap]);
+
   if (!pendingChest) return null;
 
-  const rarityVisible = phase === "opening" || phase === "rewarded";
-  const lidOpen = phase === "opening" || phase === "rewarded";
+  const rarityVisible = phase === "bursting" || phase === "rewarded";
+  const lidOpen = phase === "bursting" || phase === "rewarded";
+  const unlocking =
+    phase === "charging" || phase === "rumbling" || phase === "bursting";
   const rewardShown = phase === "rewarded" && Boolean(pendingChest.granted);
   const chestTier = chest?.tier ?? "common";
   const activeTier = rarityVisible ? pendingChest.tier : chestTier;
-  const tension = revealedCount / CHEST_DIGIT_COUNT;
+  const tension =
+    phase === "charging" || phase === "rumbling"
+      ? 1
+      : phase === "primed"
+        ? 0.9
+        : revealedCount / CHEST_DIGIT_COUNT;
   const rewardCopy = pendingChest.granted
     ? describeGrantedReward(pendingChest.granted, formatEP)
     : null;
@@ -452,12 +501,12 @@ export default function ChestOpening({
             ? "Companion"
             : pendingChest.granted?.kind === "chest"
               ? "Bonus chest"
-              : pendingChest.granted?.kind === "skip"
-                ? "Task Skip"
-                : pendingChest.granted?.kind === "boost"
-                  ? "Pass boost"
-                  : pendingChest.granted?.kind === "bpep"
-                    ? "Battle Pass XP"
+              : pendingChest.granted?.kind === "boost"
+                ? "Pass boost"
+                : pendingChest.granted?.kind === "bpep"
+                  ? "Battle Pass XP"
+                  : pendingChest.granted?.kind === "skip"
+                    ? "Task Skip"
                     : pendingChest.granted?.variant === "cache"
                       ? "EP Cache"
                       : "EP payout";
@@ -473,11 +522,17 @@ export default function ChestOpening({
       ]
         .filter(Boolean)
         .join(" ")}
+      data-testid="chest-opening"
+      data-chest-phase={phase}
       style={{ "--vault-tension": tension.toFixed(3) }}
       aria-label={`Opening ${chest?.name ?? "Chest"}`}
     >
       <div className="chest-opening-inner">
-        <header className="chest-opening-head">
+        <div
+          className="chest-opening-head"
+          role="group"
+          aria-label="Chest details"
+        >
           <div className="chest-opening-title">
             <span className="chest-opening-eyebrow">
               {chest?.seasonal
@@ -494,22 +549,33 @@ export default function ChestOpening({
             </span>
             <span className="chest-counter-label">digits</span>
           </div>
-        </header>
+        </div>
 
         <div className="chest-readout" aria-live="polite">
           {phase === "dialing" ? (
             <p className="chest-readout-hint">
               {revealedCount === 0
-                ? "Spin each column to form your number. Only number and rarity count."
-                : `${remainingCount} ${remainingCount === 1 ? "digit" : "digits"} left to unlock the chest.`}
+                ? "Spin each column to form your 6-digit number. Only number and rarity count."
+                : `${remainingCount} ${remainingCount === 1 ? "digit" : "digits"} left to set the combination.`}
             </p>
-          ) : phase === "evaluating" ? (
+          ) : phase === "primed" ? (
             <div className="chest-number-banner is-checking">
               <span className="chest-number-drawn">
                 {formatChestNumber(pendingChest.number)}
               </span>
               <span className="chest-rarity-pill is-pending">
-                Checking rarity…
+                Combination locked · Ready to unseal
+              </span>
+            </div>
+          ) : phase === "charging" || phase === "rumbling" ? (
+            <div className="chest-number-banner is-checking">
+              <span className="chest-number-drawn">
+                {formatChestNumber(pendingChest.number)}
+              </span>
+              <span className="chest-rarity-pill is-pending">
+                {phase === "charging"
+                  ? "Engaging vault tumblers…"
+                  : "Unsealing vault…"}
               </span>
             </div>
           ) : (
@@ -528,10 +594,12 @@ export default function ChestOpening({
 
         <div className="chest-stage">
           <div
-            className={`chest-burst-layer ${lidOpen ? "is-active" : ""}`}
+            className={`chest-burst-layer ${lidOpen ? "is-active" : ""} ${unlocking ? "is-charging" : ""}`}
             aria-hidden="true"
           >
             <span className="chest-ambient-halo" />
+            <span className="chest-suspense-ring is-inner" />
+            <span className="chest-suspense-ring is-outer" />
             {chest?.seasonal && <span className="chest-seasonal-ring" />}
             {chest?.seasonal && <span className="chest-seasonal-sweep" />}
             <span className="chest-shockwave" />
@@ -565,13 +633,6 @@ export default function ChestOpening({
               <span className="chest-reward-sheen" aria-hidden="true" />
               <div className="chest-reward-tags">
                 <span className="chest-reward-tag">{rewardTag}</span>
-                {pendingChest.pityTriggered && (
-                  <span className="chest-pity-badge">
-                    {pendingChest.pityTriggered === "aura"
-                      ? "Aura pity"
-                      : "Special pity"}
-                  </span>
-                )}
               </div>
               <RewardVisual granted={pendingChest.granted} />
               <strong className="chest-reward-label">{rewardCopy.label}</strong>
@@ -582,9 +643,25 @@ export default function ChestOpening({
           )}
 
           <div
-            className={`chest-vault ${chestKick % 2 === 1 ? "is-kick-a" : chestKick > 0 ? "is-kick-b" : ""}`}
+            className={[
+              "chest-vault",
+              chestKick % 2 === 1
+                ? "is-kick-a"
+                : chestKick > 0
+                  ? "is-kick-b"
+                  : "",
+              phase === "primed" ? "is-primed-interactive" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
             data-revealed={revealedCount}
+            onClick={phase === "primed" ? handleManualUnlock : undefined}
           >
+            {phase === "primed" && (
+              <span className="chest-click-prompt is-large" aria-hidden="true">
+                Click to unlock!
+              </span>
+            )}
             <div className="chest-vault-cavity" aria-hidden="true" />
 
             <div className="chest-vault-lid" aria-hidden="true">
@@ -597,7 +674,9 @@ export default function ChestOpening({
                 </span>
               )}
               <div className="chest-lid-rim" />
-              <div className={`chest-clasp ${lidOpen ? "is-unlocked" : ""}`}>
+              <div
+                className={`chest-clasp ${lidOpen ? "is-unlocked" : ""} ${phase === "primed" || unlocking ? "is-primed" : ""}`}
+              >
                 <span className="chest-clasp-plate">
                   <span className="chest-clasp-keyhole" />
                 </span>
@@ -675,17 +754,33 @@ export default function ChestOpening({
           </div>
         </div>
 
-        <footer className="chest-opening-foot">
+        <div className="chest-opening-foot">
           {rewardShown ? (
             <button
               type="button"
               className="primary-button chest-collect-button"
+              data-testid="chest-collect-button"
               disabled={completing}
               onClick={onComplete}
             >
               <Check size={16} aria-hidden="true" />
               {completing ? "Saving…" : "Collect & close"}
             </button>
+          ) : phase === "primed" ? (
+            <div className="chest-dial-actions">
+              <button
+                type="button"
+                className="primary-button chest-unlock-button"
+                data-testid="chest-unlock-button"
+                onClick={handleManualUnlock}
+              >
+                <LockOpen size={16} aria-hidden="true" />
+                Unlock chest
+              </button>
+              <span className="chest-safe-note">
+                6-digit combination set &middot; click to unseal your reward.
+              </span>
+            </div>
           ) : phase === "dialing" ? (
             <div className="chest-dial-actions">
               <p className="chest-manual-prompt">
@@ -700,13 +795,15 @@ export default function ChestOpening({
               </span>
             </div>
           ) : (
-            <p className="chest-safe-note">
-              {phase === "evaluating"
-                ? "Calculating rarity from your drawn number…"
-                : "Unlocking chest…"}
+            <p className="chest-safe-note" aria-live="polite">
+              {phase === "charging"
+                ? "Engaging vault tumblers…"
+                : phase === "rumbling"
+                  ? "Breaking vault seal…"
+                  : "Revealing reward!"}
             </p>
           )}
-        </footer>
+        </div>
       </div>
     </section>
   );

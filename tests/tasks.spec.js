@@ -570,7 +570,9 @@ test("the Task Skip is bought again from More and waits one day", async ({
     .getByRole("button", { name: "Confirm purchase", exact: true })
     .click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await expect(card.getByRole("button", { name: /Next in 1d/ })).toBeDisabled();
+  await expect(
+    card.getByRole("button", { name: /Next in (18h|17h)/ }),
+  ).toBeDisabled();
   const saved = await readSavedProgress(page);
   expect(saved.owned).not.toContain("task-skip");
   expect(saved.tasks.skip.tokens).toBe(1);

@@ -24,18 +24,18 @@ Roll a random number from `0` to `1,000,000`. Discover over 240 badges, open sin
 - **16 illustrated companions** with distinct portraits and signature effects.
 - **Permanent auras** across permanent shop families plus limited collections in **Special & Limiteds**.
 - **25 pinned bookmarks** to keep favorite rolls from trimming out of your `20,000`-entry activity history.
-- **Verified event markers & sharing:** showcase verified historical event tags (`@event:[...]`) in your profile bio or beside your username, with optional Discord webhook roll sharing (falling back cleanly to clipboard copy when unconfigured).
+- **Verified event markers & sharing:** showcase verified historical event tags (`@event:[...]`) in your profile bio or beside your username, with Cloud Account Discord roll sharing (plus an optional Discord username badge).
 
 ![The EP shop and shelves](media/shop.png)
 
 ## Chests
 
-Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common**, **Rare**, **Epic**, **Mythic**, and **Godly**. Full odds, reward tables, and aura previews are published at `/shop/chests/odds`.
+Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with EP: **Common** (`175k`), **Rare** (`500k`), **Epic** (`1.1M`), **Mythic** (`3.0M`), and **Godly** (`6.5M`). Full odds, reward tables, and aura previews are published at `/shop/chests/odds`.
 
 - Opening a chest enters a dedicated full-screen `100dvh` vault styled to match your active theme and the chest's rarity.
-- Click each of the **6 vertical digit reels** manually (`0–9` per reel, or `10` on reel 1 for `1,000,000`) to lock in **one real number** at or above the chest's minimum rarity tier.
+- Click each of the **6 vertical digit reels** (`0–9` per reel, or `10` on reel 1 for `1,000,000`) to lock in **one real number** at or above the chest's minimum rarity tier, then click **Unlock chest** to unseal your reward.
 - Chests display **numbers and rarity only** — badges, skills, and companions never apply or unlock from chests, and your main roll stats and cooldowns remain unchanged.
-- Each chest grants **one balanced reward** scaled to the rolled tier: EP, Vault Cache EP, Battle Pass BPEP (or EP off-season), banked boosts, Task Skip tokens, bonus banked chests, tier-matched companions, regular Shop auras, or exclusive vault auras — backed by separate persistent Shop and seasonal pity counters.
+- Each chest grants **one balanced reward** scaled to the rolled tier: EP, Vault Cache EP, Battle Pass BPEP (or EP off-season), banked boosts, Task Skip tokens, bonus banked chests, tier-matched companions, regular Shop auras, or exclusive vault auras.
 - Normal **online rolls** can drop rare free banked Shop chests (`0.45%`) and active-season Battle Pass chests (`+0.20%`; `0.65%` combined). Offline rolls never drop chests. Pending chests save after every digit so reloading never rerolls or loses progress.
 
 ## Battle Pass
@@ -45,7 +45,7 @@ Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with
 - **30 levels** (`500 BPEP` each, `15,000 BPEP` total) earned from online rolls and pass missions (daily, weekly, and season).
 - Optional **EP-only premium track** (`2,000,000 EP`, zero real money) and an opt-in site-wide golden-orange (`#ff9f1c`) seasonal theme.
 - Permanent Season 3 auras: **Vault Latch** (Free 10) and **Gilded Seam** (Premium 20), also droppable from Season 3 pass chests.
-- **10 Season 3 Chest stops** across the track plus **1 free Season 3 Chest** every `500` overflow BPEP past level 30. Claiming a seasonal chest enters a 4-click vault stage that can upgrade the **chest rarity** (`Common → Rare → Epic`) without ever altering the rolled number.
+- **10 Season 3 Chest stops** across the track plus **1 Upgradable Season 3 Chest** every `500` overflow BPEP past level 30. Every track and post-level-30 overflow chest enters a 4-click rarity forge that can upgrade the **chest rarity** (`Common → Rare → Epic`) without ever altering the rolled number.
 - Earned auras, companion skins, keepsakes, and archive rows from retired seasons (**First Light**, **RNGmas 2026**) stay permanently on your save.
 
 ![Rebirth ladder and progression milestones](media/rebirth.png)
@@ -66,7 +66,7 @@ Open **Shop → Chests** (`/shop/chests`) to buy five compact rarity vaults with
 
 **Can I play offline?** Yes. A named local profile keeps progress on your device, and cloud accounts sync once reconnected. Offline Roller earns while the game is closed and displays a full-screen return summary.
 
-**What happened to RNGmas 2026 and older events?** RNGmas 2026, New Year's Eve 2026, Black Friday, and RNGween are retired. Every aura, companion skin, Frostfall keepsake theme (if earned), activity log row, and participation marker remains preserved in your save.
+**What happened to RNGmas 2026 and older events?** RNGmas 2026, New Year's Eve 2026, Black Friday, and RNGween are retired. Every permanent aura (including Frostbound), companion skin, activity log row, and participation marker remains preserved in your save.
 
 **Is this the original RNGdle?** No. This is an independent game inspired by the original.
 

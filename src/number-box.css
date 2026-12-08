@@ -622,7 +622,7 @@ button.number-box.number-box:hover {
   animation: none;
 }
 
-:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+:root:not([data-theme="dark"]):not([data-pass-theme])
   .number-box:is(
     [data-cosmetic="singularity"],
     [data-cosmetic="inkblot"],
@@ -636,7 +636,7 @@ button.number-box.number-box:hover {
     0 0 0 1px rgba(15, 23, 42, 0.35);
 }
 
-:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+:root:not([data-theme="dark"]):not([data-pass-theme])
   .number-box:is(
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
@@ -653,7 +653,7 @@ button.number-box.number-box:hover {
       color-mix(in srgb, var(--aura-a, #64748b) 22%, rgba(15, 23, 42, 0.12));
 }
 
-:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+:root:not([data-theme="dark"]):not([data-pass-theme])
   .number-box:is(
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
@@ -668,7 +668,7 @@ button.number-box.number-box:hover {
     brightness(0.78);
 }
 
-:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+:root:not([data-theme="dark"]):not([data-pass-theme])
   .number-box:is(
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
@@ -680,7 +680,7 @@ button.number-box.number-box:hover {
     brightness(0.84);
 }
 
-:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+:root:not([data-theme="dark"]):not([data-pass-theme])
   .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
     [data-deja-vu="true"]
   ):not(

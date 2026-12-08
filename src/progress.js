@@ -908,14 +908,10 @@ export function preservePermanentCosmetics(previous, next) {
   const mergedRngmasSkins = [
     ...new Set([...(prevRngmas.skins ?? []), ...(nextRngmas.skins ?? [])]),
   ];
-  const mergedFrostfall = Boolean(
-    prevRngmas.frostfallKeepsake || nextRngmas.frostfallKeepsake,
-  );
   const mergedParticipant = Boolean(
     prevRngmas.participant || nextRngmas.participant,
   );
   const rngmasNeedsUpdate =
-    mergedFrostfall !== Boolean(nextRngmas.frostfallKeepsake) ||
     mergedParticipant !== Boolean(nextRngmas.participant) ||
     mergedRngmasAuras.length !== (nextRngmas.auras ?? []).length ||
     mergedRngmasSkins.length !== (nextRngmas.skins ?? []).length;
@@ -967,7 +963,6 @@ export function preservePermanentCosmetics(previous, next) {
           rngmas: {
             ...nextRngmas,
             participant: mergedParticipant,
-            frostfallKeepsake: mergedFrostfall,
             auras: mergedRngmasAuras,
             skins: mergedRngmasSkins,
           },
@@ -1554,6 +1549,9 @@ function applyEvent(state, action) {
       throw new Error("Finish opening your current chest first.");
     const chest = chestById.get(action.chestId);
     if (!chest) throw new Error("Choose a valid chest.");
+    if (chest.upgradable) {
+      throw new Error(`Upgrade ${chest.name} first before drawing its number.`);
+    }
     const usingBanked =
       action.useBanked === true && bankedChestCount(state.chests, chest.id) > 0;
     if (action.useBanked === true && !usingBanked)
@@ -1851,6 +1849,42 @@ function applyEvent(state, action) {
     };
   }
 
+  if (action.type === "chest-upgrade-start") {
+    if (!state.profile)
+      throw new Error("Create a profile before upgrading a chest.");
+    if (state.pendingChest)
+      throw new Error("Finish opening your current chest first.");
+    if (state.pendingChestUpgrade)
+      throw new Error("Finish upgrading your current seasonal chest first.");
+    const chest = chestById.get(action.chestId);
+    if (!chest || !chest.upgradable || !chest.seasonId) {
+      throw new Error("Choose a banked upgradable seasonal chest.");
+    }
+    if (bankedChestCount(state.chests, chest.id) < 1) {
+      throw new Error(`You have no banked ${chest.name}.`);
+    }
+    const at = action.at ?? Math.ceil(Date.now());
+    if (!validAmount(at) || at > 8640000000000000)
+      throw new Error("Invalid chest upgrade time.");
+    const parsedUpgrade = parsePendingChestUpgrade({
+      ...(action.upgrade ?? {}),
+      seasonId: chest.seasonId,
+      source: "overflow",
+      level: null,
+      track: null,
+      clicks: 0,
+      startedAt: at,
+    }).pendingChestUpgrade;
+    if (!parsedUpgrade) {
+      throw new Error("Invalid seasonal chest upgrade payload.");
+    }
+    return {
+      ...state,
+      chests: consumeBankedChest(state.chests, chest.id),
+      pendingChestUpgrade: parsedUpgrade,
+    };
+  }
+
   if (action.type === "chest-upgrade-tap") {
     const upgrade = state.pendingChestUpgrade;
     if (!upgrade) throw new Error("No seasonal chest upgrade is active.");
@@ -1878,27 +1912,27 @@ function applyEvent(state, action) {
     const finalChest = chestById.get(upgrade.finalChestId);
     const chests = addBankedChests(state.chests, upgrade.finalChestId, 1);
     const upgraded = upgrade.finalTier !== "common";
-    const entry = {
-      id:
-        upgrade.level != null && upgrade.track
-          ? `pass-reward:${upgrade.seasonId}:${upgrade.track}-${upgrade.level}`
-          : `pass-reward:${upgrade.id}`,
-      type: "pass-reward",
-      at,
-      seasonId: upgrade.seasonId,
-      level: upgrade.level ?? 0,
-      track: upgrade.track ?? "free",
-      name: upgraded
-        ? `${finalChest?.name ?? "Season 3 Chest"} (upgraded)`
-        : (finalChest?.name ?? "Season 3 Chest"),
-      ep: 0,
-      chestId: upgrade.finalChestId,
-    };
+    const fromTrack = upgrade.level != null && Boolean(upgrade.track);
+    const entry = fromTrack
+      ? {
+          id: `pass-reward:${upgrade.seasonId}:${upgrade.track}-${upgrade.level}`,
+          type: "pass-reward",
+          at,
+          seasonId: upgrade.seasonId,
+          level: upgrade.level,
+          track: upgrade.track,
+          name: upgraded
+            ? `${finalChest?.name ?? "Season 3 Chest"} (upgraded)`
+            : (finalChest?.name ?? "Season 3 Chest"),
+          ep: 0,
+          chestId: upgrade.finalChestId,
+        }
+      : null;
     return {
       ...state,
       pendingChestUpgrade: null,
       chests,
-      history: appendHistory(state.history, [entry]),
+      history: entry ? appendHistory(state.history, [entry]) : state.history,
     };
   }
 

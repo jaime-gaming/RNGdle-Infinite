@@ -40,10 +40,10 @@ left. `sale-reward` history rows stay parseable and visible.
 
 RNGmas 2026 and New Year's Eve 2026 are retired (as of `v0.7`, 3 January 2027).
 `src/rngmas.js` is parse-only: active advent doors, weekly activities, golem
-smash, snow decorations, NYE hourly multipliers, Gift Cabin, winter sandboxes
-and the unused `three` dependency are removed. Earned permanent winter auras,
-companion skins (`src/winter-companions.js`), the permanent `Frostfall (keepsake)`
-theme (`src/frostfall-keepsake.css`), legacy winter history rows
+smash, snow decorations, NYE hourly multipliers, Gift Cabin, winter sandboxes,
+the `Frostfall (keepsake)` theme, and the unused `three` dependency are removed.
+Earned permanent winter auras (including `rngmas-frost`), companion skins
+(`src/winter-companions.js`), legacy winter history rows
 (`winter-daily`, `winter-ornament`, `advent-claim`, `winter-cabin`,
 `winter-reward`, `winter-market`, `winter-exchange`, `golem-smash`,
 `golem-reward`), `progress.rngmas` receipts and internal `events["rngmas-2026"]`
@@ -243,15 +243,14 @@ and dependencies retain their own licenses and notices. See `LICENSE` and
   empty one.
 - `sale-reward` activity rows stay parseable and visible in history; they carry
   no EP and never count as spending.
-- `rngmas` records (`{ id, claimed, ornaments, frostfallKeepsake, finale,
+- `rngmas` records (`{ id, claimed, ornaments, finale,
 golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`)
   keep the advent doors opened, the ornament-track receipts, the Christmas Day
   star and each golem's damage, strikes and defeat.
   Rewards are always re-derived from the record (`rngmasRewardIds`), so a
   hand-edited save cannot invent a calendar aura or a keepsake ticket. The
   Golden Ticket is a keepsake id, not a shop product: `owned` accepts it only
-  so the wardrobe can show it, and `parseRngmas` re-derives `frostfallKeepsake`
-  from the `ornaments-24` receipt. Junk or foreign records are repaired to an
+  so the wardrobe can show it. Junk or foreign records are repaired to an
   empty one.
 - `advent-claim`, `golem-smash` and `golem-reward` activity rows stay parseable
   and visible in history.
@@ -329,33 +328,33 @@ golems, snowcoins, snowcoinsEarned, snowcoinsExchanged, marketPurchases }`)
 
 ## Source map
 
-| Path                                             | Responsibility                                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `src/main.jsx`                                   | App shell, routes, roll wiring and account/profile presentation.                        |
-| `src/progress.js`                                | Save format, migrations, repair, reducer and legacy receipt parsing.                    |
-| `src/use-progress.js`                            | Local persistence and transactional cloud reconciliation.                               |
-| `src/firebase.js`, `src/use-firebase-auth.js`    | Firebase clients, email/Google auth and provider linking.                               |
-| `src/cloud-save.js`                              | Firestore CRUD, save comparison and browser ownership/cache/recovery.                   |
-| `firestore.rules`                                | Per-UID Firestore access policy.                                                        |
-| `src/roll.worker.js`, `src/random.js`            | Worker-based roll scoring and random source.                                            |
-| `src/badges.js`, `src/infinite-badges.js`        | Badge definitions, families and metadata.                                               |
-| `src/pets.js`, `src/skills.js`, `src/rebirth.js` | Companions, skills, rebirth, prestige and rollback rules.                               |
-| `src/tasks.js`, `src/history-tally.js`           | Daily/weekly tasks and historical profile totals.                                       |
-| `src/shop-data.js`                               | Products, shelves, aura families and timing upgrades.                                   |
-| `src/chests.js`, `src/chests.css`                | Shop & seasonal chest tables, pity, drops, tier pet pools and full-screen vault styles. |
-| `src/event-badges.js`, `src/discord-webhook.js`  | Verified historical event markers and optional cached Discord webhook sharing client.   |
-| `src/discord-api.js`, `src/roll-arbiter.js`      | Worker Discord webhook endpoints and multi-device Cloud roll timestamp arbitration.     |
-| `src/rngmas.js`, `src/frostfall-keepsake.css`    | Parse-only retired RNGmas compatibility and permanent Frostfall keepsake theme.         |
-| `src/rngmas-auras.css`, `src/vault-auras.css`    | Winter aura art and unified Vault/Season 3 overflowing aura frames.                     |
-| `src/changelog.js`, `src/app-update.js`          | Release notes, unseen-version marker and update identity.                               |
-| `src/components/`                                | Game, account and profile UI.                                                           |
-| `src/*.css`                                      | Feature styles; `src/mobile.css` is loaded last.                                        |
-| `tests/`                                         | Playwright specs; `tests/helpers/` contains shared test setup.                          |
-| `tools/`                                         | Worker builds and smoke tests, data preparation and audits.                             |
-| `wrangler.jsonc`                                 | Cloudflare Worker name, `dist/` static assets, SPA fallback, custom domain.             |
-| `public/_headers`                                | Update-safe static caching and security headers on the Worker.                          |
-| `wrangler.jsonc`                                 | Worker bindings, route, observability and deployment configuration.                     |
-| `media/`                                         | README screenshots generated by `tools/screenshots.mjs`.                                |
+| Path                                             | Responsibility                                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `src/main.jsx`                                   | App shell, routes, roll wiring and account/profile presentation.                    |
+| `src/progress.js`                                | Save format, migrations, repair, reducer and legacy receipt parsing.                |
+| `src/use-progress.js`                            | Local persistence and transactional cloud reconciliation.                           |
+| `src/firebase.js`, `src/use-firebase-auth.js`    | Firebase clients, email/Google auth and provider linking.                           |
+| `src/cloud-save.js`                              | Firestore CRUD, save comparison and browser ownership/cache/recovery.               |
+| `firestore.rules`                                | Per-UID Firestore access policy.                                                    |
+| `src/roll.worker.js`, `src/random.js`            | Worker-based roll scoring and random source.                                        |
+| `src/badges.js`, `src/infinite-badges.js`        | Badge definitions, families and metadata.                                           |
+| `src/pets.js`, `src/skills.js`, `src/rebirth.js` | Companions, skills, rebirth, prestige and rollback rules.                           |
+| `src/tasks.js`, `src/history-tally.js`           | Daily/weekly tasks and historical profile totals.                                   |
+| `src/shop-data.js`                               | Products, shelves, aura families and timing upgrades.                               |
+| `src/chests.js`, `src/chests.css`                | Shop & seasonal chest tables, drops, tier pet pools and full-screen vault styles.   |
+| `src/event-badges.js`, `src/discord-webhook.js`  | Verified historical event markers and Cloud-gated Discord webhook sharing client.   |
+| `src/discord-api.js`, `src/roll-arbiter.js`      | Worker Discord webhook endpoints and multi-device Cloud roll timestamp arbitration. |
+| `src/rngmas.js`, `src/winter-companions.js`      | Parse-only retired RNGmas compatibility and permanent winter auras/companion skins. |
+| `src/rngmas-auras.css`, `src/vault-auras.css`    | Winter aura art and unified Vault/Season 3 overflowing aura frames.                 |
+| `src/changelog.js`, `src/app-update.js`          | Release notes, unseen-version marker and update identity.                           |
+| `src/components/`                                | Game, account and profile UI.                                                       |
+| `src/*.css`                                      | Feature styles; `src/mobile.css` is loaded last.                                    |
+| `tests/`                                         | Playwright specs; `tests/helpers/` contains shared test setup.                      |
+| `tools/`                                         | Worker builds and smoke tests, data preparation and audits.                         |
+| `wrangler.jsonc`                                 | Cloudflare Worker name, `dist/` static assets, SPA fallback, custom domain.         |
+| `public/_headers`                                | Update-safe static caching and security headers on the Worker.                      |
+| `wrangler.jsonc`                                 | Worker bindings, route, observability and deployment configuration.                 |
+| `media/`                                         | README screenshots generated by `tools/screenshots.mjs`.                            |
 
 ## Commands
 
@@ -570,10 +569,10 @@ rather than guessing.
 
 ## v0.7 status summary (2027-01-03)
 
-- **Chests (`src/chests.js`, `src/components/{ChestOpening,ChestUpgrade,ChestsShelf,ChestOddsPage,ChestArt}.jsx`, `src/chests.css`):** Five compact rarity vaults (`chest-common` `165k`, `chest-rare` `480k`, `chest-epic` `950k`, `chest-mythic` `3.2M`, `chest-godly` `6.0M` EP) bought with EP in **Shop → Chests** (`/shop/chests`), plus non-purchasable seasonal pass chests (`chest-s3-common`, `chest-s3-rare`, `chest-s3-epic`) and full odds charts at `/shop/chests/odds`. Opening enters a silent `100dvh` full-screen stage with **six manual single-digit wheels** forming **one rolled number** and granting **one reward** (numbers and rarity only; no `"Spin all"` button; inactivity `"Click!"` nudge). Claiming a Battle Pass `Season 3 Chest` opens the silent 4-click rarity upgrade stage (`ChestUpgrade.jsx`) on the same vault chest with **six small decorative digit slots**, upgrading only chest rarity (`Common → Rare` `15%`, `Rare → Epic` `16%`; `52.20%`/`36.20%`/`11.60%`). Companion drops use tier-scoped `CHEST_PET_POOLS`; separate `shop`/`seasonal` pity counters persist (`7`/`6` special, `16`/`11` soft `×1.5`, `24`/`16` hard aura); normal online rolls can drop chests (`0.45%` shop + `0.20%` seasonal = `0.65%` combined; offline excluded). Base EV ratios are monotonically `0.619` → `0.539` (Shop) and `0.615` → `0.564` (Season 3). `pendingChest` and `pendingChestUpgrade` commit atomically; payouts never pad `cycleEarnedEP`; `history-tally.js` counts `chest-open` strictly in `spent`.
-- **RNGmas 2026 & NYE 2026 retirement (`src/rngmas.js`, `src/frostfall-keepsake.css`):** Active gameplay, decorations, sandboxes, New Year's Eve multiplier, and unused `three` package are removed. Parse-only `src/rngmas.js` preserves earned permanent auras, companion skins (`src/winter-companions.js`), `Frostfall (keepsake)` theme, legacy winter history rows, and internal-only `events["rngmas-2026"]`. New rolls do not stamp `events["rngmas-2026"]`.
-- **Battle Pass Season 3 (_Chests, Chests, Chests!_, `src/battle-pass.js`):** Active `2027-01-03` → `2027-01-30` UTC (`#ff9f1c`, optional global `season-3-pass` theme via `public/theme-init.js`) with `pass-zero-mark` (_Vault Latch_, free 10), `pass-silver-thread` (_Gilded Seam_, premium 20), 10 unified `Season 3 Chest` track stops, and `1` free `Season 3 Chest` per `500` overflow BPEP past level 30. Seasons 1 (_First Light_) and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`). `passRewardsFor` always resolves to the live season; `parseAndRepairProgress` guards receipt repair by `seasonId`.
-- **Profiles, verified event markers & optional Discord sharing (`src/event-badges.js`, `src/discord-api.js`, `src/discord-webhook.js`):** Verified historical special-event markers (`RNGween2026`, `BlackFriday2026`, `RNGmas2026` only — no Battle Pass season badges) render as inline `@event:[...]` bio pills and toggleable username badges. Optional Worker webhook endpoints (`GET /api/discord/status`, `POST /api/discord/share` with `DISCORD_WEBHOOK_URL`) fall back to zero-error clipboard sharing via cached status checks when unconfigured.
+- **Chests (`src/chests.js`, `src/components/{ChestOpening,ChestUpgrade,ChestsShelf,ChestOddsPage,ChestArt}.jsx`, `src/chests.css`):** Five compact rarity vaults (`chest-common` `175k`, `chest-rare` `500k`, `chest-epic` `1.1M`, `chest-mythic` `3.0M`, `chest-godly` `6.5M` EP) bought with EP in **Shop → Chests** (`/shop/chests`), plus non-purchasable seasonal pass chests (`chest-s3-common`, `chest-s3-rare`, `chest-s3-epic`, `chest-s3-upgradable`) and full odds charts at `/shop/chests/odds`. Opening enters a silent `100dvh` full-screen stage with **six vertical digit wheels** forming **one rolled number**, pausing at a manual **Unlock chest** button before a multi-stage suspense reveal (`charging` → `rumbling` → `bursting` → `rewarded`) and granting **one reward** (numbers and rarity only; inactivity `"Click!"` nudge). Claiming a Battle Pass `Season 3 Chest` or opening an `Upgradable Season 3 Chest` enters the silent 4-click rarity forge (`ChestUpgrade.jsx`) with a `Common → Rare → Epic` ladder and 4 strike seals, upgrading only chest rarity (`Common → Rare` `15%`, `Rare → Epic` `16%`; `52.20%`/`36.20%`/`11.60%`). Companion drops use tier-scoped `CHEST_PET_POOLS`; internal streak protection persists strictly behind the scenes (never displayed in UI); normal online rolls can drop chests (`0.45%` shop + `0.20%` seasonal = `0.65%` combined; offline excluded). Base EV ratios are `0.610` → `0.545` (Shop) and `0.600` → `0.564` (Season 3). `pendingChest` and `pendingChestUpgrade` commit atomically; payouts never pad `cycleEarnedEP`; `history-tally.js` counts `chest-open` strictly in `spent`.
+- **RNGmas 2026 & NYE 2026 retirement (`src/rngmas.js`):** Active gameplay, decorations, sandboxes, New Year's Eve multiplier, `Frostfall (keepsake)` theme, and unused `three` package are removed. Parse-only `src/rngmas.js` preserves earned permanent auras (including `rngmas-frost`), companion skins (`src/winter-companions.js`), legacy winter history rows, and internal-only `events["rngmas-2026"]`. New rolls do not stamp `events["rngmas-2026"]`.
+- **Battle Pass Season 3 (_Chests, Chests, Chests!_, `src/battle-pass.js`):** Active `2027-01-03` → `2027-01-30` UTC (`#ff9f1c`, optional global `season-3-pass` theme via `public/theme-init.js`) with `pass-zero-mark` (_Vault Latch_, free 10), `pass-silver-thread` (_Gilded Seam_, premium 20), 10 upgradable `Season 3 Chest` track stops, and `1` `Upgradable Season 3 Chest` (`chest-s3-upgradable`) per `500` overflow BPEP past level 30. Seasons 1 (_First Light_) and 2 (_RNGmas 2026_) are retired (`RETIRED_SEASON_ENDS`). `passRewardsFor` always resolves to the live season; `parseAndRepairProgress` guards receipt repair by `seasonId`.
+- **Profiles, verified event markers & Cloud Discord sharing (`src/event-badges.js`, `src/discord-api.js`, `src/discord-webhook.js`):** Verified historical special-event markers (`RNGween2026`, `BlackFriday2026`, `RNGmas2026` only — no Battle Pass season badges) render as inline `@event:[...]` bio pills and toggleable username badges. Discord profile badges and direct roll sharing require a signed-in Cloud Account (sharing uses your RNGdle profile name without requiring a Discord username; optional Worker webhook endpoints `GET /api/discord/status` and `POST /api/discord/share` fall back to zero-error clipboard sharing when unconfigured).
 - **Tasks, History, Saves & Audio:** `36` daily / `38` weekly tasks across `25` metrics (`125k`/`650k` bonuses); `20,000`-entry history (`rngvault4:`, `17,500` warning) with collapsible offline batches, slim log rows, and category cleanup; `src/roll-arbiter.js` multi-device Cloud roll arbitration; audio strictly limited to notification sounds (`src/notifications.js`).
 - **Docs (`docs/`):** Structured technical documentation lives in `docs/README.md`, `docs/architecture.md`, `docs/gameplay-and-economy.md`, `docs/cloud-and-security.md`, and `docs/releasing.md`.
 

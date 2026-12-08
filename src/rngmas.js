@@ -1,7 +1,7 @@
 // RETIREMENT: RNGmas 2026 is over. This module keeps only what players already
-// earned (permanent auras, companion skins, the Frostfall keepsake theme),
+// earned (permanent auras including "rngmas-frost" and companion skins),
 // legacy history parsers, and the internal-only participant flag for future
-// rewards. Do not reintroduce active event gameplay, shops, or decorations.
+// rewards. The Frostfall keepsake theme has been permanently removed.
 import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
 
 export const RNGMAS_ID = "rngmas-2026";
@@ -10,16 +10,6 @@ export const RNGMAS_END = Date.UTC(2027, 0, 2, 0, 0, 0);
 export const GOLDEN_TICKET_ID = "rngmas-golden-ticket";
 export const SNOWCOIN_EXCHANGE_EP = 10000;
 export const SNOWCOIN_EXCHANGE_CAP = 200;
-
-export const FROSTFALL_KEEPSAKE_THEME = Object.freeze({
-  id: "rngmas-frost",
-  label: "Frostfall",
-  accent: "#7dd3fc",
-});
-
-export function frostfallAvailable(record) {
-  return record?.frostfallKeepsake === true;
-}
 
 export const RNGMAS_FAMILY = {
   id: "rngmas",
@@ -283,7 +273,6 @@ export function emptyRngmas() {
     participant: false,
     auras: [],
     skins: [],
-    frostfallKeepsake: false,
     retired: true,
   };
 }
@@ -379,15 +368,10 @@ export function parseRngmas(value, receipts = {}) {
       addReward(GOLDEN_TICKET_ID);
   }
 
-  const frostfallKeepsake =
-    stored?.frostfallKeepsake === true ||
-    auras.has(GOLDEN_TICKET_ID) ||
-    (Array.isArray(stored?.ornaments?.claimed) &&
-      stored.ornaments.claimed.includes("ornaments-24"));
-
   const hasLegacyActivity =
     stored !== null &&
     (stored.participant === true ||
+      stored.frostfallKeepsake === true ||
       (Array.isArray(stored.claimed) && stored.claimed.length > 0) ||
       (Array.isArray(stored.ornaments?.claimed) &&
         stored.ornaments.claimed.length > 0) ||
@@ -433,8 +417,7 @@ export function parseRngmas(value, receipts = {}) {
     hasLegacyActivity ||
     hasHistory ||
     auras.size > 0 ||
-    skins.size > 0 ||
-    frostfallKeepsake,
+    skins.size > 0,
   );
 
   return {
@@ -442,7 +425,6 @@ export function parseRngmas(value, receipts = {}) {
     participant,
     auras: [...auras],
     skins: [...skins],
-    frostfallKeepsake,
     retired: true,
   };
 }

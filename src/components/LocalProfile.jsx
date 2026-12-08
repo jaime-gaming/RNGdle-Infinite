@@ -91,6 +91,7 @@ export default function LocalProfile({
   progress,
   onAction,
   onContinue,
+  onOpenCloudAccount = null,
   onProfileDeleted,
   cloudAccount = null,
   preserveGuestProgress = false,
@@ -318,7 +319,7 @@ export default function LocalProfile({
 
   async function saveDiscordSettings(event) {
     event?.preventDefault();
-    if (discordBusy || !profile) return;
+    if (discordBusy || !profile || !cloudAccount) return;
     const raw = discordDraft.trim();
     const cleaned = raw ? sanitizeDiscordHandle(raw) : "";
     if (raw && !cleaned) {
@@ -351,6 +352,12 @@ export default function LocalProfile({
 
   async function shareBestRollDiscord(best) {
     if (discordShareBusy || !best || !profile) return;
+    if (!cloudAccount) {
+      setDiscordShareNote(
+        "Sign in to a Cloud Account to share rolls to Discord.",
+      );
+      return;
+    }
     setDiscordShareBusy(true);
     setDiscordShareNote("");
     try {
@@ -374,11 +381,9 @@ export default function LocalProfile({
         setDiscordShareNote(result.error);
       } else if (result.ok) {
         setDiscordShareNote(
-          result.reason === "guest"
-            ? "Formatted roll copied for Discord (sign in when direct posting is enabled)."
-            : result.reason === "unconfigured"
-              ? "Formatted roll copied — paste it into Discord. Direct server posting is not connected yet."
-              : "Formatted roll copied to clipboard for Discord.",
+          result.reason === "unconfigured"
+            ? "Formatted roll copied — paste it into Discord. Direct server posting is not connected yet."
+            : "Formatted roll copied to clipboard for Discord.",
         );
       } else {
         setDiscordShareNote("Could not share or copy this roll right now.");
@@ -629,8 +634,10 @@ export default function LocalProfile({
             <NameEventBadges
               selectedIds={selectedNameBadges}
               verifiedIds={verifiedEvents}
-              discordHandle={profile.discordHandle ?? ""}
-              showDiscordBadge={Boolean(profile.showDiscordBadge)}
+              discordHandle={cloudAccount ? (profile.discordHandle ?? "") : ""}
+              showDiscordBadge={
+                Boolean(cloudAccount) && Boolean(profile.showDiscordBadge)
+              }
             />
           )}
         </span>
@@ -916,61 +923,85 @@ export default function LocalProfile({
               )}
             </section>
           )}
-          {canEdit && (
-            <form
-              className="profile-discord-editor"
-              onSubmit={saveDiscordSettings}
-            >
-              <label htmlFor="profile-discord-handle">
-                Discord badge (optional)
-              </label>
-              <div className="profile-discord-row">
-                <input
-                  id="profile-discord-handle"
-                  type="text"
-                  value={discordDraft}
-                  maxLength={33}
-                  placeholder="username (without @)"
-                  onChange={(event) => {
-                    setDiscordDraft(event.target.value);
-                    setDiscordNote("");
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="secondary-button"
-                  disabled={discordBusy}
-                >
-                  {discordBusy ? "Saving…" : "Save"}
-                </button>
-              </div>
-              <label className="profile-discord-toggle">
-                <input
-                  type="checkbox"
-                  checked={discordShowDraft}
-                  disabled={!discordDraft.trim()}
-                  onChange={(event) => {
-                    setDiscordShowDraft(event.target.checked);
-                    setDiscordNote("");
-                  }}
-                />
-                <span>
-                  Show my Discord username badge on my profile &amp; shared
-                  rolls
-                </span>
-              </label>
-              <p className="profile-description-note">
-                Your Discord tag saves on your profile now. Direct roll posting
-                turns on automatically once the server webhook is connected —
-                until then, Share copies a Discord-ready highlight.
-              </p>
-              {discordNote && (
-                <p className="profile-description-note" role="status">
-                  {discordNote}
+          {canEdit &&
+            (cloudAccount ? (
+              <form
+                className="profile-discord-editor"
+                onSubmit={saveDiscordSettings}
+              >
+                <label htmlFor="profile-discord-handle">
+                  Discord badge (optional · Cloud Account)
+                </label>
+                <div className="profile-discord-row">
+                  <input
+                    id="profile-discord-handle"
+                    type="text"
+                    value={discordDraft}
+                    maxLength={33}
+                    placeholder="username (without @)"
+                    onChange={(event) => {
+                      setDiscordDraft(event.target.value);
+                      setDiscordNote("");
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="secondary-button"
+                    disabled={discordBusy}
+                  >
+                    {discordBusy ? "Saving…" : "Save"}
+                  </button>
+                </div>
+                <label className="profile-discord-toggle">
+                  <input
+                    type="checkbox"
+                    checked={discordShowDraft}
+                    disabled={!discordDraft.trim()}
+                    onChange={(event) => {
+                      setDiscordShowDraft(event.target.checked);
+                      setDiscordNote("");
+                    }}
+                  />
+                  <span>
+                    Show my Discord username badge on my profile &amp; shared
+                    rolls
+                  </span>
+                </label>
+                <p className="profile-event-hint">
+                  Sharing rolls to Discord works automatically with your Cloud
+                  Account using your RNGdle profile name — adding a Discord
+                  username badge is completely optional.
                 </p>
-              )}
-            </form>
-          )}
+                {discordNote && (
+                  <p className="profile-description-note" role="status">
+                    {discordNote}
+                  </p>
+                )}
+              </form>
+            ) : (
+              <section
+                className="profile-discord-editor is-cloud-gated"
+                data-testid="discord-cloud-gate"
+              >
+                <span className="profile-event-label">
+                  Discord badge &amp; roll sharing (Cloud Account)
+                </span>
+                <p className="profile-event-hint">
+                  Sign in to a Cloud Account to share rolls directly to Discord
+                  and optionally display a Discord username badge on your
+                  profile.
+                </p>
+                {typeof onOpenCloudAccount === "function" && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={onOpenCloudAccount}
+                  >
+                    Open Cloud Account
+                  </button>
+                )}
+              </section>
+            ))}
           <div className="profile-actions">
             {canContinue ? (
               <button className="primary-button" onClick={onContinue}>
@@ -1048,7 +1079,7 @@ export default function LocalProfile({
             <>
               <ProfileRecord
                 record={record}
-                onShareBestDiscord={shareBestRollDiscord}
+                onShareBestDiscord={cloudAccount ? shareBestRollDiscord : null}
                 discordBusy={discordShareBusy}
               />
               {discordShareNote && (

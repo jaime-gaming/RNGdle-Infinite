@@ -358,7 +358,7 @@ test("a pending draw survives navigation without creating a duplicate roll", asy
     const response = await route.fetch();
     await route.fulfill({
       response,
-      body: `const originalSend=self.postMessage.bind(self); self.postMessage=(message)=>{if(message.result) fetch('/__test-release').then(()=>originalSend(message));else originalSend(message);};\n${await response.text()}`,
+      body: `const originalSend=self.postMessage.bind(self); let heldOnce=false; self.postMessage=(message)=>{if(message.result && !message.result.scoringReady && message.result.scoringReady !== false && !heldOnce){heldOnce=true; fetch('/__test-release').then(()=>originalSend(message));}else originalSend(message);};\n${await response.text()}`,
     });
   });
   await page.goto("/");

@@ -93,9 +93,9 @@ export async function run() {
   const parsed = parseAndRepairProgress(legacyRaw).progress;
   check(
     parsed.rngmas.participant === true &&
-      parsed.rngmas.frostfallKeepsake === true &&
+      parsed.rngmas.frostfallKeepsake === undefined &&
       parsed.events["rngmas-2026"]?.at === Date.UTC(2026, 11, 1, 10),
-    "legacy RNGmas participation and Frostfall keepsake are preserved and backfilled",
+    "legacy RNGmas participation is preserved and Frostfall keepsake theme is stripped",
   );
   check(
     parsed.owned.includes("rngmas-star") &&
@@ -121,10 +121,9 @@ export async function run() {
     profile: parsed.profile,
   });
   check(
-    preserved.rngmas.frostfallKeepsake === true &&
-      preserved.rngmas.participant === true &&
+    preserved.rngmas.participant === true &&
       preserved.events["rngmas-2026"]?.at === Date.UTC(2026, 11, 1, 10),
-    "preservePermanentCosmetics retains Frostfall keepsake and internal event flag",
+    "preservePermanentCosmetics retains internal RNGmas participation flag",
   );
 
   const fresh = {
@@ -150,12 +149,7 @@ export async function run() {
   act(() =>
     menuRoot.render(
       <SettingsProvider>
-        <AppearanceMenu
-          theme="dark"
-          onTheme={() => {}}
-          passActive={false}
-          frostfallKeepsake
-        />
+        <AppearanceMenu theme="dark" onTheme={() => {}} passActive={false} />
       </SettingsProvider>,
     ),
   );
@@ -164,9 +158,8 @@ export async function run() {
   await settle();
   const menuText = menuHost.textContent ?? "";
   check(
-    /Frostfall \(keepsake\)/i.test(menuText) &&
-      !/Frostfall mode/i.test(menuText),
-    "AppearanceMenu renders earned Frostfall keepsake and omits retired Frostfall mode",
+    !/Frostfall/i.test(menuText) && !/Frostfall mode/i.test(menuText),
+    "AppearanceMenu omits retired Frostfall keepsake and Frostfall mode",
   );
   act(() => menuRoot.unmount());
 

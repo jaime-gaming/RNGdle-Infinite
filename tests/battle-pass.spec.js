@@ -97,7 +97,7 @@ test("pass progression targets a season-long pace and avoids extreme mission goa
   expect(BATTLE_PASS_LEVELS * BPEP_PER_LEVEL).toBe(15_000);
   expect(BATTLE_PASS_MAX_XP).toBe(15_000);
   expect(BATTLE_PASS_OVERFLOW_EP_PER_BPEP).toBe(0);
-  expect(BATTLE_PASS_OVERFLOW_CHEST_ID).toBe("chest-s3-common");
+  expect(BATTLE_PASS_OVERFLOW_CHEST_ID).toBe("chest-s3-upgradable");
   expect(BATTLE_PASS_OVERFLOW_CHEST_BPEP).toBe(500);
   expect(passOverflowEP(BATTLE_PASS_MAX_XP, 500)).toBe(0);
   expect(
@@ -292,7 +292,9 @@ test("only BPEP beyond the finished track counts toward overflow Common Chests",
   expect(claimed.balance).toBe(0);
   expect(claimed.totalEarned).toBe(0);
   expect(claimed.cycleEarnedEP).toBe(0);
-  expect(claimed.chests?.banked?.["chest-s3-common"] ?? 0).toBe(expectedChests);
+  expect(claimed.chests?.banked?.["chest-s3-upgradable"] ?? 0).toBe(
+    expectedChests,
+  );
   expect(claimed.history.at(-1)).toMatchObject({
     type: "pass-mission",
     bpep: mission.reward,
@@ -304,7 +306,7 @@ test("only BPEP beyond the finished track counts toward overflow Common Chests",
   });
 });
 
-test("online rolls advance post-track overflow and bank a Common Chest every 500 BPEP once", () => {
+test("online rolls advance post-track overflow and bank an Upgradable Season 3 Chest every 500 BPEP once", () => {
   const pass = readyPass();
   pass.xp = BATTLE_PASS_MAX_XP;
   pass.overflow = BATTLE_PASS_OVERFLOW_CHEST_BPEP - 1;
@@ -320,10 +322,10 @@ test("online rolls advance post-track overflow and bank a Common Chest every 500
   expect(settled.battlePass.overflow).toBe(BATTLE_PASS_OVERFLOW_CHEST_BPEP);
   expect(settled.balance).toBe(rollEP);
   expect(settled.cycleEarnedEP).toBe(rollEP);
-  expect(settled.chests.banked["chest-s3-common"]).toBe(1);
-  expect(applyProgress(settled, action).chests.banked["chest-s3-common"]).toBe(
-    1,
-  );
+  expect(settled.chests.banked["chest-s3-upgradable"]).toBe(1);
+  expect(
+    applyProgress(settled, action).chests.banked["chest-s3-upgradable"],
+  ).toBe(1);
 });
 
 test("premium is an EP purchase, survives reload, and cannot be bought twice", () => {
@@ -471,7 +473,7 @@ test("premium purchase from the pass routes to Shop and is completed in More", a
     .toBe(true);
 });
 
-test("the completed pass shows its automatic BPEP to EP bonus", async ({
+test("the completed pass shows its post-level-30 overflow chest progression", async ({
   page,
 }) => {
   const pass = readyPass();
@@ -483,10 +485,12 @@ test("the completed pass shows its automatic BPEP to EP bonus", async ({
 
   const bonus = page.getByTestId("pass-overflow-reward");
   await expect(bonus).toHaveClass(/is-active/);
-  await expect(bonus).toContainText("Past level 30");
-  await expect(bonus).toContainText("100 EP per BPEP");
+  await expect(bonus).toContainText("Level 30 & beyond");
   await expect(bonus).toContainText(
-    "goes straight into your wallet at 100 EP per BPEP",
+    "Every 500 extra BPEP banks 1 Upgradable Season 3 Chest.",
+  );
+  await expect(bonus).toContainText(
+    "0 / 500 BPEP to next Upgradable Season 3 Chest",
   );
 });
 
@@ -514,24 +518,22 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
   await page
     .getByRole("button", { name: "Inspect level 1 free reward" })
     .click();
-  const rewardDialog = page.getByRole("dialog", { name: "+4,000 EP" });
+  const rewardDialog = page.getByRole("dialog", { name: "+5,000 EP" });
   await expect(rewardDialog).toBeVisible();
   await expect(rewardDialog.locator(".pass-inspection-icon")).toBeVisible();
   await expect(rewardDialog.locator(".pass-inspection-track")).toHaveText(
     "Level 1 · free track",
   );
-  await expect(rewardDialog).toContainText("4,000 EP is added to your wallet");
+  await expect(rewardDialog).toContainText("5,000 EP is added to your wallet");
   await page.getByRole("button", { name: "Close reward details" }).click();
   await page
     .getByRole("button", { name: "Inspect level 30 premium reward" })
     .click();
-  await expect(page.locator(".pass-inspection")).toContainText("Polar Crown");
   await expect(page.locator(".pass-inspection")).toContainText(
-    "winter star above an emerald frost crown",
+    "Upgradable Season 3 Chest",
   );
-  await expect(page.locator(".pass-inspection .number-box")).toHaveAttribute(
-    "data-cosmetic",
-    "pass-polar-crown",
+  await expect(page.locator(".pass-inspection")).toContainText(
+    "Draws a Common+ 6-digit number with Season 3 rewards",
   );
   await page.getByRole("button", { name: "Close reward details" }).click();
 
@@ -561,7 +563,7 @@ test("the pass page claims a reward and stays vertical on a phone", async ({
   ).toBeGreaterThan(160);
   expect(
     await passHero
-      .locator(".winter-countdown")
+      .locator(".pass-hero-stats")
       .evaluate((node) => node.getBoundingClientRect().width),
   ).toBeGreaterThan(200);
   expect(
@@ -1072,7 +1074,7 @@ test("before the first season the pass shows its opening date and locks Shop pur
     page.getByRole("heading", { name: "The pass opens soon" }),
   ).toBeVisible();
   await expect(page.locator(".pass-hero")).toContainText(
-    "Quiet Frost starts Jan 2, 2027 UTC",
+    "Chests, Chests, Chests! starts Jan 3, 2027 UTC",
   );
   await expect(
     page.getByRole("button", { name: /Unlock in Shop/ }),
@@ -1090,17 +1092,17 @@ test("past level 30 overflow accumulates toward Common Chests without replaying 
   };
   const first = applyProgress(state, roll("posttrack-1", at));
   expect(first.battlePass.overflow).toBe(500);
-  expect(first.chests.banked["chest-s3-common"]).toBe(1);
+  expect(first.chests.banked["chest-s3-upgradable"]).toBe(1);
   expect(first.balance).toBe(evaluate(1337).totalEP);
 
   const repeat = applyProgress(first, roll("posttrack-1", at));
   expect(repeat.balance).toBe(first.balance);
   expect(repeat.battlePass.overflow).toBe(500);
-  expect(repeat.chests.banked["chest-s3-common"]).toBe(1);
+  expect(repeat.chests.banked["chest-s3-upgradable"]).toBe(1);
 
   const second = applyProgress(first, roll("posttrack-2", at + 1_000));
   expect(second.battlePass.overflow).toBe(501);
-  expect(second.chests.banked["chest-s3-common"]).toBe(1);
+  expect(second.chests.banked["chest-s3-upgradable"]).toBe(1);
   expect(second.balance).toBe(first.balance + evaluate(1337).totalEP);
 });
 

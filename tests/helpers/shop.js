@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { waitForApp } from "./app.js";
 import {
   SHOP_SECTIONS,
   productById,
@@ -50,6 +51,9 @@ export async function openShelfFor(page, id) {
   const shelf = shelfForProduct(id);
   const label = shelfLabel(shelf);
 
+  if (page.__clockPaused) {
+    await waitForApp(page);
+  }
   if (await page.locator(`#shop-${shelf}`).count()) {
     await openFamilyFor(page, id);
     return shelf;
@@ -61,11 +65,24 @@ export async function openShelfFor(page, id) {
       .getByRole("navigation")
       .getByRole("button", { name: "Shop", exact: true })
       .click();
+    if (page.__clockPaused) {
+      await waitForApp(page);
+    }
+  }
+  if (
+    page.__clockPaused &&
+    !(await hub.isVisible()) &&
+    !(await others.isVisible())
+  ) {
+    await waitForApp(page);
   }
   await expect(hub.or(others)).toBeVisible();
   if (await hub.isVisible())
     await hub.getByRole("link", { name: label, exact: true }).click();
   else await others.getByRole("link", { name: label, exact: true }).click();
+  if (page.__clockPaused) {
+    await waitForApp(page);
+  }
   await expect(page.locator(`#shop-${shelf}`)).toBeVisible();
   await openFamilyFor(page, id);
   return shelf;

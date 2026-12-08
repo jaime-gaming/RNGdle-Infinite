@@ -1,8 +1,22 @@
 import { test as base, expect } from "@playwright/test";
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  context: async ({ context }, use) => {
+    let clockHolder = null;
+    const origNewPage = context.newPage.bind(context);
+    context.newPage = async (...args) => {
+      const p = await origNewPage(...args);
+      p.__sharedClockHolder = () => clockHolder;
+      return p;
+    };
+    context.__setClockHolder = (p) => {
+      clockHolder = p;
+    };
+    await use(context);
+  },
+  page: async ({ page, context }, use) => {
     await page.clock.install();
+    context.__setClockHolder?.(page);
     await use(page);
   },
 });

@@ -3,6 +3,7 @@ import { mockOperationalStatus } from "../tests/helpers/status.js";
 import fs from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { emptyProgress, PROGRESS_KEY } from "../src/progress.js";
+import { LOCAL_PLAY_KEY } from "../src/local-play.js";
 import { AUTO_ROLL_KEY } from "../src/auto-roll.js";
 import { SAVE_HISTORY_KEY, SAVE_VAULT_KEY } from "../src/save-vault.js";
 import { allBadgeMetadata } from "../src/infinite-badges.js";
@@ -117,7 +118,7 @@ async function seed(page, logo) {
     copies: [
       {
         id: "screenshot-daily-copy",
-        at: Date.UTC(2026, 10, 3, 16, 30, 0),
+        at: Date.UTC(2027, 0, 5, 16, 30, 0),
         profileId: save.profile.id,
         owner: null,
         reason: "Earlier saved progress",
@@ -130,6 +131,7 @@ async function seed(page, logo) {
     ([
       key,
       value,
+      localPlayKey,
       autoRollPrefix,
       historyKey,
       historyValue,
@@ -137,6 +139,8 @@ async function seed(page, logo) {
       vaultValue,
     ]) => {
       localStorage.setItem(key, value);
+      localStorage.setItem(localPlayKey, "1");
+      localStorage.setItem("rng-preview-account-v07-8", "1");
       localStorage.setItem(historyKey, historyValue);
       localStorage.setItem(vaultKey, vaultValue);
 
@@ -148,6 +152,7 @@ async function seed(page, logo) {
     [
       PROGRESS_KEY,
       JSON.stringify(save),
+      LOCAL_PLAY_KEY,
       AUTO_ROLL_KEY,
       SAVE_HISTORY_KEY,
       savedCopies,

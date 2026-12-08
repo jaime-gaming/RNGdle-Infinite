@@ -7,7 +7,7 @@ import {
   preservePermanentCosmetics,
 } from "../src/progress.js";
 import { RNGWEEN_ID } from "../src/rngween.js";
-import { RNGMAS_ID, RNGMAS_START, adventRewardFor } from "../src/rngmas.js";
+import { RNGMAS_ID, RNGMAS_START, legacyAdventReward } from "../src/rngmas.js";
 import {
   emptyRngweenLimited,
   limitedRewardIds,
@@ -186,7 +186,7 @@ test("a first sync with no displaced copy needs no previous save", () => {
   expect(preservePermanentCosmetics(undefined, cloud)).toBe(cloud);
 });
 
-test("RNGmas participation is recorded and legacy RNGween attendance remains read-only", () => {
+test("retired RNGmas participation and legacy RNGween attendance remain read-only", () => {
   const clean = emptyProgress();
   expect(clean.events[RNGWEEN_ID]).toBeUndefined();
   expect(clean.events[RNGMAS_ID]).toBeUndefined();
@@ -197,18 +197,23 @@ test("RNGmas participation is recorded and legacy RNGween attendance remains rea
       at: Date.UTC(2026, 9, 24),
     }),
   ).toThrow(/Unknown progress action/);
+  expect(() =>
+    applyProgress(
+      { ...clean, profile },
+      {
+        type: "claim-advent",
+        day: 1,
+        at: RNGMAS_START + 60_000,
+      },
+    ),
+  ).toThrow(/Unknown progress action/);
 
-  const participating = applyProgress(
-    { ...clean, profile },
-    {
-      type: "claim-advent",
-      day: 1,
-      at: RNGMAS_START + 60_000,
-    },
-  );
-  expect(participating.events[RNGMAS_ID]).toEqual({
-    at: RNGMAS_START + 60_000,
-  });
+  const participating = {
+    ...clean,
+    profile,
+    events: { [RNGMAS_ID]: { at: RNGMAS_START + 60_000 } },
+    rngmas: { id: RNGMAS_ID, claimed: [1] },
+  };
   expect(
     parseProgress(JSON.stringify(participating)).events[RNGMAS_ID],
   ).toEqual(participating.events[RNGMAS_ID]);
@@ -218,7 +223,7 @@ test("Fresh Start keeps event records and participation but clears ordinary hist
   const save = retiredEventSave();
   save.ultraRebirths = 3;
   save.events[RNGMAS_ID] = { at: RNGMAS_START + 60_000 };
-  const reward = adventRewardFor(1);
+  const reward = legacyAdventReward(1);
   save.history.push(
     {
       id: "ordinary-roll",

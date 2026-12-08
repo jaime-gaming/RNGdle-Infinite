@@ -37,13 +37,15 @@ test("the live Season 3 pass has Chests, Chests, Chests! rewards and Season 3 Ch
   const level30 = passRewardsFor("season-3").find((row) => row.level === 30);
   expect(level30.free).toMatchObject({
     kind: "chest",
-    chestId: "chest-s3-common",
+    chestId: "chest-s3-upgradable",
     count: 1,
+    upgradable: true,
   });
   expect(level30.premium).toMatchObject({
     kind: "chest",
-    chestId: "chest-s3-common",
+    chestId: "chest-s3-upgradable",
     count: 1,
+    upgradable: true,
   });
   const freeChests = passRewardsFor("season-3").filter(
     (row) => row.free.kind === "chest",
@@ -96,12 +98,12 @@ test("claims and receipt repair restore the live season without leaking Season 3
     ).toThrow(/not ready/);
   }
   expect(state.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
-  expect(state.owned).not.toContain("chest-s3-common");
-  expect(state.chests.banked["chest-s3-common"]).toBe(2);
+  expect(state.owned).not.toContain("chest-s3-upgradable");
+  expect(state.chests.banked["chest-s3-upgradable"]).toBe(2);
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));
   expect(repaired.owned).toEqual(expect.arrayContaining(cosmetics("season-3")));
-  expect(repaired.owned).not.toContain("chest-s3-common");
-  expect(repaired.chests.banked["chest-s3-common"]).toBe(2);
+  expect(repaired.owned).not.toContain("chest-s3-upgradable");
+  expect(repaired.chests.banked["chest-s3-upgradable"]).toBe(2);
 
   const s2Save = {
     ...ready("season-2"),
@@ -152,7 +154,7 @@ test("Season 3 pass displays Chests, Chests, Chests! rewards only", async ({
     page.getByText("Gilded Seam", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Common Chest", { exact: true }).first(),
+    page.locator(".pass-reward-name", { hasText: "Season 3 Chest" }).first(),
   ).toBeVisible();
   await expect(page.getByText("Snowglobe", { exact: true })).toHaveCount(0);
   await expect(

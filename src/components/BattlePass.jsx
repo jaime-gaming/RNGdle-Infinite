@@ -44,7 +44,7 @@ import {
   bankedChestCount,
   buildChestUpgrade,
   chestById,
-  seasonalChestsForSeason,
+  seasonalBankableChestsForSeason,
   tierLabel,
 } from "../chests.js";
 import { waitText } from "../tasks.js";
@@ -175,7 +175,7 @@ export default function BattlePass({
   const overflowChestId = passOverflowChestId(season.id);
   const overflowChestDef = chestById.get(overflowChestId);
   const overflowChestName = overflowChestDef?.name ?? "Season Chest";
-  const seasonChestDefs = seasonalChestsForSeason(season.id);
+  const seasonChestDefs = seasonalBankableChestsForSeason(season.id);
   const bankedSeasonChests = seasonChestDefs.filter(
     (entry) => bankedChestCount(progress.chests, entry.id) > 0,
   );
@@ -525,8 +525,10 @@ export default function BattlePass({
               <b>{overflowChestName}</b>. Online rolls and pass missions after
               Level {BATTLE_PASS_LEVELS} keep earning BPEP and automatically
               bank another <b>{overflowChestName}</b> every{" "}
-              {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP. Seasonal chests
-              cannot be bought and stay banked across Rebirth.
+              {count(BATTLE_PASS_OVERFLOW_CHEST_BPEP)} BPEP — each one opens
+              with 4 clicks to upgrade its rarity (Common &rarr; Rare &rarr;
+              Epic). Seasonal chests cannot be bought and stay banked across
+              Rebirth.
             </p>
             <div className="pass-overflow-progress">
               <progress

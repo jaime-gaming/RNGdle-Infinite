@@ -257,10 +257,10 @@ test("the rebirth page tells the truth about the pass and the prism look", async
   // gate is never understated.
   const ladder = page.locator(".rebirth-ladder li").first();
   await expect(ladder.locator(".rebirth-rung-percent")).toHaveText(
-    "20% of the collection",
+    "25% of the collection",
   );
   await expect(ladder.locator(".rebirth-rung-badges")).toContainText(
-    "49 badges",
+    "61 badges",
   );
 });
 

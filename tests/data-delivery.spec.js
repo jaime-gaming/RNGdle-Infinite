@@ -24,7 +24,7 @@ test("a cache-busted download recovers without a reload", async ({ page }) => {
       : "badge";
     const fresh = getTable(kind);
     const stale = Buffer.from(fresh);
-    stale[9] ^= 1;
+    stale[10] ^= 1;
     deliveries++;
     await route.fulfill({
       status: 200,
@@ -36,13 +36,13 @@ test("a cache-busted download recovers without a reload", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "GENERATE", exact: true }),
   ).toBeEnabled();
-  expect(deliveries).toBe(4);
   await page.getByRole("button", { name: "GENERATE", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".roll-experience")).toHaveAttribute(
     "data-phase",
     "complete",
   );
+  expect(deliveries).toBe(4);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

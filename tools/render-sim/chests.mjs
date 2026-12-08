@@ -117,8 +117,9 @@ export async function run() {
     "ChestsShelf renders all 5 shop chest cards in native .shop-card markup",
   );
   check(
-    shelfHost.querySelectorAll(".chest-seasonal-pill").length === 1,
-    "ChestsShelf surfaces banked seasonal pass chests without buy buttons",
+    shelfHost.querySelectorAll(".chest-seasonal-pill").length === 1 &&
+      !shelfHost.querySelector(".chest-pity-strip"),
+    "ChestsShelf surfaces banked seasonal pass chests without buy buttons or pity UI",
   );
   check(
     !/\b6\s+rolls\b/i.test(shelfHost.textContent ?? ""),
@@ -149,8 +150,9 @@ export async function run() {
     shelfHost.querySelectorAll("[data-odds-tier]").length ===
       CHEST_REWARD_TIERS.length &&
       shelfHost.querySelectorAll("[data-odds-aura]").length ===
-        CHEST_AURAS.length,
-    "ChestOddsPage lists all reward tiers and exclusive vault auras",
+        CHEST_AURAS.length &&
+      !shelfHost.querySelector("#odds-pity-title"),
+    "ChestOddsPage lists all reward tiers and exclusive vault auras without pity UI",
   );
   act(() => shelfRoot.unmount());
 
@@ -214,10 +216,10 @@ export async function run() {
     draw,
   });
   check(
-    state.balance === 520_000 &&
+    state.balance === 500_000 &&
       state.pendingChest?.digits.length === CHEST_DIGIT_COUNT &&
       state.pendingChest?.granted === null,
-    "buying Rare Chest deducts 480,000 EP and stores 1 six-digit pending number",
+    "buying Rare Chest deducts 500,000 EP and stores 1 six-digit pending number",
   );
 
   let badBuyRejected = false;
@@ -282,7 +284,7 @@ export async function run() {
   check(
     state.pendingChest?.revealed.every(Boolean) &&
       state.pendingChest?.granted !== null,
-    "revealing all 6 single digits unlocks the single chest reward",
+    "revealing all 6 single digits locks the combination and prepares the chest reward",
   );
   const repeatCheck = applyProgress(state, {
     type: "chest-reveal-slot",
@@ -291,7 +293,15 @@ export async function run() {
   });
   check(repeatCheck === state, "digit reveal is idempotent (no double-credit)");
 
-  await settle(1000);
+  const unlockBtn = openHost.querySelector(
+    '[data-testid="chest-unlock-button"]',
+  );
+  check(
+    !!unlockBtn && !openHost.querySelector('[data-testid="chest-reward-card"]'),
+    "chest pauses at primed state after 6 digits and requires manual Unlock chest click",
+  );
+  act(() => unlockBtn?.click());
+  await settle(2850);
 
   const midReparse = parseAndRepairProgress(JSON.stringify(state));
   check(
@@ -308,21 +318,22 @@ export async function run() {
   const collectBtn = openHost.querySelector(".chest-collect-button");
   check(
     !!collectBtn &&
-      !!openHost.querySelector('[data-testid="chest-reward-card"]'),
-    "chest opens, displays reward card and shows Collect & close button",
+      !!openHost.querySelector('[data-testid="chest-reward-card"]') &&
+      !openHost.querySelector(".chest-pity-badge"),
+    "chest opens after suspense sequence, displays reward card without pity badge, and shows Collect & close button",
   );
   act(() => collectBtn?.click());
   await settle();
   check(
     state.pendingChest === null &&
       state.chests.opened === 1 &&
-      state.chests.spent === 480_000,
+      state.chests.spent === 500_000,
     "completing the chest clears pendingChest and logs lifetime stats",
   );
 
   const tally = tallyEntries(state.history);
   check(
-    tally.rolls === 0 && tally.spent === 480_000,
+    tally.rolls === 0 && tally.spent === 500_000,
     "history tally counts chest-open only in spent, leaving roll totals pure",
   );
 
@@ -401,12 +412,12 @@ export async function run() {
   await settle();
   check(
     !!upgHost.querySelector(".chest-vault.chest-upgrade-vault") &&
-      !!upgHost.querySelector(".chest-mini-bezel") &&
-      upgHost.querySelectorAll(".chest-mini-slot").length ===
-        CHEST_DIGIT_COUNT &&
+      !!upgHost.querySelector(".chest-upgrade-ladder") &&
+      upgHost.querySelectorAll(".chest-upgrade-seal-slot").length ===
+        CHEST_UPGRADE_CLICKS &&
       !upgHost.querySelector(".chest-mute-button") &&
       !openHost.querySelector(".chest-mute-button"),
-    "ChestUpgrade renders the same vault chest with 6 decorative digit slots and zero mute/audio controls",
+    "ChestUpgrade renders the rarity ladder, 4 forge seal slots, and zero mute/audio controls",
   );
   for (let i = 0; i < CHEST_UPGRADE_CLICKS; i += 1) {
     const vaultBtn = upgHost.querySelector(

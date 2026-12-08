@@ -1,15 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import {
-  Check,
-  ChevronDown,
-  Monitor,
-  Moon,
-  Snowflake,
-  Sun,
-  Sunrise,
-} from "lucide-react";
+import { Check, ChevronDown, Monitor, Moon, Sun, Sunrise } from "lucide-react";
 import { BATTLE_PASS_TEMPORARY_THEMES } from "../battle-pass.js";
-import { FROSTFALL_KEEPSAKE_THEME } from "../rngmas.js";
 import { ChestMark } from "./game-icons.jsx";
 import "../appearance.css";
 
@@ -27,12 +18,7 @@ const ALL_TEMPORARY_THEME_IDS = new Set(
   BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
 );
 
-export default function AppearanceMenu({
-  theme,
-  onTheme,
-  passActive = false,
-  frostfallKeepsake = false,
-}) {
+export default function AppearanceMenu({ theme, onTheme, passActive = false }) {
   const [open, setOpen] = useState(false);
   const host = useRef(null);
   const trigger = useRef(null);
@@ -45,17 +31,7 @@ export default function AppearanceMenu({
         TEMPORARY_THEME_ICONS[entry.id] ?? Sunrise,
       ])
     : [];
-  const permanentOptions = frostfallKeepsake
-    ? [
-        ...THEMES,
-        [
-          FROSTFALL_KEEPSAKE_THEME.id,
-          `${FROSTFALL_KEEPSAKE_THEME.label} (keepsake)`,
-          Snowflake,
-        ],
-      ]
-    : THEMES;
-  const options = [...permanentOptions, ...temporaryOptions];
+  const options = [...THEMES, ...temporaryOptions];
 
   const effective = options.some(([value]) => value === theme)
     ? theme
@@ -150,7 +126,7 @@ export default function AppearanceMenu({
           }}
         >
           <p className="appearance-heading">Color theme</p>
-          {permanentOptions.map(([value, name, ThemeIcon]) => (
+          {THEMES.map(([value, name, ThemeIcon]) => (
             <button
               key={value}
               type="button"

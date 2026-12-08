@@ -112,8 +112,7 @@ export function prestigeBenefits(progress = {}) {
     {
       id: "ladder",
       title: "The ladder starts over",
-      detail:
-        "All six rebirths, their skills and their +2% each go back to zero. Climb it again before the next Prestige.",
+      detail: `All six rebirths, their skills and their +${Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% each go back to zero. Climb it again before the next Prestige.`,
     },
     {
       id: "legacy",

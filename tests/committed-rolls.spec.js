@@ -422,6 +422,7 @@ test("failed settlement is merged with later cross-tab spending rather than over
   await waitForApp(other);
   await buy(other, "starfall");
   await nav(page, "Shop");
+  await waitForApp(page);
   const starfallPrice = shopProducts.find((p) => p.id === "starfall").price;
   await expect(page.getByTestId("wallet-balance")).toHaveText(
     `${(500000 - starfallPrice + 4663).toLocaleString("en-US")} EP`,

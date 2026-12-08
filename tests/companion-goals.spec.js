@@ -121,7 +121,7 @@ test("a companion goal survives a rebirth, since companions go back in the wild"
     goalId: "kit",
     pets: ["pebble"],
     activePet: "pebble",
-    history: earned(300000),
+    history: earned(1250000),
   });
   const reborn = applyProgress(state, {
     type: "rebirth",

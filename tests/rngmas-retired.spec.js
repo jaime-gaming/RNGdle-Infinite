@@ -8,11 +8,11 @@ import {
 import { seedProgress, testProfile } from "./helpers/progress.js";
 import { waitForApp } from "./helpers/app.js";
 
-test("retired RNGmas saves keep permanent cosmetics, Frostfall keepsake, history, and internal participation flag", () => {
+test("retired RNGmas saves keep permanent cosmetics (including Frostbound aura), history, and internal participation flag while dropping Frostfall keepsake theme", () => {
   const raw = JSON.stringify({
     ...emptyProgress(),
     profile: testProfile,
-    owned: ["rngmas-star", "pass-snowglobe"],
+    owned: ["rngmas-star", "rngmas-frost", "pass-snowglobe"],
     rngmas: {
       id: "rngmas-2026",
       claimed: [1, 24],
@@ -50,13 +50,14 @@ test("retired RNGmas saves keep permanent cosmetics, Frostfall keepsake, history
 
   const parsed = parseAndRepairProgress(raw).progress;
   expect(parsed.rngmas.participant).toBe(true);
-  expect(parsed.rngmas.frostfallKeepsake).toBe(true);
+  expect(parsed.rngmas.frostfallKeepsake).toBeUndefined();
   expect(parsed.events["rngmas-2026"]).toEqual({
     at: Date.UTC(2026, 11, 1, 8),
   });
   expect(parsed.owned).toEqual(
     expect.arrayContaining([
       "rngmas-star",
+      "rngmas-frost",
       "rngmas-gingerbread",
       "rngmas-golden-ticket",
       "pass-snowglobe",
@@ -68,7 +69,7 @@ test("retired RNGmas saves keep permanent cosmetics, Frostfall keepsake, history
     ...emptyProgress(),
     profile: testProfile,
   });
-  expect(preserved.rngmas.frostfallKeepsake).toBe(true);
+  expect(preserved.owned).toContain("rngmas-frost");
   expect(preserved.events["rngmas-2026"]).toEqual({
     at: Date.UTC(2026, 11, 1, 8),
   });
@@ -87,27 +88,27 @@ test("retired RNGmas saves keep permanent cosmetics, Frostfall keepsake, history
   expect(fresh.events["rngmas-2026"]).toBeUndefined();
 });
 
-test("Frostfall keepsake appears in Appearance only when earned, with no active RNGmas UI", async ({
+test("Frostfall keepsake theme is removed from Appearance while keeping no active RNGmas UI", async ({
   page,
 }) => {
   await seedProgress(page, {
     profile: testProfile,
+    owned: ["rngmas-frost"],
     rngmas: {
       id: "rngmas-2026",
       participant: true,
-      auras: [],
+      auras: ["rngmas-frost"],
       skins: [],
-      frostfallKeepsake: true,
       retired: true,
     },
   });
   await page.goto("/shop");
   await waitForApp(page);
   await expect(page.locator('[data-shelf="rngmas"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: /^Appearance/i }).click();
   await expect(
-    page.getByRole("menuitemradio", { name: /Frostfall \(keepsake\)/i }),
-  ).toBeVisible();
+    page.getByRole("menuitemradio", { name: /Frostfall/i }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("menuitemcheckbox", { name: /Frostfall mode/i }),
   ).toHaveCount(0);

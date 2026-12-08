@@ -1,12 +1,6 @@
 (() => {
   const key = "rng-theme";
-  const allowed = new Set([
-    "light",
-    "dark",
-    "system",
-    "season-3-pass",
-    "rngmas-frost",
-  ]);
+  const allowed = new Set(["light", "dark", "system", "season-3-pass"]);
   let saved = null;
   try {
     saved = window.localStorage.getItem(key);
@@ -32,7 +26,6 @@
   let resolved = "light";
   if (choice === "dark") resolved = "dark";
   else if (choice === "system") resolved = prefersDark ? "dark" : "light";
-  else if (choice === "rngmas-frost") resolved = "dark";
   else if (choice === "season-3-pass") {
     const now = Date.now();
     const end = Date.UTC(2027, 0, 30, 0, 0, 0);
@@ -44,6 +37,7 @@
       resolved = prefersDark ? "dark" : "light";
     }
   }
+  delete document.documentElement.dataset.rngmasTheme;
   document.documentElement.dataset.theme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {

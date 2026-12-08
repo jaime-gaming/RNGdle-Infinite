@@ -1,8 +1,7 @@
-import { FROSTFALL_KEEPSAKE_THEME, frostfallAvailable } from "./rngmas.js";
-import "./frostfall-keepsake.css";
 import {
   bankedChestCount,
   buildChestDraw,
+  buildChestUpgrade,
   chestById,
   rollChestDrop,
 } from "./chests.js";
@@ -175,7 +174,6 @@ function isValidThemeChoice(value) {
     "dark",
     "system",
     ...BATTLE_PASS_TEMPORARY_THEMES.map((entry) => entry.id),
-    FROSTFALL_KEEPSAKE_THEME.id,
   ].includes(value);
 }
 
@@ -792,30 +790,20 @@ function App() {
     const passTheme = BATTLE_PASS_TEMPORARY_THEMES.find(
       (entry) => entry.id === theme,
     );
-    const isFrostfallSelected = theme === FROSTFALL_KEEPSAKE_THEME.id;
     const isPassTheme = passSeason.active && Boolean(passTheme);
-    const isRngmasTheme =
-      frostfallAvailable(session.rngmas) && isFrostfallSelected;
     const update = () => {
-      const resolved =
-        isPassTheme || isRngmasTheme
-          ? "dark"
-          : theme === "system" || isFrostfallSelected || passTheme
-            ? media.matches
-              ? "dark"
-              : "light"
-            : theme;
+      const resolved = isPassTheme
+        ? "dark"
+        : theme === "system" || passTheme
+          ? media.matches
+            ? "dark"
+            : "light"
+          : theme;
       document.documentElement.dataset.theme = resolved;
-      if (isRngmasTheme) document.documentElement.dataset.rngmasTheme = theme;
-      else delete document.documentElement.dataset.rngmasTheme;
+      delete document.documentElement.dataset.rngmasTheme;
       if (isPassTheme) document.documentElement.dataset.passTheme = theme;
       else delete document.documentElement.dataset.passTheme;
-      if (isRngmasTheme) {
-        document.documentElement.style.setProperty(
-          "--season-accent",
-          FROSTFALL_KEEPSAKE_THEME.accent,
-        );
-      } else if (isPassTheme) {
+      if (isPassTheme) {
         document.documentElement.style.setProperty(
           "--season-accent",
           passSeason.accent,
@@ -827,13 +815,7 @@ function App() {
       if (themeMeta) {
         themeMeta.setAttribute(
           "content",
-          isPassTheme
-            ? "#130f0a"
-            : isRngmasTheme
-              ? "#0e1726"
-              : resolved === "dark"
-                ? "#101317"
-                : "#fafafa",
+          isPassTheme ? "#130f0a" : resolved === "dark" ? "#101317" : "#fafafa",
         );
       }
       setAppliedTheme(resolved);
@@ -851,13 +833,7 @@ function App() {
       media.removeEventListener("change", update);
       window.removeEventListener("storage", onStorage);
     };
-  }, [
-    theme,
-    passSeason.index,
-    passSeason.active,
-    passSeason.accent,
-    session.rngmas?.frostfallKeepsake,
-  ]);
+  }, [theme, passSeason.index, passSeason.active, passSeason.accent]);
   useEffect(
     () => () => {
       clearTimeout(arrivalTimer.current);
@@ -989,6 +965,9 @@ function App() {
           : 0,
     );
 
+  const latestSessionRef = useRef(session);
+  latestSessionRef.current = session;
+
   const handleOpenChest = async (chestId, options = {}) => {
     if (openingChestId || session.pendingChest) return;
     const chest = chestById.get(chestId);
@@ -1025,6 +1004,24 @@ function App() {
     setOpeningChestId(chestId);
     try {
       const at = Math.ceil(gameNow());
+      if (useBanked && chest.upgradable && chest.seasonId) {
+        const upgrade = buildChestUpgrade(chest.seasonId, {
+          source: "overflow",
+          startedAt: at,
+        });
+        const startResult = await dispatch({
+          type: "chest-upgrade-start",
+          chestId: chest.id,
+          upgrade,
+          at,
+        });
+        if (startResult && startResult.ok === false) {
+          throw new Error(
+            startResult.message || "Could not start chest upgrade.",
+          );
+        }
+        return;
+      }
       const rawRolls = await generateChestRolls(chest.minTier, 1);
       const draw = buildChestDraw(chest.id, rawRolls, {
         owned: session.owned ?? [],
@@ -1081,12 +1078,13 @@ function App() {
         if (openImmediately) {
           const finalChest = chestById.get(upgrade.finalChestId);
           if (finalChest) {
+            const curSession = latestSessionRef.current;
             const rawRolls = await generateChestRolls(finalChest.minTier, 1);
             const draw = buildChestDraw(finalChest.id, rawRolls, {
-              owned: session.owned ?? [],
-              pets: session.pets ?? [],
+              owned: curSession.owned ?? [],
+              pets: curSession.pets ?? [],
               passActive: battlePassSeason(at).active,
-              pity: session.chests?.pity ?? null,
+              pity: curSession.chests?.pity ?? null,
             });
             const suffix =
               typeof crypto !== "undefined" &&
@@ -1307,7 +1305,6 @@ function App() {
             theme={theme}
             onTheme={selectTheme}
             passActive={passSeason.active}
-            frostfallKeepsake={session.rngmas?.frostfallKeepsake === true}
           />
           <button
             className="sign-in"
@@ -1930,6 +1927,7 @@ function App() {
                               Promise.resolve(null)
                             }
                             onContinue={() => navigate("roll")}
+                            onOpenCloudAccount={openAuth}
                             onProfileDeleted={() => {
                               setProfileName("");
                               history.replaceState(
@@ -2546,7 +2544,7 @@ if (!rootEl) {
       </ErrorBoundary>,
     );
   };
-  if (import.meta.env?.DEV) {
+  if (import.meta.env?.DEV && import.meta.env?.MODE !== "test") {
     import("./preview-seed.js")
       .then((module) => module.applyPreviewAccountResources())
       .catch((error) => {

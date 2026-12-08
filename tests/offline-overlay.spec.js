@@ -121,8 +121,10 @@ test("the small toast credits the same batch and dismisses itself", async ({
   expect(box.width).toBeLessThan(viewport.width);
   expect(box.height).toBeLessThan(viewport.height / 2);
 
+  await expect
+    .poll(async () => (await readSavedProgress(page)).offline.report)
+    .toBeNull();
   const saved = await readSavedProgress(page);
-  expect(saved.offline.report).toBeNull();
   expect(saved.batch ?? null).toBeNull();
   expect(saved.balance).toBeGreaterThan(0);
 
