@@ -458,11 +458,11 @@ test("online rolls can drop banked Shop and active-season chests while offline r
   expect(rollChestDrop(0, { seasonId: "season-3", passActive: true })).toBe(
     "chest-common",
   );
-  expect(rollChestDrop(0.016, { seasonId: "season-3", passActive: true })).toBe(
-    "chest-s3-common",
-  );
   expect(
-    rollChestDrop(0.016, { seasonId: "season-3", passActive: false }),
+    rollChestDrop(0.0046, { seasonId: "season-3", passActive: true }),
+  ).toBe("chest-s3-common");
+  expect(
+    rollChestDrop(0.0046, { seasonId: "season-3", passActive: false }),
   ).toBe(null);
   expect(rollChestDrop(0.99, { seasonId: "season-3", passActive: true })).toBe(
     null,

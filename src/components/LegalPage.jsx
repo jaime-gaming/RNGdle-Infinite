@@ -184,8 +184,13 @@ export default function LegalPage({ page, navigate }) {
             <h2>Public sharing</h2>
             <p>
               A Cloud profile appears publicly only if you choose to share it.
-              You decide what profile information to make visible and where to
-              share the link. You can turn public sharing off from your profile.
+              You decide what profile information to make visible (including
+              verified event badges and any optional Discord username badge) and
+              where to share the link. When you choose to share a roll to
+              Discord, only your username, optional Discord handle, roll number,
+              rarity, EP earned, badge count and timestamp are forwarded through
+              our Cloudflare Worker webhook. You can turn public sharing off
+              from your profile at any time.
             </p>
           </section>
           <section>

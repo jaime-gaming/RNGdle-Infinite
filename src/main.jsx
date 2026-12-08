@@ -7,6 +7,7 @@ import {
   rollChestDrop,
 } from "./chests.js";
 import ChestOpening from "./components/ChestOpening.jsx";
+import ChestUpgrade from "./components/ChestUpgrade.jsx";
 import React, {
   Suspense,
   lazy,
@@ -69,7 +70,7 @@ import {
   localPlayEnabled,
   LOCAL_PLAY_KEY,
 } from "./local-play.js";
-import { cloudAccountRequired } from "./firebase.js";
+import { cloudAccountRequired, firebaseAuth } from "./firebase.js";
 import { isCloudQuotaNotice } from "./cloud-quota.js";
 import { normalizedProfileName } from "./public-profile.js";
 import { useOffline } from "./use-offline";
@@ -1029,6 +1030,7 @@ function App() {
         owned: session.owned ?? [],
         pets: session.pets ?? [],
         passActive: battlePassSeason(at).active,
+        pity: session.chests?.pity ?? null,
       });
       const suffix =
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -1059,6 +1061,75 @@ function App() {
     cloudReady: cloud.ready,
     hasAccount: Boolean(auth.user),
   });
+
+  if (!loading && session.pendingChestUpgrade && !session.pendingChest) {
+    const upgrade = session.pendingChestUpgrade;
+    const finishUpgrade = async (openImmediately) => {
+      if (completingChest) return;
+      setCompletingChest(true);
+      try {
+        const at = Math.ceil(gameNow());
+        dispatch({ type: "chest-upgrade-complete", at });
+        if (openImmediately) {
+          const finalChest = chestById.get(upgrade.finalChestId);
+          if (finalChest) {
+            const rawRolls = await generateChestRolls(finalChest.minTier, 1);
+            const draw = buildChestDraw(finalChest.id, rawRolls, {
+              owned: session.owned ?? [],
+              pets: session.pets ?? [],
+              passActive: battlePassSeason(at).active,
+              pity: session.chests?.pity ?? null,
+            });
+            const suffix =
+              typeof crypto !== "undefined" &&
+              typeof crypto.randomUUID === "function"
+                ? crypto.randomUUID().slice(0, 8)
+                : Math.floor(randomUnit() * 1e9).toString(36);
+            dispatch({
+              type: "chest-buy",
+              id: `chest:${at}:${suffix}`,
+              chestId: finalChest.id,
+              useBanked: true,
+              at: at + 1,
+              draw,
+            });
+          }
+        }
+      } catch (error) {
+        notify({
+          kind: "error",
+          title: "Could not claim chest",
+          text: error?.message || "Please try again.",
+        });
+      } finally {
+        setCompletingChest(false);
+      }
+    };
+    return (
+      <>
+        <main className="chest-fullscreen-root">
+          <ChestUpgrade
+            pendingUpgrade={upgrade}
+            busy={completingChest}
+            onTap={() => {
+              try {
+                dispatch({ type: "chest-upgrade-tap" });
+              } catch (error) {
+                notify({
+                  kind: "error",
+                  title: "Tap failed",
+                  text: error?.message || "Please try again.",
+                });
+              }
+            }}
+            onBank={() => finishUpgrade(false)}
+            onOpenNow={() => finishUpgrade(true)}
+          />
+        </main>
+        <Toasts items={toasts} onDismiss={dismiss} />
+      </>
+    );
+  }
 
   if (!loading && session.pendingChest) {
     return (
@@ -1639,6 +1710,10 @@ function App() {
                 key={epoch}
                 progress={session}
                 cloudUser={!!auth.user}
+                getIdToken={() =>
+                  firebaseAuth?.currentUser?.getIdToken() ??
+                  Promise.resolve(null)
+                }
                 navigate={navigate}
                 openSignup={openAuth}
                 openBadge={openBadge}
@@ -1839,6 +1914,10 @@ function App() {
                             profile={session.profile}
                             progress={session}
                             onAction={dispatch}
+                            getIdToken={() =>
+                              firebaseAuth?.currentUser?.getIdToken() ??
+                              Promise.resolve(null)
+                            }
                             onContinue={() => navigate("roll")}
                             onProfileDeleted={() => {
                               setProfileName("");

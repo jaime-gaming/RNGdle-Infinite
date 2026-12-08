@@ -6,9 +6,12 @@ import {
   CHEST_AURAS,
   CHEST_BPEP_FALLBACK_EP,
   CHEST_DIGIT_COUNT,
+  CHEST_PITY_THRESHOLDS,
   CHEST_REWARD_TABLES,
   CHEST_REWARD_TIERS,
+  CHEST_UPGRADE_CLICKS,
   REWARD_CATEGORIES,
+  SEASONAL_CHEST_UPGRADE_CHANCES,
   SEASONAL_REWARD_TABLES,
   SHOP_AURA_CATALOG,
   SHOP_AURA_POOLS,
@@ -22,6 +25,7 @@ import {
   seasonAuraById,
   seasonAurasForSeason,
   seasonalChestsForSeason,
+  seasonalUpgradeDistribution,
   tierColor,
   tierDistributionForChest,
   tierLabel,
@@ -768,9 +772,20 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                 return (
                   <tr key={row.chestId}>
                     <td>
-                      <span className="odds-table-chest">
-                        <ChestArt chest={chest} size={22} />
-                        <span>{chest.name}</span>
+                      <span
+                        className={`odds-table-chest is-tier-${chest.tier}${chest.seasonal ? " is-seasonal" : ""}`}
+                      >
+                        <ChestArt
+                          tier={chest.tier}
+                          seasonal={Boolean(chest.seasonal)}
+                          seasonNumber={
+                            chest.seasonNumber ?? currentSeason.index
+                          }
+                          size={22}
+                        />
+                        <span style={{ color: tierColor(chest.tier) }}>
+                          {chest.name}
+                        </span>
                       </span>
                     </td>
                     <td>
@@ -787,6 +802,70 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="odds-section" aria-labelledby="odds-pity-title">
+        <div className="odds-section-head">
+          <h2 id="odds-pity-title">Pity protection &amp; seasonal upgrades</h2>
+          <p className="odds-muted">
+            Pity counters persist separately for Shop chests and seasonal Battle
+            Pass chests. They guarantee steady variety without changing your
+            rolled 6-digit number.
+          </p>
+        </div>
+        <div className="odds-summary-grid">
+          <article className="odds-summary-card">
+            <h3>Shop chest pity</h3>
+            <p className="odds-muted">
+              After <strong>{CHEST_PITY_THRESHOLDS.shop.special - 1}</strong>{" "}
+              pure-EP openings in a row, the next Shop chest guarantees a non-EP
+              reward (BPEP, Boost, Task Skip, bonus chest, companion, or aura).
+              Soft aura boost starts at opening{" "}
+              <strong>{CHEST_PITY_THRESHOLDS.shop.auraSoftStart}</strong>{" "}
+              (&times;1.6 aura weight), with a guaranteed aura or companion by
+              opening <strong>{CHEST_PITY_THRESHOLDS.shop.aura}</strong> when
+              the rolled tier contains one.
+            </p>
+          </article>
+          <article className="odds-summary-card">
+            <h3>Seasonal chest pity</h3>
+            <p className="odds-muted">
+              After{" "}
+              <strong>{CHEST_PITY_THRESHOLDS.seasonal.special - 1}</strong>{" "}
+              pure-EP openings, the next seasonal chest guarantees a non-EP
+              reward. Soft aura boost starts at opening{" "}
+              <strong>{CHEST_PITY_THRESHOLDS.seasonal.auraSoftStart}</strong>,
+              with guaranteed Season {currentSeason.index} aura or companion by
+              opening <strong>{CHEST_PITY_THRESHOLDS.seasonal.aura}</strong>{" "}
+              when the rolled tier contains one.
+            </p>
+          </article>
+          <article className="odds-summary-card">
+            <h3>
+              Season {currentSeason.index} Chest upgrade ({CHEST_UPGRADE_CLICKS}{" "}
+              clicks)
+            </h3>
+            <p className="odds-muted">
+              Every Battle Pass chest stop awards a{" "}
+              <strong>Season {currentSeason.index} Chest</strong>. Claiming it
+              gives <strong>{CHEST_UPGRADE_CLICKS}</strong> manual clicks that
+              can upgrade only the chest&apos;s rarity (never the rolled
+              number): Common &rarr; Rare{" "}
+              <strong>
+                {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}%
+              </strong>
+              /click, Rare &rarr; Epic{" "}
+              <strong>
+                {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic * 100)}%
+              </strong>
+              /click. Final distribution:{" "}
+              {(() => {
+                const dist = seasonalUpgradeDistribution();
+                return `Common ${formatPercent(dist.common)}, Rare ${formatPercent(dist.rare)}, Epic ${formatPercent(dist.epic)}.`;
+              })()}
+            </p>
+          </article>
         </div>
       </section>
     </section>

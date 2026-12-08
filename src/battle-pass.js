@@ -388,25 +388,67 @@ export const BATTLE_PASS_REWARDS = Array.from(
 
 const SEASON_3_CHEST_STOPS = Object.freeze({
   free: Object.freeze({
-    6: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
-    14: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
-    22: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
+    6: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    14: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    22: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
     30: {
       chestId: "chest-s3-common",
       count: 1,
       name: "Season 3 Chest",
+      upgradable: true,
     },
   }),
   premium: Object.freeze({
-    4: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
-    12: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
-    16: { chestId: "chest-s3-common", count: 1, name: "Season 3 Chest" },
-    24: { chestId: "chest-s3-epic", count: 1, name: "Season 3 Epic Chest" },
-    27: { chestId: "chest-s3-rare", count: 1, name: "Season 3 Rare Chest" },
+    4: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    12: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    16: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    24: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
+    27: {
+      chestId: "chest-s3-common",
+      count: 1,
+      name: "Season 3 Chest",
+      upgradable: true,
+    },
     30: {
       chestId: "chest-s3-common",
       count: 1,
       name: "Season 3 Chest",
+      upgradable: true,
     },
   }),
 });
@@ -421,6 +463,7 @@ export const SEASON_3_PASS_REWARDS = BATTLE_PASS_REWARDS.map(
           chestId: chestStop.chestId,
           count: chestStop.count,
           name: chestStop.name,
+          upgradable: Boolean(chestStop.upgradable),
           ep: 0,
         };
       }

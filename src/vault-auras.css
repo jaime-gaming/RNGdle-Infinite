@@ -56,6 +56,29 @@
   animation: aura-breathe 5.8s ease-in-out infinite;
 }
 
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .vault-aura
+  .va-atmosphere {
+  opacity: 0.52;
+  filter: blur(10px) saturate(1.18);
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .vault-aura
+  .va-seal-outer,
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .vault-aura
+  .va-seal-inner {
+  color: color-mix(in srgb, var(--aura-primary) 62%, #1e293b);
+  opacity: 0.62;
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .vault-aura
+  .va-spark {
+  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.55));
+}
+
 .va-seal-outer {
   width: 158px;
   height: 158px;

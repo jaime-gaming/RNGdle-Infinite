@@ -10,9 +10,12 @@ import {
   RotateCcw,
   Share2,
   Bookmark,
+  ChevronDown,
+  ChevronRight,
   Gift,
   Hammer,
   ListChecks,
+  Send,
   Star,
   Tag,
   TriangleAlert,
@@ -39,8 +42,86 @@ import {
   tierLabel,
 } from "../chests.js";
 import { ChestMark } from "./game-icons.jsx";
+import { shareRollToDiscord } from "../discord-webhook.js";
 import "../activity.css";
 import "../chests.css";
+
+const SLIM_EVENT_TYPES = new Set([
+  "task",
+  "purchase",
+  "equip",
+  "boost",
+  "pass-reward",
+  "pass-mission",
+  "pass-upgrade",
+  "chest-drop",
+  "pet",
+  "sale-reward",
+]);
+
+const TIER_ORDER = {
+  trash: 0,
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  epic: 4,
+  anomaly: 5,
+  mythic: 6,
+  godly: 7,
+};
+
+function groupDisplayEvents(list, allowGrouping) {
+  if (!allowGrouping) return list.map((event) => ({ kind: "single", event }));
+  const items = [];
+  let i = 0;
+  while (i < list.length) {
+    const first = list[i];
+    if (first?.type === "roll" && first.offline === true) {
+      let j = i + 1;
+      while (
+        j < list.length &&
+        list[j]?.type === "roll" &&
+        list[j].offline === true
+      ) {
+        j += 1;
+      }
+      const batch = list.slice(i, j);
+      if (batch.length >= 2) {
+        let totalEP = 0;
+        let totalDraws = 0;
+        let best = batch[0];
+        for (const row of batch) {
+          totalEP += Number(row.ep) || 0;
+          totalDraws +=
+            Number.isSafeInteger(row.draws) && row.draws > 0 ? row.draws : 1;
+          const rankDiff =
+            (TIER_ORDER[row.tier] ?? 0) - (TIER_ORDER[best.tier] ?? 0);
+          if (
+            rankDiff > 0 ||
+            (rankDiff === 0 && (row.ep ?? 0) > (best.ep ?? 0))
+          ) {
+            best = row;
+          }
+        }
+        items.push({
+          kind: "offline-group",
+          id: `offgrp:${batch[0].id}:${batch.length}`,
+          entries: batch,
+          totalEP,
+          totalDraws,
+          best,
+          newestAt: batch[0].at,
+          oldestAt: batch[batch.length - 1].at,
+        });
+        i = j;
+        continue;
+      }
+    }
+    items.push({ kind: "single", event: first });
+    i += 1;
+  }
+  return items;
+}
 const byId = new Map(badges.map((b) => [b.canonicalId, b]));
 const filters = [
   "All activity",
@@ -86,6 +167,7 @@ function BadgeList({ ids, openBadge }) {
 export default function ActivityFeed({
   progress,
   cloudUser = false,
+  getIdToken = null,
   navigate,
   openSignup,
   openBadge,
@@ -94,6 +176,8 @@ export default function ActivityFeed({
 }) {
   const [filter, setFilter] = useState("All activity"),
     [limit, setLimit] = useState(50);
+  const [expandedGroups, setExpandedGroups] = useState(() => ({}));
+  const [discordBusyId, setDiscordBusyId] = useState("");
   const [compact, setCompact] = useState(() => {
     try {
       return localStorage.getItem(COMPACT_STORAGE_KEY) === "1";
@@ -209,6 +293,83 @@ export default function ActivityFeed({
       notify?.({ kind: "error", text: result.message });
   }
 
+  const groupedEvents = useMemo(
+    () => groupDisplayEvents(events, !query.trim() && tier === "all"),
+    [events, query, tier],
+  );
+  const offlineRemovable = useMemo(
+    () =>
+      history.filter(
+        (entry) =>
+          entry?.type === "roll" &&
+          entry.offline === true &&
+          !bookmarks.includes(entry.id),
+      ).length,
+    [history, bookmarks],
+  );
+  const compactLogRemovable = useMemo(
+    () =>
+      history.filter((entry) =>
+        [
+          "task",
+          "task-bonus",
+          "purchase",
+          "equip",
+          "boost",
+          "chest-drop",
+          "offline-summary",
+        ].includes(entry?.type),
+      ).length,
+    [history],
+  );
+
+  async function shareRollDiscord(event) {
+    if (discordBusyId) return;
+    setDiscordBusyId(event.id);
+    try {
+      const idToken =
+        typeof getIdToken === "function"
+          ? await getIdToken().catch(() => null)
+          : null;
+      const result = await shareRollToDiscord({
+        idToken,
+        username: progress.profile?.username || "Player",
+        discordHandle: progress.profile?.discordHandle || "",
+        showDiscordBadge: Boolean(progress.profile?.showDiscordBadge),
+        number: event.number,
+        tier: event.tier,
+        totalEP: event.ep ?? 0,
+        badges: event.badges ?? [],
+        rolledAt: event.at,
+      });
+      if (result.mode === "webhook" && result.ok) {
+        notify?.({
+          kind: "done",
+          title: "Shared to Discord",
+          text: `Posted roll ${event.number.toLocaleString("en-US")} (${tierLabel(event.tier)}).`,
+        });
+      } else if (result.mode === "rate-limited") {
+        notify?.({ kind: "warning", text: result.error });
+      } else if (result.ok) {
+        notify?.({
+          kind: "done",
+          title: "Copied for Discord",
+          text:
+            result.reason === "guest"
+              ? "Sign in for direct posting — formatted roll copied to clipboard."
+              : "Discord highlight copied to clipboard.",
+        });
+      } else {
+        notify?.({
+          kind: "error",
+          text: "Could not share or copy this roll right now.",
+        });
+      }
+    } finally {
+      setDiscordBusyId("");
+    }
+  }
+
   async function shareRoll(event) {
     try {
       await navigator.clipboard.writeText(buildShareTextFromHistory(event));
@@ -289,6 +450,21 @@ export default function ActivityFeed({
         <span>
           {count(history.length)} of {count(HISTORY_LIMIT)} entries kept
         </span>
+        {removable > 0 && !lowSpace && (
+          <button
+            type="button"
+            className="secondary-button activity-manage-btn"
+            aria-expanded={pruneOpen}
+            aria-controls="history-prune"
+            onClick={() => {
+              setPruneOpen((open) => !open);
+              setPending(null);
+              setPruneError("");
+            }}
+          >
+            {pruneOpen ? "Close cleanup" : "Clean up"}
+          </button>
+        )}
       </div>
       {lowSpace && (
         <section
@@ -321,7 +497,7 @@ export default function ActivityFeed({
           </button>
         </section>
       )}
-      {lowSpace && pruneOpen && (
+      {pruneOpen && (
         <section
           className="history-prune"
           id="history-prune"
@@ -383,6 +559,37 @@ export default function ActivityFeed({
             The cycle in play holds {count(cycles.current.entries)} removable
             entries. Clear it a little at a time below.
           </p>
+          <h3>Quick category cleanup</h3>
+          <div className="history-prune-steps">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={!offlineRemovable || pruning}
+              onClick={() =>
+                setPending({
+                  action: { type: "history-prune", mode: "offline" },
+                  count: offlineRemovable,
+                  what: "of unbookmarked offline rolls (totals stay archived)",
+                })
+              }
+            >
+              Offline rolls ({count(offlineRemovable)})
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={!compactLogRemovable || pruning}
+              onClick={() =>
+                setPending({
+                  action: { type: "history-prune", mode: "logs" },
+                  count: compactLogRemovable,
+                  what: "of task, boost & shop logs",
+                })
+              }
+            >
+              Task &amp; shop logs ({count(compactLogRemovable)})
+            </button>
+          </div>
           <h3>Oldest entries</h3>
           <div className="history-prune-steps">
             {OLDEST_STEPS.map((size) => (
@@ -583,249 +790,87 @@ export default function ActivityFeed({
         </section>
       ) : (
         <ol className={`activity-feed${compact ? " is-compact" : ""}`}>
-          {events.slice(0, limit).map((event) => (
-            <React.Fragment key={event.id}>
-              {(event.type === "rebirth" ||
-                event.type === "ultra-rebirth" ||
-                event.type === "rollback" ||
-                event.type === "fresh-start") && (
-                <li className="activity-divider">
-                  <span className="activity-divider-label">
-                    {event.type === "rollback"
-                      ? "Rollback"
-                      : event.type === "fresh-start"
-                        ? "Fresh start"
-                        : event.type === "ultra-rebirth"
-                          ? `Prestige ${event.count}`
-                          : `Rebirth ${event.count}`}
-                  </span>
-                </li>
-              )}
-              <li className="activity-event" data-event-type={event.type}>
-                <div className={`activity-icon event-${event.type}`}>
-                  {event.type === "roll" ||
-                  event.type === "rngween-farewell" ? (
-                    <Coins size={19} />
-                  ) : event.type === "unlock" ? (
-                    <Medal size={19} />
-                  ) : [
-                      "purchase",
-                      "rngween-exchange",
-                      "rngween-purchase",
-                      "rngween-world-purchase",
-                      "rngween-world-exchange",
-                      "pass-upgrade",
-                    ].includes(event.type) ? (
-                    <ShoppingBag size={19} />
-                  ) : event.type === "chest-open" ||
-                    event.type === "chest-drop" ? (
-                    <ChestMark size={19} />
-                  ) : [
-                      "advent-claim",
-                      "winter-cabin",
-                      "winter-ornament",
-                    ].includes(event.type) ? (
-                    <Gift size={19} />
-                  ) : event.type === "winter-daily" ? (
-                    <ListChecks size={19} />
-                  ) : event.type === "winter-exchange" ? (
-                    <Coins size={19} />
-                  ) : event.type === "winter-market" ? (
-                    <ShoppingBag size={19} />
-                  ) : event.type === "golem-smash" ? (
-                    <Hammer size={19} />
-                  ) : ["golem-reward", "winter-reward"].includes(event.type) ? (
-                    <Star size={19} />
-                  ) : event.type === "sale-reward" ||
-                    event.type === "pass-reward" ||
-                    event.type === "boost" ? (
-                    <Tag size={19} />
-                  ) : event.type === "pet" ? (
-                    <PawPrint size={19} />
-                  ) : event.type === "rebirth" ||
-                    event.type === "fresh-start" ? (
-                    <RotateCcw size={19} />
-                  ) : event.type === "ultra-rebirth" ||
-                    event.type === "rollback" ? (
-                    <InfinityIcon size={19} />
-                  ) : [
-                      "task",
-                      "rngween-mission",
-                      "rngween-hourly",
-                      "rngween-finale",
-                      "pass-mission",
-                    ].includes(event.type) ? (
-                    <ListChecks size={19} />
-                  ) : (
-                    <Check size={19} />
-                  )}
-                </div>
-                <article>
-                  <div className="activity-event-heading">
-                    <h2>
-                      {event.type === "roll"
-                        ? event.source === "offline"
-                          ? "Offline roll completed"
-                          : event.flywheel === "boost"
-                            ? "Flywheel roll completed"
-                            : "Roll completed"
-                        : event.type === "unlock"
-                          ? `${event.badges.length} new badge${event.badges.length === 1 ? "" : "s"} unlocked`
-                          : [
-                                "purchase",
-                                "rngween-purchase",
-                                "rngween-world-purchase",
-                              ].includes(event.type)
-                            ? `Purchased ${event.name}`
-                            : event.type === "rngween-farewell"
-                              ? "RNGween farewell"
-                              : event.type === "rngween-forged-key"
-                                ? "Forged Valley Challenge Key"
-                                : event.type === "rngween-world-exchange"
-                                  ? `Traded World points for ${event.ep !== undefined ? `${count(event.ep)} EP` : `${count(event.pumpkoins)} Pumpkoins`}`
-                                  : event.type === "rngween-exchange"
-                                    ? `Exchanged EP for ${count(event.pumpkoins)} Pumpkoins`
-                                    : event.type === "pet"
-                                      ? `Found ${event.name} on a roll`
-                                      : event.type === "rebirth"
-                                        ? `Rebirth ${event.count}`
-                                        : event.type === "ultra-rebirth"
-                                          ? `Prestige ${event.count}`
-                                          : event.type === "rollback"
-                                            ? "Rollback"
-                                            : [
-                                                  "task",
-                                                  "rngween-mission",
-                                                  "rngween-hourly",
-                                                ].includes(event.type)
-                                              ? `Task claimed · ${event.name}`
-                                              : event.type === "pass-mission"
-                                                ? `Pass mission · ${event.name}`
-                                                : event.type === "pass-reward"
-                                                  ? `Pass reward · ${event.name}`
-                                                  : event.type === "boost"
-                                                    ? `Boost activated · ${event.name}`
-                                                    : event.type ===
-                                                        "pass-upgrade"
-                                                      ? `Premium track · ${event.name}`
-                                                      : event.type ===
-                                                          "rngween-finale"
-                                                        ? `Event keepsake · ${event.name}`
-                                                        : event.type ===
-                                                            "sale-reward"
-                                                          ? event.stamps >= 25
-                                                            ? "Sale reward · Blackout 2026 unlocked"
-                                                            : `Sale stamp ${event.stamps} of 25`
-                                                          : event.type ===
-                                                              "chest-open"
-                                                            ? `Opened ${chestById.get(event.chestId)?.name ?? "Chest"}`
-                                                            : event.type ===
-                                                                "chest-drop"
-                                                              ? `Found ${chestById.get(event.chestId)?.name ?? event.name ?? "Chest"} on a roll`
-                                                              : event.type ===
-                                                                  "advent-claim"
-                                                                ? `Advent door ${event.day}`
-                                                                : event.type ===
-                                                                    "winter-cabin"
-                                                                  ? "Gift cabin opened"
-                                                                  : event.type ===
-                                                                      "winter-daily"
-                                                                    ? `Winter daily · ${event.name}`
-                                                                    : event.type ===
-                                                                        "winter-ornament"
-                                                                      ? "Winter tree milestone"
-                                                                      : event.type ===
-                                                                          "golem-smash"
-                                                                        ? `Golem Smash · ${event.tier}`
-                                                                        : event.type ===
-                                                                            "golem-reward"
-                                                                          ? `Golem reward · ${event.name}`
-                                                                          : event.type ===
-                                                                              "winter-reward"
-                                                                            ? `Winter reward · ${event.name}`
-                                                                            : event.type ===
-                                                                                "winter-exchange"
-                                                                              ? "Snowcoin exchange"
-                                                                              : event.type ===
-                                                                                  "winter-market"
-                                                                                ? "Lantern market purchase"
-                                                                                : `Equipped ${event.name}`}
-                    </h2>
-                    <time dateTime={new Date(event.at).toISOString()}>
-                      {new Date(event.at).toLocaleString("en-US", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                        timeZone: "UTC",
-                      })}
-                    </time>
-                  </div>
-                  {event.type === "roll" ? (
-                    <>
-                      <div className="activity-roll">
-                        <NumberBox
-                          compact
-                          value={event.number}
-                          tier={event.tier}
-                          dejaVu={repeats.has(event.id)}
-                          aria-label={`Historical roll ${event.number}`}
-                        />
-                        <div>
-                          <strong className="activity-credit">
-                            +{formatEP(event.ep)} EP
-                          </strong>
-                          <span>
-                            {event.tier.toUpperCase()} · {event.badges.length}{" "}
-                            badges earned
-                            {event.draws > 1
-                              ? ` · best of ${event.draws} draws`
-                              : ""}
-                            {event.walletBonus
-                              ? ` · +${formatEP(event.walletBonus)} EP extra`
-                              : ""}
-                            {event.bpep ? ` · +${count(event.bpep)} BPEP` : ""}
-                            {event.passEP
-                              ? ` · +${formatEP(event.passEP)} EP from the completed pass`
-                              : ""}
+          {groupedEvents.slice(0, limit).map((item) => {
+            if (item.kind === "offline-group") {
+              const open = Boolean(expandedGroups[item.id]);
+              return (
+                <li
+                  key={item.id}
+                  className={`activity-offline-group${open ? " is-open" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="activity-offline-toggle"
+                    aria-expanded={open}
+                    onClick={() =>
+                      setExpandedGroups((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }))
+                    }
+                  >
+                    <span
+                      className="activity-offline-chevron"
+                      aria-hidden="true"
+                    >
+                      {open ? (
+                        <ChevronDown size={15} />
+                      ) : (
+                        <ChevronRight size={15} />
+                      )}
+                    </span>
+                    <span className="activity-offline-copy">
+                      <strong>
+                        {count(item.entries.length)} offline rolls
+                        {item.totalDraws > item.entries.length
+                          ? ` (${count(item.totalDraws)} draws)`
+                          : ""}
+                      </strong>
+                      <span className="activity-offline-meta">
+                        Best:{" "}
+                        <em>
+                          {item.best.number.toLocaleString("en-US")} (
+                          {tierLabel(item.best.tier)})
+                        </em>{" "}
+                        · <strong>+{formatEP(item.totalEP)} EP</strong> ·{" "}
+                        {shortDate(item.oldestAt)}
+                      </span>
+                    </span>
+                    <span className="activity-offline-action">
+                      {open ? "Collapse" : "Expand"}
+                    </span>
+                  </button>
+                  {open && (
+                    <ol className="activity-offline-list">
+                      {item.entries.map((entry) => (
+                        <li key={entry.id} className="activity-offline-row">
+                          <span
+                            className={`activity-tier-tag tier-${entry.tier}`}
+                          >
+                            {tierLabel(entry.tier)}
                           </span>
-                          {!!event.skills?.length && (
-                            <span className="activity-skills">
-                              {event.skills.map((id) => {
-                                const skill = skillById.get(id);
-                                if (!skill) return null;
-
-                                return (
-                                  <span className="activity-skill" key={id}>
-                                    <strong>{skill.name}</strong>
-                                    {skillEffectChips(skill)[0]}
-                                  </span>
-                                );
-                              })}
-                            </span>
-                          )}
-                          <div className="activity-actions">
+                          <strong className="activity-offline-num">
+                            {entry.number.toLocaleString("en-US")}
+                          </strong>
+                          <span className="activity-credit">
+                            +{formatEP(entry.ep)} EP
+                          </span>
+                          <span className="activity-offline-badges">
+                            {entry.badges?.length ?? 0} badges
+                          </span>
+                          <span className="activity-offline-btns">
                             <button
                               type="button"
                               className={`activity-bookmark ${
-                                bookmarks.includes(event.id) ? "is-saved" : ""
+                                bookmarks.includes(entry.id) ? "is-saved" : ""
                               }`}
-                              onClick={() => toggleBookmark(event)}
-                              aria-pressed={bookmarks.includes(event.id)}
-                              aria-label={
-                                bookmarks.includes(event.id)
-                                  ? `Remove bookmark from roll ${event.number}`
-                                  : `Bookmark roll ${event.number}`
-                              }
-                              title={
-                                bookmarks.includes(event.id)
-                                  ? "Remove bookmark"
-                                  : `Keep this roll handy (up to ${BOOKMARK_LIMIT})`
-                              }
+                              onClick={() => toggleBookmark(entry)}
+                              aria-label={`Bookmark roll ${entry.number}`}
                             >
                               <Bookmark
-                                size={15}
-                                aria-hidden="true"
+                                size={13}
                                 fill={
-                                  bookmarks.includes(event.id)
+                                  bookmarks.includes(entry.id)
                                     ? "currentColor"
                                     : "none"
                                 }
@@ -833,352 +878,650 @@ export default function ActivityFeed({
                             </button>
                             <button
                               type="button"
-                              className={`activity-share ${
-                                copiedId === event.id ? "is-copied" : ""
-                              }`}
-                              onClick={() => shareRoll(event)}
-                              aria-label={
-                                copiedId === event.id
-                                  ? `Copied roll ${event.number} result and link`
-                                  : `Share roll ${event.number}`
-                              }
-                              title={
-                                copiedId === event.id
-                                  ? "Copied result + link"
-                                  : "Share this roll"
-                              }
+                              className="activity-share"
+                              onClick={() => shareRollDiscord(entry)}
+                              disabled={discordBusyId === entry.id}
+                              aria-label={`Share roll ${entry.number} to Discord`}
+                              title="Share to Discord"
                             >
-                              {copiedId === event.id ? (
-                                <Check size={15} aria-hidden="true" />
-                              ) : (
-                                <Share2 size={15} aria-hidden="true" />
-                              )}
+                              <Send size={13} />
                             </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </li>
+              );
+            }
+            const event = item.event;
+            const isSlim = SLIM_EVENT_TYPES.has(event.type);
+            return (
+              <React.Fragment key={event.id}>
+                {(event.type === "rebirth" ||
+                  event.type === "ultra-rebirth" ||
+                  event.type === "rollback" ||
+                  event.type === "fresh-start") && (
+                  <li className="activity-divider">
+                    <span className="activity-divider-label">
+                      {event.type === "rollback"
+                        ? "Rollback"
+                        : event.type === "fresh-start"
+                          ? "Fresh start"
+                          : event.type === "ultra-rebirth"
+                            ? `Prestige ${event.count}`
+                            : `Rebirth ${event.count}`}
+                    </span>
+                  </li>
+                )}
+                <li
+                  className={`activity-event${isSlim ? " is-slim-row" : ""}`}
+                  data-event-type={event.type}
+                >
+                  <div className={`activity-icon event-${event.type}`}>
+                    {event.type === "roll" ||
+                    event.type === "rngween-farewell" ? (
+                      <Coins size={19} />
+                    ) : event.type === "unlock" ? (
+                      <Medal size={19} />
+                    ) : [
+                        "purchase",
+                        "rngween-exchange",
+                        "rngween-purchase",
+                        "rngween-world-purchase",
+                        "rngween-world-exchange",
+                        "pass-upgrade",
+                      ].includes(event.type) ? (
+                      <ShoppingBag size={19} />
+                    ) : event.type === "chest-open" ||
+                      event.type === "chest-drop" ? (
+                      <ChestMark size={19} />
+                    ) : [
+                        "advent-claim",
+                        "winter-cabin",
+                        "winter-ornament",
+                      ].includes(event.type) ? (
+                      <Gift size={19} />
+                    ) : event.type === "winter-daily" ? (
+                      <ListChecks size={19} />
+                    ) : event.type === "winter-exchange" ? (
+                      <Coins size={19} />
+                    ) : event.type === "winter-market" ? (
+                      <ShoppingBag size={19} />
+                    ) : event.type === "golem-smash" ? (
+                      <Hammer size={19} />
+                    ) : ["golem-reward", "winter-reward"].includes(
+                        event.type,
+                      ) ? (
+                      <Star size={19} />
+                    ) : event.type === "sale-reward" ||
+                      event.type === "pass-reward" ||
+                      event.type === "boost" ? (
+                      <Tag size={19} />
+                    ) : event.type === "pet" ? (
+                      <PawPrint size={19} />
+                    ) : event.type === "rebirth" ||
+                      event.type === "fresh-start" ? (
+                      <RotateCcw size={19} />
+                    ) : event.type === "ultra-rebirth" ||
+                      event.type === "rollback" ? (
+                      <InfinityIcon size={19} />
+                    ) : [
+                        "task",
+                        "rngween-mission",
+                        "rngween-hourly",
+                        "rngween-finale",
+                        "pass-mission",
+                      ].includes(event.type) ? (
+                      <ListChecks size={19} />
+                    ) : (
+                      <Check size={19} />
+                    )}
+                  </div>
+                  <article>
+                    <div className="activity-event-heading">
+                      <h2>
+                        {event.type === "roll"
+                          ? event.source === "offline"
+                            ? "Offline roll completed"
+                            : event.flywheel === "boost"
+                              ? "Flywheel roll completed"
+                              : "Roll completed"
+                          : event.type === "unlock"
+                            ? `${event.badges.length} new badge${event.badges.length === 1 ? "" : "s"} unlocked`
+                            : [
+                                  "purchase",
+                                  "rngween-purchase",
+                                  "rngween-world-purchase",
+                                ].includes(event.type)
+                              ? `Purchased ${event.name}`
+                              : event.type === "rngween-farewell"
+                                ? "RNGween farewell"
+                                : event.type === "rngween-forged-key"
+                                  ? "Forged Valley Challenge Key"
+                                  : event.type === "rngween-world-exchange"
+                                    ? `Traded World points for ${event.ep !== undefined ? `${count(event.ep)} EP` : `${count(event.pumpkoins)} Pumpkoins`}`
+                                    : event.type === "rngween-exchange"
+                                      ? `Exchanged EP for ${count(event.pumpkoins)} Pumpkoins`
+                                      : event.type === "pet"
+                                        ? `Found ${event.name} on a roll`
+                                        : event.type === "rebirth"
+                                          ? `Rebirth ${event.count}`
+                                          : event.type === "ultra-rebirth"
+                                            ? `Prestige ${event.count}`
+                                            : event.type === "rollback"
+                                              ? "Rollback"
+                                              : [
+                                                    "task",
+                                                    "rngween-mission",
+                                                    "rngween-hourly",
+                                                  ].includes(event.type)
+                                                ? `Task claimed · ${event.name}`
+                                                : event.type === "pass-mission"
+                                                  ? `Pass mission · ${event.name}`
+                                                  : event.type === "pass-reward"
+                                                    ? `Pass reward · ${event.name}`
+                                                    : event.type === "boost"
+                                                      ? `Boost activated · ${event.name}`
+                                                      : event.type ===
+                                                          "pass-upgrade"
+                                                        ? `Premium track · ${event.name}`
+                                                        : event.type ===
+                                                            "rngween-finale"
+                                                          ? `Event keepsake · ${event.name}`
+                                                          : event.type ===
+                                                              "sale-reward"
+                                                            ? event.stamps >= 25
+                                                              ? "Sale reward · Blackout 2026 unlocked"
+                                                              : `Sale stamp ${event.stamps} of 25`
+                                                            : event.type ===
+                                                                "chest-open"
+                                                              ? `Opened ${chestById.get(event.chestId)?.name ?? "Chest"}`
+                                                              : event.type ===
+                                                                  "chest-drop"
+                                                                ? `Found ${chestById.get(event.chestId)?.name ?? event.name ?? "Chest"} on a roll`
+                                                                : event.type ===
+                                                                    "advent-claim"
+                                                                  ? `Advent door ${event.day}`
+                                                                  : event.type ===
+                                                                      "winter-cabin"
+                                                                    ? "Gift cabin opened"
+                                                                    : event.type ===
+                                                                        "winter-daily"
+                                                                      ? `Winter daily · ${event.name}`
+                                                                      : event.type ===
+                                                                          "winter-ornament"
+                                                                        ? "Winter tree milestone"
+                                                                        : event.type ===
+                                                                            "golem-smash"
+                                                                          ? `Golem Smash · ${event.tier}`
+                                                                          : event.type ===
+                                                                              "golem-reward"
+                                                                            ? `Golem reward · ${event.name}`
+                                                                            : event.type ===
+                                                                                "winter-reward"
+                                                                              ? `Winter reward · ${event.name}`
+                                                                              : event.type ===
+                                                                                  "winter-exchange"
+                                                                                ? "Snowcoin exchange"
+                                                                                : event.type ===
+                                                                                    "winter-market"
+                                                                                  ? "Lantern market purchase"
+                                                                                  : `Equipped ${event.name}`}
+                      </h2>
+                      <time dateTime={new Date(event.at).toISOString()}>
+                        {new Date(event.at).toLocaleString("en-US", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                          timeZone: "UTC",
+                        })}
+                      </time>
+                    </div>
+                    {event.type === "roll" ? (
+                      <>
+                        <div className="activity-roll">
+                          <NumberBox
+                            compact
+                            value={event.number}
+                            tier={event.tier}
+                            dejaVu={repeats.has(event.id)}
+                            aria-label={`Historical roll ${event.number}`}
+                          />
+                          <div>
+                            <strong className="activity-credit">
+                              +{formatEP(event.ep)} EP
+                            </strong>
+                            <span>
+                              {event.tier.toUpperCase()} · {event.badges.length}{" "}
+                              badges earned
+                              {event.draws > 1
+                                ? ` · best of ${event.draws} draws`
+                                : ""}
+                              {event.walletBonus
+                                ? ` · +${formatEP(event.walletBonus)} EP extra`
+                                : ""}
+                              {event.bpep
+                                ? ` · +${count(event.bpep)} BPEP`
+                                : ""}
+                              {event.passEP
+                                ? ` · +${formatEP(event.passEP)} EP from the completed pass`
+                                : ""}
+                            </span>
+                            {!!event.skills?.length && (
+                              <span className="activity-skills">
+                                {event.skills.map((id) => {
+                                  const skill = skillById.get(id);
+                                  if (!skill) return null;
+
+                                  return (
+                                    <span className="activity-skill" key={id}>
+                                      <strong>{skill.name}</strong>
+                                      {skillEffectChips(skill)[0]}
+                                    </span>
+                                  );
+                                })}
+                              </span>
+                            )}
+                            <div className="activity-actions">
+                              <button
+                                type="button"
+                                className={`activity-bookmark ${
+                                  bookmarks.includes(event.id) ? "is-saved" : ""
+                                }`}
+                                onClick={() => toggleBookmark(event)}
+                                aria-pressed={bookmarks.includes(event.id)}
+                                aria-label={
+                                  bookmarks.includes(event.id)
+                                    ? `Remove bookmark from roll ${event.number}`
+                                    : `Bookmark roll ${event.number}`
+                                }
+                                title={
+                                  bookmarks.includes(event.id)
+                                    ? "Remove bookmark"
+                                    : `Keep this roll handy (up to ${BOOKMARK_LIMIT})`
+                                }
+                              >
+                                <Bookmark
+                                  size={15}
+                                  aria-hidden="true"
+                                  fill={
+                                    bookmarks.includes(event.id)
+                                      ? "currentColor"
+                                      : "none"
+                                  }
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                className={`activity-share ${
+                                  copiedId === event.id ? "is-copied" : ""
+                                }`}
+                                onClick={() => shareRoll(event)}
+                                aria-label={
+                                  copiedId === event.id
+                                    ? `Copied roll ${event.number} result and link`
+                                    : `Share roll ${event.number}`
+                                }
+                                title={
+                                  copiedId === event.id
+                                    ? "Copied result + link"
+                                    : "Share this roll"
+                                }
+                              >
+                                {copiedId === event.id ? (
+                                  <Check size={15} aria-hidden="true" />
+                                ) : (
+                                  <Share2 size={15} aria-hidden="true" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                className="activity-share activity-discord-share"
+                                disabled={discordBusyId === event.id}
+                                onClick={() => shareRollDiscord(event)}
+                                aria-label={`Share roll ${event.number} to Discord`}
+                                title="Share to Discord"
+                              >
+                                <Send size={14} aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <details>
-                        <summary>View earned badges</summary>
+                        <details>
+                          <summary>View earned badges</summary>
+                          <BadgeList ids={event.badges} openBadge={openBadge} />
+                        </details>
+                      </>
+                    ) : event.type === "unlock" ? (
+                      <>
+                        <p>
+                          First discovered with roll{" "}
+                          <strong>{event.number}</strong>.
+                        </p>
                         <BadgeList ids={event.badges} openBadge={openBadge} />
-                      </details>
-                    </>
-                  ) : event.type === "unlock" ? (
-                    <>
+                      </>
+                    ) : event.type === "pet" ? (
                       <p>
-                        First discovered with roll{" "}
-                        <strong>{event.number}</strong>.
+                        A new companion joined your collection from a lucky
+                        roll.
                       </p>
-                      <BadgeList ids={event.badges} openBadge={openBadge} />
-                    </>
-                  ) : event.type === "pet" ? (
-                    <p>
-                      A new companion joined your collection from a lucky roll.
-                    </p>
-                  ) : event.type === "rebirth" ? (
-                    <p>
-                      New cycle started
-                      {event.skill
-                        ? ` · ${skillById.get(event.skill)?.name} unlocked`
-                        : ""}
-                      . The collection, every purchase, the companions and the
-                      wallet reset; the history, the rebirths and every
-                      permanent bonus were kept, and the cycle began with{" "}
-                      {formatEP(event.grant ?? 0)} EP.
-                    </p>
-                  ) : event.type === "ultra-rebirth" ? (
-                    <p>
-                      The run started over from the top of the ladder: the
-                      collection, every purchase, the companions and the wallet
-                      reset
-                      {event.ladder
-                        ? `, and the ${event.ladder}-rung rebirth ladder went back to its first rung`
-                        : ""}
-                      . History and permanent bonuses stayed, the cycle began
-                      with {formatEP(event.grant ?? 0)} EP, and the permanent
-                      wallet bonus grew by 10 points.
-                    </p>
-                  ) : event.type === "rollback" ? (
-                    <p>
-                      The Rollback started the run over from zero: the
-                      collection, every purchase, the companions and the wallet
-                      reset
-                      {event.ladder
-                        ? `, the ${event.ladder}-rung rebirth ladder went back to its first rung`
-                        : ""}
-                      {event.prestiges
-                        ? ` and the ${event.prestiges} prestige${event.prestiges === 1 ? "" : "s"} with their +10% each were handed back`
-                        : ""}
-                      . History, auras and Rollback bonuses stayed, the cycle
-                      began with {formatEP(event.grant ?? 0)} EP, and the
-                      permanent wallet bonus grew by 25%. The Rollback can be
-                      taken again once three prestiges are done.
-                    </p>
-                  ) : event.type === "fresh-start" ? (
-                    <p>
-                      A fresh start, by choice. The old run reached{" "}
-                      {event.before?.ultraRebirths ?? 0} prestiges,{" "}
-                      {event.before?.rebirths ?? 0} rebirths and{" "}
-                      {formatEP(event.before?.totalEarned ?? 0)} EP earned over{" "}
-                      {formatEP(event.before?.rolls ?? 0)} rolls. Everything but
-                      the profile and the auras went back to zero.
-                    </p>
-                  ) : event.type === "task" ? (
-                    <p className="activity-transaction">
-                      <strong>+{formatEP(event.ep)} EP</strong> ·{" "}
-                      {CADENCE_NAME[event.cadence]} task, paid into your wallet
-                    </p>
-                  ) : event.type === "pass-mission" ? (
-                    <p className="activity-transaction">
-                      <strong>+{count(event.bpep)} BPEP</strong> · season pass
-                      progress
-                      {event.ep
-                        ? ` · +${formatEP(event.ep)} EP from the completed pass`
-                        : ""}
-                    </p>
-                  ) : event.type === "pass-reward" ? (
-                    <p className="activity-transaction">
-                      {event.ep ? (
-                        <strong>+{formatEP(event.ep)} EP</strong>
-                      ) : (
-                        <strong>
-                          {productById.get(event.productId)?.kind ===
-                          "pet-variant"
-                            ? "Permanent companion variant"
-                            : "Permanent aura"}
-                        </strong>
-                      )}{" "}
-                      · level {event.level} {event.track} track
-                    </p>
-                  ) : event.type === "boost" ? (
-                    <p className="activity-transaction">
-                      <strong>{event.name}</strong> · consumable pass boost,
-                      banked EP multiplied for {event.minutes} minutes
-                    </p>
-                  ) : event.type === "pass-upgrade" ? (
-                    <p className="activity-transaction">
-                      <strong>-{formatEP(event.ep)} EP</strong> · optional
-                      premium track, no real money
-                    </p>
-                  ) : event.type === "chest-drop" ? (
-                    <p className="activity-transaction">
-                      <strong>Free drop</strong> · banked in{" "}
-                      {chestById.get(event.chestId)?.seasonal
-                        ? "Battle Pass"
-                        : "Shop → Chests"}
-                    </p>
-                  ) : event.type === "chest-open" ? (
-                    <>
+                    ) : event.type === "rebirth" ? (
+                      <p>
+                        New cycle started
+                        {event.skill
+                          ? ` · ${skillById.get(event.skill)?.name} unlocked`
+                          : ""}
+                        . The collection, every purchase, the companions and the
+                        wallet reset; the history, the rebirths and every
+                        permanent bonus were kept, and the cycle began with{" "}
+                        {formatEP(event.grant ?? 0)} EP.
+                      </p>
+                    ) : event.type === "ultra-rebirth" ? (
+                      <p>
+                        The run started over from the top of the ladder: the
+                        collection, every purchase, the companions and the
+                        wallet reset
+                        {event.ladder
+                          ? `, and the ${event.ladder}-rung rebirth ladder went back to its first rung`
+                          : ""}
+                        . History and permanent bonuses stayed, the cycle began
+                        with {formatEP(event.grant ?? 0)} EP, and the permanent
+                        wallet bonus grew by 10 points.
+                      </p>
+                    ) : event.type === "rollback" ? (
+                      <p>
+                        The Rollback started the run over from zero: the
+                        collection, every purchase, the companions and the
+                        wallet reset
+                        {event.ladder
+                          ? `, the ${event.ladder}-rung rebirth ladder went back to its first rung`
+                          : ""}
+                        {event.prestiges
+                          ? ` and the ${event.prestiges} prestige${event.prestiges === 1 ? "" : "s"} with their +10% each were handed back`
+                          : ""}
+                        . History, auras and Rollback bonuses stayed, the cycle
+                        began with {formatEP(event.grant ?? 0)} EP, and the
+                        permanent wallet bonus grew by 25%. The Rollback can be
+                        taken again once three prestiges are done.
+                      </p>
+                    ) : event.type === "fresh-start" ? (
+                      <p>
+                        A fresh start, by choice. The old run reached{" "}
+                        {event.before?.ultraRebirths ?? 0} prestiges,{" "}
+                        {event.before?.rebirths ?? 0} rebirths and{" "}
+                        {formatEP(event.before?.totalEarned ?? 0)} EP earned
+                        over {formatEP(event.before?.rolls ?? 0)} rolls.
+                        Everything but the profile and the auras went back to
+                        zero.
+                      </p>
+                    ) : event.type === "task" ? (
                       <p className="activity-transaction">
-                        <strong>
-                          {event.price > 0
-                            ? `−${formatEP(event.price)} EP`
-                            : "Free"}
-                        </strong>
-                        {(() => {
-                          const sum = chestHistorySummary(event);
-                          const parts = [];
-                          if (sum.totalEP > 0)
-                            parts.push(`+${formatEP(sum.totalEP)} EP`);
-                          if (sum.totalBPEP > 0)
-                            parts.push(
-                              `+${sum.totalBPEP.toLocaleString("en-US")} BPEP`,
-                            );
-                          if (sum.boosts > 0)
-                            parts.push(
-                              `+${sum.boosts} boost${sum.boosts === 1 ? "" : "s"}`,
-                            );
-                          if (sum.skips > 0)
-                            parts.push(
-                              `+${sum.skips} Task Skip${sum.skips === 1 ? "" : "s"}`,
-                            );
-                          if (sum.bonusChests.length)
-                            parts.push(
-                              sum.bonusChests
-                                .map((name) => `Bonus ${name}`)
-                                .join(", "),
-                            );
-                          if (sum.pets.length) parts.push(sum.pets.join(", "));
-                          if (sum.auras.length)
-                            parts.push(sum.auras.join(", "));
-                          return parts.length ? ` · ${parts.join(" · ")}` : "";
-                        })()}
+                        <strong>+{formatEP(event.ep)} EP</strong> ·{" "}
+                        {CADENCE_NAME[event.cadence]} task, paid into your
+                        wallet
                       </p>
-                      <div className="activity-chest-slots">
-                        {Number.isInteger(event.number) && event.granted ? (
-                          <span
-                            className={`activity-chest-pill is-tier-${event.tier}`}
-                            title={
-                              describeGrantedReward(event.granted, formatEP)
-                                .label
-                            }
-                          >
-                            <span>
-                              {Number(event.number).toLocaleString("en-US")}
-                            </span>
-                            <span>{tierLabel(event.tier)}</span>
-                          </span>
+                    ) : event.type === "pass-mission" ? (
+                      <p className="activity-transaction">
+                        <strong>+{count(event.bpep)} BPEP</strong> · season pass
+                        progress
+                        {event.ep
+                          ? ` · +${formatEP(event.ep)} EP from the completed pass`
+                          : ""}
+                      </p>
+                    ) : event.type === "pass-reward" ? (
+                      <p className="activity-transaction">
+                        {event.ep ? (
+                          <strong>+{formatEP(event.ep)} EP</strong>
                         ) : (
-                          (event.slots ?? []).map((slot, idx) => (
+                          <strong>
+                            {productById.get(event.productId)?.kind ===
+                            "pet-variant"
+                              ? "Permanent companion variant"
+                              : "Permanent aura"}
+                          </strong>
+                        )}{" "}
+                        · level {event.level} {event.track} track
+                      </p>
+                    ) : event.type === "boost" ? (
+                      <p className="activity-transaction">
+                        <strong>{event.name}</strong> · consumable pass boost,
+                        banked EP multiplied for {event.minutes} minutes
+                      </p>
+                    ) : event.type === "pass-upgrade" ? (
+                      <p className="activity-transaction">
+                        <strong>-{formatEP(event.ep)} EP</strong> · optional
+                        premium track, no real money
+                      </p>
+                    ) : event.type === "chest-drop" ? (
+                      <p className="activity-transaction">
+                        <strong>Free drop</strong> · banked in{" "}
+                        {chestById.get(event.chestId)?.seasonal
+                          ? "Battle Pass"
+                          : "Shop → Chests"}
+                      </p>
+                    ) : event.type === "chest-open" ? (
+                      <>
+                        <p className="activity-transaction">
+                          <strong>
+                            {event.price > 0
+                              ? `−${formatEP(event.price)} EP`
+                              : "Free"}
+                          </strong>
+                          {(() => {
+                            const sum = chestHistorySummary(event);
+                            const parts = [];
+                            if (sum.totalEP > 0)
+                              parts.push(`+${formatEP(sum.totalEP)} EP`);
+                            if (sum.totalBPEP > 0)
+                              parts.push(
+                                `+${sum.totalBPEP.toLocaleString("en-US")} BPEP`,
+                              );
+                            if (sum.boosts > 0)
+                              parts.push(
+                                `+${sum.boosts} boost${sum.boosts === 1 ? "" : "s"}`,
+                              );
+                            if (sum.skips > 0)
+                              parts.push(
+                                `+${sum.skips} Task Skip${sum.skips === 1 ? "" : "s"}`,
+                              );
+                            if (sum.bonusChests.length)
+                              parts.push(
+                                sum.bonusChests
+                                  .map((name) => `Bonus ${name}`)
+                                  .join(", "),
+                              );
+                            if (sum.pets.length)
+                              parts.push(sum.pets.join(", "));
+                            if (sum.auras.length)
+                              parts.push(sum.auras.join(", "));
+                            return parts.length
+                              ? ` · ${parts.join(" · ")}`
+                              : "";
+                          })()}
+                        </p>
+                        <div className="activity-chest-slots">
+                          {Number.isInteger(event.number) && event.granted ? (
                             <span
-                              key={idx}
-                              className={`activity-chest-pill is-tier-${slot.tier}`}
+                              className={`activity-chest-pill is-tier-${event.tier}`}
                               title={
-                                describeGrantedReward(slot.granted, formatEP)
+                                describeGrantedReward(event.granted, formatEP)
                                   .label
                               }
                             >
                               <span>
-                                {Number(slot.number).toLocaleString("en-US")}
+                                {Number(event.number).toLocaleString("en-US")}
                               </span>
-                              <span>{tierLabel(slot.tier)}</span>
+                              <span>{tierLabel(event.tier)}</span>
                             </span>
-                          ))
-                        )}
-                      </div>
-                    </>
-                  ) : event.type === "winter-daily" ? (
-                    <p className="activity-transaction">
-                      {event.ep ? `+${formatEP(event.ep)} EP` : ""}
-                      {event.ep && event.coins ? " · " : ""}
-                      {event.coins ? `+${event.coins} Snowcoins` : ""}
-                    </p>
-                  ) : event.type === "winter-ornament" ? (
-                    <p className="activity-transaction">
-                      {event.ep ? `+${formatEP(event.ep)} EP` : ""}
-                      {event.ep && event.coins ? " · " : ""}
-                      {event.coins ? `+${event.coins} Snowcoins` : ""}
-                    </p>
-                  ) : event.type === "advent-claim" ? (
-                    <p className="activity-transaction">
-                      {event.ep ? (
-                        <>
-                          <strong>+{formatEP(event.ep)} EP</strong> · advent
-                          door {event.day}
-                        </>
-                      ) : (
-                        <>
-                          <strong>Permanent aura</strong> · advent door{" "}
-                          {event.day} · kept forever
-                        </>
-                      )}
-                    </p>
-                  ) : event.type === "winter-cabin" ? (
-                    <p className="activity-transaction">
-                      {event.giftId === "ep"
-                        ? "+100,000 EP"
-                        : event.giftId === "coins"
-                          ? "+25 Snowcoins"
-                          : event.giftId === "boost"
-                            ? "+1 Surge charge"
-                            : "+100,000 EP · 25 Snowcoins · 1 Surge charge"}
-                    </p>
-                  ) : event.type === "winter-exchange" ? (
-                    <p className="activity-transaction">
-                      −{formatEP(event.ep)} EP · +{event.coins} Snowcoins
-                    </p>
-                  ) : event.type === "winter-market" ? (
-                    <p className="activity-transaction">
-                      −{event.coins} Snowcoins · Winter stall reward
-                    </p>
-                  ) : event.type === "golem-smash" ? (
-                    <p className="activity-transaction">
-                      <strong>−{formatEP(event.ep)} EP</strong> · ×
-                      {event.multiplier} · {formatEP(event.damage)} damage
-                    </p>
-                  ) : ["golem-reward", "winter-reward"].includes(event.type) ? (
-                    <p className="activity-transaction">
-                      <strong>Permanent aura</strong> · {event.name} · kept
-                      forever
-                    </p>
-                  ) : event.type === "sale-reward" ? (
-                    <p className="activity-transaction">
-                      {event.stamps >= 25 ? (
-                        <>
-                          <strong>25 of 25 sale stamps</strong> · the limited
-                          skin is yours, kept through every reset
-                        </>
-                      ) : (
-                        <>
-                          <strong>Sale stamp {event.stamps} of 25</strong> · one
-                          per 100,000 EP spent while the sale day is on
-                        </>
-                      )}
-                    </p>
-                  ) : (
-                    <p className="activity-transaction">
-                      {event.type === "rngween-finale" ? (
-                        <>
-                          <strong>Permanent cosmetic</strong> · Kept in your
-                          legacy collection
-                        </>
-                      ) : event.type === "purchase" ? (
-                        <>
-                          <strong>−{formatEP(event.ep)} EP</strong> · Kept until
-                          your next rebirth
-                        </>
-                      ) : event.type === "rngween-exchange" ? (
-                        <>
-                          <strong>−{formatEP(event.ep)} EP</strong> · +
-                          {count(event.pumpkoins)} Pumpkoins · one-way exchange
-                        </>
-                      ) : event.type === "rngween-hourly" ? (
-                        <div className="activity-summary">
-                          {event.name} · +{event.pumpkoins} Pumpkoins · hourly
-                          commission
+                          ) : (
+                            (event.slots ?? []).map((slot, idx) => (
+                              <span
+                                key={idx}
+                                className={`activity-chest-pill is-tier-${slot.tier}`}
+                                title={
+                                  describeGrantedReward(slot.granted, formatEP)
+                                    .label
+                                }
+                              >
+                                <span>
+                                  {Number(slot.number).toLocaleString("en-US")}
+                                </span>
+                                <span>{tierLabel(slot.tier)}</span>
+                              </span>
+                            ))
+                          )}
                         </div>
-                      ) : event.type === "rngween-mission" ? (
-                        <>
-                          <strong>+{count(event.pumpkoins)} Pumpkoins</strong> ·
-                          Halloween mission reward · aura kept forever
-                        </>
-                      ) : event.type === "rngween-farewell" ? (
-                        <>
-                          <strong>+{formatEP(event.ep)} EP</strong> ·{" "}
-                          {count(event.pumpkoins)} unspent Pumpkoins turned into
-                          a small goodbye
-                        </>
-                      ) : event.type === "rngween-forged-key" ? (
-                        <>
-                          Four World fragments · Free · never consumed on entry
-                        </>
-                      ) : event.type === "rngween-world-purchase" ? (
-                        <>
-                          <strong>−{count(event.points)} World points</strong> ·{" "}
-                          Expires after November 3
-                        </>
-                      ) : event.type === "rngween-world-exchange" ? (
-                        <>
-                          <strong>−{count(event.points)} World points</strong> ·{" "}
-                          {event.ep !== undefined
-                            ? "Added to your EP balance"
-                            : "Added to your Pumpkoins"}
-                        </>
-                      ) : event.type === "rngween-purchase" ? (
-                        <>
-                          <strong>−{count(event.pumpkoins)} Pumpkoins</strong> ·{" "}
-                          {event.productId === "pumpkin-familiar" ||
-                          event.productId === "midnight-harvest" ||
-                          event.productId === "rngween-world-key"
-                            ? "Expires after November 3"
-                            : "Permanent aura"}
-                        </>
-                      ) : (
-                        <>Free equipment change · No EP spent</>
-                      )}
-                    </p>
-                  )}
-                </article>
-              </li>
-            </React.Fragment>
-          ))}
+                      </>
+                    ) : event.type === "winter-daily" ? (
+                      <p className="activity-transaction">
+                        {event.ep ? `+${formatEP(event.ep)} EP` : ""}
+                        {event.ep && event.coins ? " · " : ""}
+                        {event.coins ? `+${event.coins} Snowcoins` : ""}
+                      </p>
+                    ) : event.type === "winter-ornament" ? (
+                      <p className="activity-transaction">
+                        {event.ep ? `+${formatEP(event.ep)} EP` : ""}
+                        {event.ep && event.coins ? " · " : ""}
+                        {event.coins ? `+${event.coins} Snowcoins` : ""}
+                      </p>
+                    ) : event.type === "advent-claim" ? (
+                      <p className="activity-transaction">
+                        {event.ep ? (
+                          <>
+                            <strong>+{formatEP(event.ep)} EP</strong> · advent
+                            door {event.day}
+                          </>
+                        ) : (
+                          <>
+                            <strong>Permanent aura</strong> · advent door{" "}
+                            {event.day} · kept forever
+                          </>
+                        )}
+                      </p>
+                    ) : event.type === "winter-cabin" ? (
+                      <p className="activity-transaction">
+                        {event.giftId === "ep"
+                          ? "+100,000 EP"
+                          : event.giftId === "coins"
+                            ? "+25 Snowcoins"
+                            : event.giftId === "boost"
+                              ? "+1 Surge charge"
+                              : "+100,000 EP · 25 Snowcoins · 1 Surge charge"}
+                      </p>
+                    ) : event.type === "winter-exchange" ? (
+                      <p className="activity-transaction">
+                        −{formatEP(event.ep)} EP · +{event.coins} Snowcoins
+                      </p>
+                    ) : event.type === "winter-market" ? (
+                      <p className="activity-transaction">
+                        −{event.coins} Snowcoins · Winter stall reward
+                      </p>
+                    ) : event.type === "golem-smash" ? (
+                      <p className="activity-transaction">
+                        <strong>−{formatEP(event.ep)} EP</strong> · ×
+                        {event.multiplier} · {formatEP(event.damage)} damage
+                      </p>
+                    ) : ["golem-reward", "winter-reward"].includes(
+                        event.type,
+                      ) ? (
+                      <p className="activity-transaction">
+                        <strong>Permanent aura</strong> · {event.name} · kept
+                        forever
+                      </p>
+                    ) : event.type === "sale-reward" ? (
+                      <p className="activity-transaction">
+                        {event.stamps >= 25 ? (
+                          <>
+                            <strong>25 of 25 sale stamps</strong> · the limited
+                            skin is yours, kept through every reset
+                          </>
+                        ) : (
+                          <>
+                            <strong>Sale stamp {event.stamps} of 25</strong> ·
+                            one per 100,000 EP spent while the sale day is on
+                          </>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="activity-transaction">
+                        {event.type === "rngween-finale" ? (
+                          <>
+                            <strong>Permanent cosmetic</strong> · Kept in your
+                            legacy collection
+                          </>
+                        ) : event.type === "purchase" ? (
+                          <>
+                            <strong>−{formatEP(event.ep)} EP</strong> · Kept
+                            until your next rebirth
+                          </>
+                        ) : event.type === "rngween-exchange" ? (
+                          <>
+                            <strong>−{formatEP(event.ep)} EP</strong> · +
+                            {count(event.pumpkoins)} Pumpkoins · one-way
+                            exchange
+                          </>
+                        ) : event.type === "rngween-hourly" ? (
+                          <div className="activity-summary">
+                            {event.name} · +{event.pumpkoins} Pumpkoins · hourly
+                            commission
+                          </div>
+                        ) : event.type === "rngween-mission" ? (
+                          <>
+                            <strong>+{count(event.pumpkoins)} Pumpkoins</strong>{" "}
+                            · Halloween mission reward · aura kept forever
+                          </>
+                        ) : event.type === "rngween-farewell" ? (
+                          <>
+                            <strong>+{formatEP(event.ep)} EP</strong> ·{" "}
+                            {count(event.pumpkoins)} unspent Pumpkoins turned
+                            into a small goodbye
+                          </>
+                        ) : event.type === "rngween-forged-key" ? (
+                          <>
+                            Four World fragments · Free · never consumed on
+                            entry
+                          </>
+                        ) : event.type === "rngween-world-purchase" ? (
+                          <>
+                            <strong>−{count(event.points)} World points</strong>{" "}
+                            · Expires after November 3
+                          </>
+                        ) : event.type === "rngween-world-exchange" ? (
+                          <>
+                            <strong>−{count(event.points)} World points</strong>{" "}
+                            ·{" "}
+                            {event.ep !== undefined
+                              ? "Added to your EP balance"
+                              : "Added to your Pumpkoins"}
+                          </>
+                        ) : event.type === "rngween-purchase" ? (
+                          <>
+                            <strong>−{count(event.pumpkoins)} Pumpkoins</strong>{" "}
+                            ·{" "}
+                            {event.productId === "pumpkin-familiar" ||
+                            event.productId === "midnight-harvest" ||
+                            event.productId === "rngween-world-key"
+                              ? "Expires after November 3"
+                              : "Permanent aura"}
+                          </>
+                        ) : (
+                          <>Free equipment change · No EP spent</>
+                        )}
+                      </p>
+                    )}
+                  </article>
+                </li>
+              </React.Fragment>
+            );
+          })}
         </ol>
       )}
-      {events.length > limit && (
+      {groupedEvents.length > limit && (
         <button
           className="secondary-button activity-more"
           onClick={() => setLimit((n) => n + 50)}
         >
-          Load more activity ({events.length - limit} remaining)
+          Load more activity ({groupedEvents.length - limit} remaining)
         </button>
       )}
     </>

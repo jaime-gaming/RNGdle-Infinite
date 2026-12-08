@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowRight, Eye } from "lucide-react";
 import ProfileRecord, { when } from "./ProfileRecord.jsx";
 import { AvatarMark } from "./LocalProfile.jsx";
+import { NameEventBadges } from "./EventBadges.jsx";
 import "../profile.css";
 
 export default function SharedProfile({
@@ -18,7 +19,15 @@ export default function SharedProfile({
           size={52}
           label={`${card.name} profile`}
         />
-        {card.name}
+        <span className="profile-title-text">
+          <span>{card.name}</span>
+          <NameEventBadges
+            selectedIds={card.eventBadges ?? []}
+            verifiedIds={card.events ?? []}
+            discordHandle={card.discordHandle ?? ""}
+            showDiscordBadge={Boolean(card.discordHandle)}
+          />
+        </span>
       </h2>
       {card.prestiges > 0 && (
         <p className="profile-prestige">

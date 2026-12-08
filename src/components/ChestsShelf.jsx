@@ -6,6 +6,7 @@ import {
   SEASONAL_CHESTS,
   bankedChestCount,
   chestReachableAuras,
+  pitySummaryForPool,
   tierLabel,
   totalBankedChests,
 } from "../chests.js";
@@ -32,6 +33,8 @@ export default function ChestsShelf({
   const bankedSeasonal = SEASONAL_CHESTS.filter(
     (chest) => bankedChestCount(chestStats, chest.id) > 0,
   );
+  const shopPity = pitySummaryForPool(chestStats, "shop");
+  const seasonalPity = pitySummaryForPool(chestStats, "seasonal");
   const oddsHref = pathForShelfFamily("shop", "chests", "odds");
 
   return (
@@ -77,6 +80,71 @@ export default function ChestsShelf({
           >
             Odds &amp; rewards <ArrowUpRight size={14} aria-hidden="true" />
           </a>
+        </div>
+      </div>
+
+      <div className="chest-pity-strip" aria-label="Chest pity counters">
+        <div
+          className={`chest-pity-card ${shopPity.specialReady || shopPity.auraReady ? "is-ready" : ""}`}
+        >
+          <div className="chest-pity-row">
+            <strong>Shop pity</strong>
+            <span>
+              Non-EP {shopPity.special}/{shopPity.specialMax}
+              {shopPity.specialReady ? " · Next!" : ""} &middot; Aura{" "}
+              {shopPity.aura}/{shopPity.auraMax}
+              {shopPity.auraReady
+                ? " · Ready!"
+                : shopPity.auraSoft
+                  ? " · Boosted"
+                  : ""}
+            </span>
+          </div>
+          <div className="chest-pity-bars" aria-hidden="true">
+            <span
+              className="chest-pity-fill is-special"
+              style={{
+                width: `${Math.min(100, (shopPity.special / shopPity.specialMax) * 100)}%`,
+              }}
+            />
+            <span
+              className="chest-pity-fill is-aura"
+              style={{
+                width: `${Math.min(100, (shopPity.aura / shopPity.auraMax) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+        <div
+          className={`chest-pity-card is-seasonal ${seasonalPity.specialReady || seasonalPity.auraReady ? "is-ready" : ""}`}
+        >
+          <div className="chest-pity-row">
+            <strong>Seasonal pity</strong>
+            <span>
+              Non-EP {seasonalPity.special}/{seasonalPity.specialMax}
+              {seasonalPity.specialReady ? " · Next!" : ""} &middot; Aura{" "}
+              {seasonalPity.aura}/{seasonalPity.auraMax}
+              {seasonalPity.auraReady
+                ? " · Ready!"
+                : seasonalPity.auraSoft
+                  ? " · Boosted"
+                  : ""}
+            </span>
+          </div>
+          <div className="chest-pity-bars" aria-hidden="true">
+            <span
+              className="chest-pity-fill is-special"
+              style={{
+                width: `${Math.min(100, (seasonalPity.special / seasonalPity.specialMax) * 100)}%`,
+              }}
+            />
+            <span
+              className="chest-pity-fill is-aura"
+              style={{
+                width: `${Math.min(100, (seasonalPity.aura / seasonalPity.auraMax) * 100)}%`,
+              }}
+            />
+          </div>
         </div>
       </div>
 

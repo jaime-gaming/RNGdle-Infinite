@@ -570,20 +570,156 @@ button.number-box.number-box:hover {
   .number-box:is(
       [data-cosmetic="singularity"],
       [data-cosmetic="inkblot"],
-      [data-cosmetic="obsidian"]
+      [data-cosmetic="obsidian"],
+      [data-cosmetic="blackout-2026"],
+      [data-cosmetic="blood-moon"],
+      [data-cosmetic="hexbound"],
+      [data-cosmetic="hollow-lantern"],
+      [data-cosmetic="jack-o-glow"],
+      [data-cosmetic="phantom-veil"],
+      [data-cosmetic="witchfire"]
     ):not(.tier-godly):not([data-deja-vu="true"])
     .number-box-content {
     --aura-ink-a: color-mix(
       in oklch,
-      oklch(from var(--aura-a, #fff) max(l, 0.82) c h) 70%,
-      var(--box-ink)
+      oklch(from var(--aura-a, #f8fafc) max(l, 0.84) c h) 76%,
+      #ffffff
     );
     --aura-ink-b: color-mix(
       in oklch,
-      oklch(from var(--aura-b, #fff) max(l, 0.82) c h) 70%,
-      var(--box-ink)
+      oklch(from var(--aura-b, #e2e8f0) max(l, 0.84) c h) 76%,
+      #ffffff
     );
   }
+}
+
+.number-box:is(
+    [data-cosmetic="pass-zero-mark"],
+    [data-cosmetic="pass-silver-thread"],
+    [data-cosmetic="chest-brass"],
+    [data-cosmetic="chest-sapphire"],
+    [data-cosmetic="chest-amethyst"],
+    [data-cosmetic="chest-sunfire"],
+    [data-cosmetic="chest-sovereign"],
+    [data-cosmetic="blackout-2026"],
+    [data-cosmetic="rngmas-frost"],
+    [data-cosmetic="rngmas-ember"],
+    [data-cosmetic="rngmas-hollow"],
+    [data-cosmetic="rngmas-golem"],
+    [data-cosmetic="rngmas-newyear"],
+    [data-cosmetic="rngmas-gingerbread"],
+    [data-cosmetic="rngmas-star"],
+    [data-cosmetic="rngmas-golden-ticket"],
+    [data-cosmetic="pass-snowglobe"],
+    [data-cosmetic="pass-carillon"],
+    [data-cosmetic="pass-polar-crown"]
+  ):not(.tier-godly):not([data-deja-vu="true"])
+  .number-box-content {
+  background: none;
+  background-clip: border-box;
+  -webkit-background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .number-box:is(
+    [data-cosmetic="singularity"],
+    [data-cosmetic="inkblot"],
+    [data-cosmetic="obsidian"],
+    [data-cosmetic="blackout-2026"]
+  ) {
+  --box-ink: #f8fafc;
+  color: #f8fafc;
+  box-shadow:
+    0 6px 18px rgba(15, 23, 42, 0.24),
+    0 0 0 1px rgba(15, 23, 42, 0.35);
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .number-box:is(
+    [data-cosmetic="frostglass"],
+    [data-cosmetic="starfall"],
+    [data-cosmetic="prism"],
+    [data-cosmetic="aurora"],
+    [data-cosmetic="orbit"],
+    [data-cosmetic="pass-firstlight"],
+    [data-cosmetic="tidepool"],
+    [data-cosmetic="eclipse"]
+  ) {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--aura-a, #64748b) 44%, #334155),
+    0 4px 14px
+      color-mix(in srgb, var(--aura-a, #64748b) 22%, rgba(15, 23, 42, 0.12));
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .number-box:is(
+    [data-cosmetic="frostglass"],
+    [data-cosmetic="starfall"],
+    [data-cosmetic="prism"],
+    [data-cosmetic="pass-firstlight"],
+    [data-cosmetic="orbit"],
+    [data-cosmetic="aurora"]
+  )
+  .box-particles
+  i {
+  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.45)) saturate(1.35)
+    brightness(0.78);
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .number-box:is(
+    [data-cosmetic="frostglass"],
+    [data-cosmetic="starfall"],
+    [data-cosmetic="prism"],
+    [data-cosmetic="pass-firstlight"]
+  )
+  .box-ornament {
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.22)) saturate(1.28)
+    brightness(0.84);
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]):not([data-rngmas-theme])
+  .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
+    [data-deja-vu="true"]
+  ):not(
+    :is(
+      [data-cosmetic="singularity"],
+      [data-cosmetic="inkblot"],
+      [data-cosmetic="obsidian"],
+      [data-cosmetic="blackout-2026"],
+      [data-cosmetic="pass-zero-mark"],
+      [data-cosmetic="pass-silver-thread"],
+      [data-cosmetic="chest-brass"],
+      [data-cosmetic="chest-sapphire"],
+      [data-cosmetic="chest-amethyst"],
+      [data-cosmetic="chest-sunfire"],
+      [data-cosmetic="chest-sovereign"],
+      [data-cosmetic="rngmas-frost"],
+      [data-cosmetic="rngmas-ember"],
+      [data-cosmetic="rngmas-hollow"],
+      [data-cosmetic="rngmas-golem"],
+      [data-cosmetic="rngmas-newyear"],
+      [data-cosmetic="rngmas-gingerbread"],
+      [data-cosmetic="rngmas-star"],
+      [data-cosmetic="rngmas-golden-ticket"],
+      [data-cosmetic="pass-snowglobe"],
+      [data-cosmetic="pass-carillon"],
+      [data-cosmetic="pass-polar-crown"],
+      [data-cosmetic="blood-moon"],
+      [data-cosmetic="hexbound"],
+      [data-cosmetic="hollow-lantern"],
+      [data-cosmetic="jack-o-glow"],
+      [data-cosmetic="phantom-veil"],
+      [data-cosmetic="witchfire"]
+    )
+  )
+  .number-box-content {
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.72))
+    drop-shadow(
+      0 0 6px color-mix(in srgb, var(--aura-a, #334155) 28%, transparent)
+    );
 }
 .number-box[data-cosmetic]:not([data-cosmetic="none"]) .artifact-digits,
 .number-box[data-cosmetic]:not([data-cosmetic="none"]) .artifact-digit {

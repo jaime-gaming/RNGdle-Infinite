@@ -141,3 +141,40 @@ export function pruneOldest(history, bookmarks, count) {
   if (!doomed.size) throw new Error("There is nothing to delete.");
   return cutEntries(history, doomed);
 }
+
+const COMPACT_LOG_TYPES = new Set([
+  "task",
+  "task-bonus",
+  "purchase",
+  "equip",
+  "boost",
+  "chest-drop",
+  "offline-summary",
+]);
+
+export function pruneOfflineRolls(history, bookmarks) {
+  const doomed = new Set();
+  history.forEach((entry, index) => {
+    if (
+      entry?.type === "roll" &&
+      entry.offline === true &&
+      !isKeptEntry(entry, bookmarks)
+    ) {
+      doomed.add(index);
+    }
+  });
+  if (!doomed.size)
+    throw new Error("There are no unbookmarked offline rolls to clear.");
+  return cutEntries(history, doomed);
+}
+
+export function pruneCompactLogs(history, bookmarks) {
+  const doomed = new Set();
+  history.forEach((entry, index) => {
+    if (COMPACT_LOG_TYPES.has(entry?.type) && !isKeptEntry(entry, bookmarks)) {
+      doomed.add(index);
+    }
+  });
+  if (!doomed.size) throw new Error("There are no task or shop logs to clear.");
+  return cutEntries(history, doomed);
+}

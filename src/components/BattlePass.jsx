@@ -42,6 +42,7 @@ import {
 } from "../battle-pass.js";
 import {
   bankedChestCount,
+  buildChestUpgrade,
   chestById,
   seasonalChestsForSeason,
   tierLabel,
@@ -271,12 +272,27 @@ export default function BattlePass({
             className="primary-button"
             disabled={!!pending}
             aria-label={`Claim ${track} level ${reward.level} reward`}
-            onClick={() =>
+            onClick={() => {
+              const upgrade =
+                definition.kind === "chest" && definition.upgradable
+                  ? buildChestUpgrade(season.id, {
+                      level: reward.level,
+                      track,
+                      startedAt: Math.ceil(gameNow()),
+                    })
+                  : null;
               run(
-                { type: "claim-pass-reward", level: reward.level, track },
-                `Level ${reward.level} ${track} reward claimed.`,
-              )
-            }
+                {
+                  type: "claim-pass-reward",
+                  level: reward.level,
+                  track,
+                  ...(upgrade ? { upgrade } : {}),
+                },
+                upgrade
+                  ? `Tap your Season ${season.index} Chest 4 times!`
+                  : `Level ${reward.level} ${track} reward claimed.`,
+              );
+            }}
           >
             Claim
           </button>

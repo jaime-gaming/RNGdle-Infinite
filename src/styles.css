@@ -322,9 +322,147 @@
   color: #1c1104;
   border-color: transparent;
 }
-:root[data-pass-theme] .odds-scope-switch button.is-active {
+:root[data-pass-theme] .odds-scope-switch button.is-active,
+:root[data-pass-theme] .activity-filters button[aria-pressed="true"],
+:root[data-pass-theme] .rarity-filters button.active,
+:root[data-pass-theme] .shop-shelves button.active,
+:root[data-pass-theme] .shop-shelves button[aria-selected="true"],
+:root[data-pass-theme] .pass-tabs button.active,
+:root[data-pass-theme] .pass-tabs button[aria-selected="true"],
+:root[data-pass-theme] .task-tabs button.active,
+:root[data-pass-theme] .task-tabs button[aria-selected="true"] {
   background: var(--pass-accent);
   color: #1c1104;
+  border-color: var(--pass-accent);
+  font-weight: 650;
+}
+:root[data-pass-theme] .best-card,
+:root[data-pass-theme] .badge-card,
+:root[data-pass-theme] .task-card,
+:root[data-pass-theme] .task-bonus,
+:root[data-pass-theme] .tasks-summary,
+:root[data-pass-theme] .activity-summary,
+:root[data-pass-theme] .activity-event,
+:root[data-pass-theme] .activity-offline-group,
+:root[data-pass-theme] .profile-history,
+:root[data-pass-theme] .profile-card,
+:root[data-pass-theme] .profile-panel,
+:root[data-pass-theme] .rebirth-card,
+:root[data-pass-theme] .rebirth-panel,
+:root[data-pass-theme] .settings-panel,
+:root[data-pass-theme] .legal-page,
+:root[data-pass-theme] .about-card,
+:root[data-pass-theme] .odds-keys,
+:root[data-pass-theme] .odds-summary-card,
+:root[data-pass-theme] .odds-aura-card,
+:root[data-pass-theme] .odds-tier-card,
+:root[data-pass-theme] .odds-table-wrap,
+:root[data-pass-theme] .info-box,
+:root[data-pass-theme] .goal-recap,
+:root[data-pass-theme] .skill-bar,
+:root[data-pass-theme] .offline-summary,
+:root[data-pass-theme] .status-banner {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+:root[data-pass-theme] .badge-card:hover,
+:root[data-pass-theme] .task-card:hover,
+:root[data-pass-theme] .activity-event:hover,
+:root[data-pass-theme] .odds-summary-card:hover,
+:root[data-pass-theme] .odds-aura-card:hover {
+  border-color: var(--pass-line);
+}
+:root[data-pass-theme] .task-card.is-claimable,
+:root[data-pass-theme] .task-bonus.is-claimable {
+  border-color: var(--pass-line-strong);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--pass-accent) 12%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
+}
+:root[data-pass-theme] .task-icon,
+:root[data-pass-theme] .activity-icon {
+  background: color-mix(in srgb, var(--pass-accent) 12%, var(--bg));
+  border-color: color-mix(in srgb, var(--pass-accent) 26%, var(--border));
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme] .task-card.is-claimable .task-icon,
+:root[data-pass-theme] .task-bonus.is-claimed .task-bonus-icon {
+  background: var(--pass-accent);
+  border-color: transparent;
+  color: #1c1104;
+}
+:root[data-pass-theme] .task-bar::-webkit-progress-bar,
+:root[data-pass-theme] progress::-webkit-progress-bar {
+  background: color-mix(in srgb, var(--pass-accent) 12%, var(--bg));
+}
+:root[data-pass-theme] .task-bar::-webkit-progress-value,
+:root[data-pass-theme] progress::-webkit-progress-value {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pass-accent) 85%, #d97706),
+    #ffd166
+  );
+}
+:root[data-pass-theme] .task-bar::-moz-progress-bar,
+:root[data-pass-theme] progress::-moz-progress-bar {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pass-accent) 85%, #d97706),
+    #ffd166
+  );
+}
+:root[data-pass-theme] .sign-in,
+:root[data-pass-theme] .generate:not(.roll-experience .generate) {
+  background: var(--surface);
+  border-color: var(--pass-line);
+  color: var(--text);
+}
+:root[data-pass-theme] .search-field input,
+:root[data-pass-theme] .filters select,
+:root[data-pass-theme] .settings-panel select,
+:root[data-pass-theme] input[type="text"],
+:root[data-pass-theme] input[type="search"],
+:root[data-pass-theme] textarea {
+  background: color-mix(in srgb, var(--bg) 82%, var(--surface));
+  border-color: var(--border);
+  color: var(--text);
+}
+:root[data-pass-theme] .search-field input:focus,
+:root[data-pass-theme] .filters select:focus,
+:root[data-pass-theme] textarea:focus,
+:root[data-pass-theme] input:focus {
+  border-color: var(--pass-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pass-accent) 18%, transparent);
+}
+:root[data-pass-theme] .deja-vu-chip,
+:root[data-pass-theme] .deja-vu-note {
+  background: color-mix(in srgb, var(--pass-accent) 14%, var(--surface));
+  color: var(--pass-accent-ink);
+  border-color: var(--pass-line);
+}
+:root[data-pass-theme] .version-flag,
+:root[data-pass-theme] .changelog-entry.is-latest .changelog-version {
+  border-color: var(--pass-line-strong);
+  background: var(--pass-tint);
+  color: var(--pass-accent-ink);
+}
+:root[data-pass-theme] .mobile-tabbar button.active,
+:root[data-pass-theme] .mobile-more-menu button.active {
+  color: var(--pass-accent-ink);
+  background: var(--pass-tint);
+}
+:root[data-pass-theme] .mobile-tabbar-dot:not(.is-history-warning),
+:root[data-pass-theme] .mobile-more-ready {
+  background: var(--pass-accent);
+}
+:root[data-pass-theme] .loading-screen {
+  background: var(--bg);
+  color: var(--text);
 }
 :root[data-pass-theme] .appearance-option[aria-checked="true"] {
   background: color-mix(in srgb, var(--pass-accent) 18%, var(--surface));

@@ -8,11 +8,16 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  CircleDot,
+  Clover,
   Coins,
+  Copy,
+  Crosshair,
   Crown,
   Dices,
   Gem,
   Gift,
+  Hash,
   Layers,
   ListChecks,
   Medal,
@@ -23,6 +28,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import { ChestMark } from "./game-icons.jsx";
 import {
   BATTLE_PASS_LEVELS,
   PASS_ACTIVE,
@@ -62,6 +68,7 @@ function resetCountdown(ms) {
 
 const KIND = {
   rolls: { name: "Volume", icon: Dices },
+  uncommon: { name: "Rarity", icon: Sparkles },
   rare: { name: "Rarity", icon: Sparkles },
   epic: { name: "Rarity", icon: Gem },
   mythic: { name: "Rarity", icon: Crown },
@@ -78,6 +85,13 @@ const KIND = {
   low: { name: "Low roll", icon: ArrowDownToLine },
   low1k: { name: "Low roll", icon: ArrowDownToLine },
   badges: { name: "Badges", icon: Medal },
+  even: { name: "Parity", icon: Hash },
+  odd: { name: "Parity", icon: Hash },
+  lucky7: { name: "Pattern", icon: Clover },
+  doubles: { name: "Pattern", icon: Copy },
+  round: { name: "Pattern", icon: CircleDot },
+  midpoint: { name: "Mid range", icon: Crosshair },
+  chests: { name: "Chests", icon: ChestMark },
 };
 
 const count = (n) => n.toLocaleString("en-US");

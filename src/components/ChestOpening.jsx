@@ -5,7 +5,23 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Check, Coins, FastForward, Sparkles, Ticket, Zap } from "lucide-react";
+import {
+  Check,
+  Coins,
+  FastForward,
+  Sparkles,
+  Ticket,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
+import {
+  isChestAudioMuted,
+  playChestDigitLock,
+  playChestReveal,
+  playChestSpin,
+  setChestAudioMuted,
+} from "../chest-audio.js";
 import {
   CHEST_DIGIT_COUNT,
   chestById,
@@ -52,10 +68,9 @@ const EVALUATION_DELAY_MS = {
   godly: 580,
 };
 
-const OPEN_TO_REWARD_MS = 340;
-const SINGLE_SPIN_MS = 680;
-const SPIN_ALL_BASE_MS = 520;
-const SPIN_ALL_STEP_MS = 145;
+const OPEN_TO_REWARD_MS = 380;
+const SINGLE_SPIN_MS = 640;
+const IDLE_NUDGE_MS = 2200;
 
 function buildDrumStrip(targetDigit, index) {
   const laps = 2 + (index % 2);
@@ -95,6 +110,7 @@ function DigitColumn({
   spinMs,
   lockedFlash,
   highlightTier,
+  nudge = false,
   disabled,
   onSpin,
 }) {
@@ -134,6 +150,7 @@ function DigitColumn({
         revealed ? "is-revealed" : "",
         spinning ? "is-spinning" : "",
         lockedFlash ? "is-lock-flash" : "",
+        nudge ? "is-nudge" : "",
         highlightTier ? `is-tier-${highlightTier}` : "",
       ]
         .filter(Boolean)
@@ -143,6 +160,11 @@ function DigitColumn({
       disabled={disabled || revealed || spinning}
       onClick={() => onSpin(index)}
     >
+      {nudge && (
+        <span className="chest-click-prompt" aria-hidden="true">
+          Click!
+        </span>
+      )}
       <span className="chest-digit-pip" aria-hidden="true" />
       <span className="chest-digit-window" aria-hidden="true">
         {spinning ? (
@@ -302,11 +324,22 @@ export default function ChestOpening({
   const [spinningMap, setSpinningMap] = useState(() => ({}));
   const [flashMap, setFlashMap] = useState(() => ({}));
   const [chestKick, setChestKick] = useState(0);
+  const [muted, setMuted] = useState(() => isChestAudioMuted());
+  const [idleNudge, setIdleNudge] = useState(false);
+  const [lastInteraction, setLastInteraction] = useState(() => Date.now());
   const [phase, setPhase] = useState(() =>
     alreadyCompleteOnMount.current ? "rewarded" : "dialing",
   );
   const timersRef = useRef([]);
   const phaseStartedRef = useRef(alreadyCompleteOnMount.current);
+
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      setChestAudioMuted(next);
+      return next;
+    });
+  }, []);
 
   const schedule = useCallback((fn, delay) => {
     const id = window.setTimeout(fn, delay);
@@ -340,33 +373,65 @@ export default function ChestOpening({
   const allRevealed = revealedCount === CHEST_DIGIT_COUNT;
   const anySpinning = Object.keys(spinningMap).length > 0;
   const remainingCount = CHEST_DIGIT_COUNT - revealedCount;
+  const nextUnrevealedIndex = revealed.findIndex(
+    (flag, idx) => !flag && !spinningMap[idx],
+  );
+
+  useEffect(() => {
+    if (phase !== "dialing" || anySpinning || nextUnrevealedIndex < 0) {
+      setIdleNudge(false);
+      return;
+    }
+    setIdleNudge(false);
+    const id = window.setTimeout(() => setIdleNudge(true), IDLE_NUDGE_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, anySpinning, nextUnrevealedIndex, revealedCount, lastInteraction]);
 
   useEffect(() => {
     if (!allRevealed || !pendingChest?.granted || phaseStartedRef.current)
       return;
     phaseStartedRef.current = true;
+    const isSeasonal = Boolean(chest?.seasonal);
     if (prefersReducedMotion()) {
+      playChestReveal(pendingChest.tier, isSeasonal, muted);
       setPhase("rewarded");
       return;
     }
     setPhase("evaluating");
-    const evalDelay = EVALUATION_DELAY_MS[pendingChest.tier] ?? 320;
+    const evalDelay =
+      (EVALUATION_DELAY_MS[pendingChest.tier] ?? 320) + (isSeasonal ? 110 : 0);
     schedule(() => {
+      playChestReveal(pendingChest.tier, isSeasonal, muted);
       setPhase("opening");
-      schedule(() => {
-        setPhase("rewarded");
-      }, OPEN_TO_REWARD_MS);
+      schedule(
+        () => {
+          setPhase("rewarded");
+        },
+        isSeasonal ? OPEN_TO_REWARD_MS + 90 : OPEN_TO_REWARD_MS,
+      );
     }, evalDelay);
-  }, [allRevealed, pendingChest?.granted, pendingChest?.tier, schedule]);
+  }, [
+    allRevealed,
+    chest?.seasonal,
+    muted,
+    pendingChest?.granted,
+    pendingChest?.tier,
+    schedule,
+  ]);
 
   const launchColumn = useCallback(
     (index, durationMs) => {
       if (revealed[index] || spinningMap[index]) return;
+      const isSeasonal = Boolean(chest?.seasonal);
+      setLastInteraction(Date.now());
+      setIdleNudge(false);
       if (prefersReducedMotion()) {
         setChestKick((value) => value + 1);
+        playChestDigitLock(revealedCount + 1, isSeasonal, muted);
         onRevealSlot?.(index);
         return;
       }
+      playChestSpin(index, isSeasonal, muted);
       setSpinningMap((prev) => ({ ...prev, [index]: durationMs }));
       schedule(() => {
         setSpinningMap((prev) => {
@@ -376,6 +441,7 @@ export default function ChestOpening({
         });
         setFlashMap((prev) => ({ ...prev, [index]: true }));
         setChestKick((value) => value + 1);
+        playChestDigitLock(revealedCount + 1, isSeasonal, muted);
         onRevealSlot?.(index);
         schedule(() => {
           setFlashMap((prev) => {
@@ -386,7 +452,15 @@ export default function ChestOpening({
         }, 420);
       }, durationMs);
     },
-    [onRevealSlot, revealed, schedule, spinningMap],
+    [
+      chest?.seasonal,
+      muted,
+      onRevealSlot,
+      revealed,
+      revealedCount,
+      schedule,
+      spinningMap,
+    ],
   );
 
   const handleSpinOne = useCallback(
@@ -395,28 +469,6 @@ export default function ChestOpening({
     },
     [launchColumn],
   );
-
-  const handleSpinRemaining = useCallback(() => {
-    const queue = [];
-    for (let i = 0; i < CHEST_DIGIT_COUNT; i += 1) {
-      if (!revealed[i] && !spinningMap[i]) queue.push(i);
-    }
-    if (!queue.length) return;
-    if (prefersReducedMotion()) {
-      for (const index of queue) onRevealSlot?.(index);
-      return;
-    }
-    queue.forEach((colIndex, step) => {
-      const isFinal =
-        revealedCount + Object.keys(spinningMap).length + step + 1 ===
-        CHEST_DIGIT_COUNT;
-      const duration =
-        SPIN_ALL_BASE_MS +
-        step * SPIN_ALL_STEP_MS +
-        (isFinal && queue.length > 1 ? 140 : 0);
-      launchColumn(colIndex, duration);
-    });
-  }, [launchColumn, onRevealSlot, revealed, revealedCount, spinningMap]);
 
   if (!pendingChest) return null;
 
@@ -476,11 +528,22 @@ export default function ChestOpening({
             </span>
             <h1>{chest?.name ?? "Chest"}</h1>
           </div>
-          <div className="chest-opening-counter" aria-live="polite">
-            <span className="chest-counter-fraction">
-              {revealedCount} / {CHEST_DIGIT_COUNT}
-            </span>
-            <span className="chest-counter-label">digits</span>
+          <div className="chest-head-right">
+            <button
+              type="button"
+              className="chest-mute-button"
+              aria-label={muted ? "Unmute chest sound" : "Mute chest sound"}
+              aria-pressed={muted}
+              onClick={toggleMute}
+            >
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <div className="chest-opening-counter" aria-live="polite">
+              <span className="chest-counter-fraction">
+                {revealedCount} / {CHEST_DIGIT_COUNT}
+              </span>
+              <span className="chest-counter-label">digits</span>
+            </div>
           </div>
         </header>
 
@@ -520,6 +583,8 @@ export default function ChestOpening({
             aria-hidden="true"
           >
             <span className="chest-ambient-halo" />
+            {chest?.seasonal && <span className="chest-seasonal-ring" />}
+            {chest?.seasonal && <span className="chest-seasonal-sweep" />}
             <span className="chest-shockwave" />
             <span className="chest-shockwave is-outer" />
             <span className="chest-light-fan" />
@@ -549,7 +614,16 @@ export default function ChestOpening({
               data-testid="chest-reward-card"
             >
               <span className="chest-reward-sheen" aria-hidden="true" />
-              <span className="chest-reward-tag">{rewardTag}</span>
+              <div className="chest-reward-tags">
+                <span className="chest-reward-tag">{rewardTag}</span>
+                {pendingChest.pityTriggered && (
+                  <span className="chest-pity-badge">
+                    {pendingChest.pityTriggered === "aura"
+                      ? "Aura pity"
+                      : "Special pity"}
+                  </span>
+                )}
+              </div>
               <RewardVisual granted={pendingChest.granted} />
               <strong className="chest-reward-label">{rewardCopy.label}</strong>
               {rewardCopy.detail && (
@@ -604,6 +678,7 @@ export default function ChestOpening({
                       spinning={Boolean(spinningMap[index])}
                       spinMs={spinningMap[index] ?? SINGLE_SPIN_MS}
                       lockedFlash={Boolean(flashMap[index])}
+                      nudge={idleNudge && index === nextUnrevealedIndex}
                       highlightTier={rarityVisible ? pendingChest.tier : null}
                       disabled={phase !== "dialing"}
                       onSpin={handleSpinOne}
@@ -626,6 +701,7 @@ export default function ChestOpening({
                       spinning={Boolean(spinningMap[index])}
                       spinMs={spinningMap[index] ?? SINGLE_SPIN_MS}
                       lockedFlash={Boolean(flashMap[index])}
+                      nudge={idleNudge && index === nextUnrevealedIndex}
                       highlightTier={rarityVisible ? pendingChest.tier : null}
                       disabled={phase !== "dialing"}
                       onSpin={handleSpinOne}
@@ -663,20 +739,15 @@ export default function ChestOpening({
             </button>
           ) : phase === "dialing" ? (
             <div className="chest-dial-actions">
-              <button
-                type="button"
-                className="primary-button chest-spin-all-button"
-                disabled={anySpinning || remainingCount === 0}
-                onClick={handleSpinRemaining}
-              >
+              <p className="chest-manual-prompt">
                 {anySpinning
-                  ? "Spinning…"
-                  : revealedCount === 0
-                    ? "Spin all"
-                    : `Spin remaining (${remainingCount})`}
-              </button>
+                  ? "Locking digit…"
+                  : idleNudge
+                    ? "Click a reel on the chest to continue!"
+                    : `Click each reel one by one (${remainingCount} left)`}
+              </p>
               <span className="chest-safe-note">
-                Progress saves after each digit.
+                Manual opening · progress saves after each digit.
               </span>
             </div>
           ) : (

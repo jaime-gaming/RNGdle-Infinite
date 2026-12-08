@@ -15,6 +15,15 @@ import { AVATAR_ACCEPT, compactAvatar, fileToAvatar } from "../avatar.js";
 import { exportFileName, renderExportPngBlob } from "../profile-stats.js";
 import { shareCardData, shareCardUrl } from "../profile-card.js";
 import { publicProfileId, publicProfileUrl } from "../public-profile.js";
+import {
+  EVENT_BADGE_CATALOG,
+  insertEventTagInDescription,
+  parseDescriptionSegments,
+  sanitizeDiscordHandle,
+  verifiedEventBadgeIds,
+} from "../event-badges.js";
+import { shareRollToDiscord } from "../discord-webhook.js";
+import { NameEventBadges } from "./EventBadges.jsx";
 import ProfileRecord from "./ProfileRecord.jsx";
 import "../profile.css";
 
@@ -92,6 +101,7 @@ export default function LocalProfile({
   publicProfileEnabled = false,
   cloudProfileIdentity = null,
   onSetPublicProfile,
+  getIdToken = null,
 }) {
   const [username, setUsername] = useState(""),
     [pending, setPending] = useState(false),
@@ -250,6 +260,129 @@ export default function LocalProfile({
       setDescriptionNote("Could not save the description. Try again.");
     } finally {
       setDescriptionBusy(false);
+    }
+  }
+
+  const verifiedEvents = useMemo(
+    () => verifiedEventBadgeIds(progress),
+    [progress],
+  );
+  const verifiedSet = useMemo(() => new Set(verifiedEvents), [verifiedEvents]);
+  const selectedNameBadges = useMemo(
+    () =>
+      (profile?.eventBadges ?? []).filter((badgeId) =>
+        verifiedSet.has(badgeId),
+      ),
+    [profile?.eventBadges, verifiedSet],
+  );
+  const unverifiedDraftTokens = useMemo(() => {
+    const out = [];
+    for (const seg of parseDescriptionSegments(
+      descriptionDraft,
+      verifiedEvents,
+    )) {
+      if (seg.type === "unverified") out.push(...seg.tokens);
+    }
+    return out;
+  }, [descriptionDraft, verifiedEvents]);
+  const [badgeBusy, setBadgeBusy] = useState(false);
+  const [discordDraft, setDiscordDraft] = useState(
+    profile?.discordHandle ?? "",
+  );
+  const [discordShowDraft, setDiscordShowDraft] = useState(
+    Boolean(profile?.showDiscordBadge),
+  );
+  const [discordBusy, setDiscordBusy] = useState(false);
+  const [discordNote, setDiscordNote] = useState("");
+  const [discordShareBusy, setDiscordShareBusy] = useState(false);
+  const [discordShareNote, setDiscordShareNote] = useState("");
+
+  useEffect(() => {
+    setDiscordDraft(profile?.discordHandle ?? "");
+    setDiscordShowDraft(Boolean(profile?.showDiscordBadge));
+  }, [profile?.discordHandle, profile?.showDiscordBadge]);
+
+  async function toggleNameBadge(badgeId) {
+    if (badgeBusy || !profile || !verifiedSet.has(badgeId)) return;
+    setBadgeBusy(true);
+    try {
+      const has = selectedNameBadges.includes(badgeId);
+      const next = has
+        ? selectedNameBadges.filter((id) => id !== badgeId)
+        : [...selectedNameBadges, badgeId];
+      await onAction({ type: "profile-event-badges", badges: next });
+    } finally {
+      setBadgeBusy(false);
+    }
+  }
+
+  async function saveDiscordSettings(event) {
+    event?.preventDefault();
+    if (discordBusy || !profile) return;
+    const raw = discordDraft.trim();
+    const cleaned = raw ? sanitizeDiscordHandle(raw) : "";
+    if (raw && !cleaned) {
+      setDiscordNote(
+        "Use 2–32 letters, numbers, dots, or underscores (no spaces).",
+      );
+      return;
+    }
+    setDiscordBusy(true);
+    setDiscordNote("");
+    try {
+      const result = await onAction({
+        type: "profile-discord",
+        handle: cleaned,
+        showBadge: Boolean(cleaned) && discordShowDraft,
+      });
+      setDiscordNote(
+        result?.ok
+          ? cleaned
+            ? "Discord settings saved."
+            : "Discord username removed."
+          : (result?.message ?? "Could not save Discord settings."),
+      );
+    } catch {
+      setDiscordNote("Could not save Discord settings.");
+    } finally {
+      setDiscordBusy(false);
+    }
+  }
+
+  async function shareBestRollDiscord(best) {
+    if (discordShareBusy || !best || !profile) return;
+    setDiscordShareBusy(true);
+    setDiscordShareNote("");
+    try {
+      const idToken =
+        typeof getIdToken === "function"
+          ? await getIdToken().catch(() => null)
+          : null;
+      const result = await shareRollToDiscord({
+        idToken,
+        username: profile.username,
+        discordHandle: profile.discordHandle ?? "",
+        showDiscordBadge: Boolean(profile.showDiscordBadge),
+        number: Number(best.number),
+        tier: best.tier,
+        totalEP: best.ep,
+        rolledAt: best.at ? Date.parse(best.at) : Date.now(),
+      });
+      if (result.mode === "webhook" && result.ok) {
+        setDiscordShareNote("Best roll posted to Discord!");
+      } else if (result.mode === "rate-limited") {
+        setDiscordShareNote(result.error);
+      } else if (result.ok) {
+        setDiscordShareNote(
+          result.reason === "guest"
+            ? "Formatted roll copied for Discord (sign in for direct posting)."
+            : "Formatted roll copied to clipboard for Discord.",
+        );
+      } else {
+        setDiscordShareNote("Could not share or copy this roll right now.");
+      }
+    } finally {
+      setDiscordShareBusy(false);
     }
   }
 
@@ -484,9 +617,21 @@ export default function LocalProfile({
             </span>
           </button>
         )}
-        {profile
-          ? `Your profile, ${profile.username}`
-          : "Start saving your progress"}
+        <span className="profile-title-text">
+          <span>
+            {profile
+              ? `Your profile, ${profile.username}`
+              : "Start saving your progress"}
+          </span>
+          {profile && (
+            <NameEventBadges
+              selectedIds={selectedNameBadges}
+              verifiedIds={verifiedEvents}
+              discordHandle={profile.discordHandle ?? ""}
+              showDiscordBadge={Boolean(profile.showDiscordBadge)}
+            />
+          )}
+        </span>
       </h2>
       {profile && !cloudAccount && (
         <p className="profile-note" data-testid="cloud-migration-note">
@@ -693,7 +838,131 @@ export default function LocalProfile({
                   {descriptionNote}
                 </p>
               )}
+              {unverifiedDraftTokens.length > 0 && (
+                <p className="profile-event-hint is-warn" role="status">
+                  Not shown publicly (unverified on this account):{" "}
+                  {unverifiedDraftTokens.join(", ")}
+                </p>
+              )}
+              {verifiedEvents.length > 0 && (
+                <div className="profile-event-controls">
+                  <div className="profile-event-group">
+                    <span className="profile-event-label">
+                      Insert verified tag in description{" "}
+                      <code>@event:[...]</code>
+                    </span>
+                    <div className="profile-event-chips">
+                      {EVENT_BADGE_CATALOG.filter((b) =>
+                        verifiedSet.has(b.id),
+                      ).map((badge) => (
+                        <button
+                          key={badge.id}
+                          type="button"
+                          className="event-chip-btn"
+                          style={{
+                            "--ev-accent": badge.accent,
+                            "--ev-tint": badge.tint,
+                            "--ev-border": badge.border,
+                          }}
+                          onClick={() => {
+                            setDescriptionDraft((prev) =>
+                              insertEventTagInDescription(
+                                prev,
+                                badge.id,
+                                PROFILE_DESCRIPTION_LIMIT,
+                              ),
+                            );
+                            setDescriptionNote("");
+                          }}
+                        >
+                          + {badge.id}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="profile-event-group">
+                    <span className="profile-event-label">
+                      Badges next to your name
+                    </span>
+                    <div className="profile-event-chips">
+                      {EVENT_BADGE_CATALOG.filter((b) =>
+                        verifiedSet.has(b.id),
+                      ).map((badge) => {
+                        const active = selectedNameBadges.includes(badge.id);
+                        return (
+                          <button
+                            key={badge.id}
+                            type="button"
+                            className={`event-chip-btn${active ? " is-active" : ""}`}
+                            aria-pressed={active}
+                            disabled={badgeBusy}
+                            style={{
+                              "--ev-accent": badge.accent,
+                              "--ev-tint": badge.tint,
+                              "--ev-border": badge.border,
+                            }}
+                            onClick={() => toggleNameBadge(badge.id)}
+                          >
+                            {active ? "✓ " : ""}
+                            {badge.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
+          )}
+          {canEdit && (
+            <form
+              className="profile-discord-editor"
+              onSubmit={saveDiscordSettings}
+            >
+              <label htmlFor="profile-discord-handle">
+                Discord badge (optional)
+              </label>
+              <div className="profile-discord-row">
+                <input
+                  id="profile-discord-handle"
+                  type="text"
+                  value={discordDraft}
+                  maxLength={33}
+                  placeholder="username (without @)"
+                  onChange={(event) => {
+                    setDiscordDraft(event.target.value);
+                    setDiscordNote("");
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={discordBusy}
+                >
+                  {discordBusy ? "Saving…" : "Save"}
+                </button>
+              </div>
+              <label className="profile-discord-toggle">
+                <input
+                  type="checkbox"
+                  checked={discordShowDraft}
+                  disabled={!discordDraft.trim()}
+                  onChange={(event) => {
+                    setDiscordShowDraft(event.target.checked);
+                    setDiscordNote("");
+                  }}
+                />
+                <span>
+                  Show my Discord username badge on my profile &amp; shared
+                  rolls
+                </span>
+              </label>
+              {discordNote && (
+                <p className="profile-description-note" role="status">
+                  {discordNote}
+                </p>
+              )}
+            </form>
           )}
           <div className="profile-actions">
             {canContinue ? (
@@ -768,7 +1037,20 @@ export default function LocalProfile({
               ? "Export a profile card, or enable public sharing before copying a cloud profile link."
               : "Download or share a copy of your progress card."}
           </p>
-          {progress && <ProfileRecord record={record} />}
+          {progress && (
+            <>
+              <ProfileRecord
+                record={record}
+                onShareBestDiscord={shareBestRollDiscord}
+                discordBusy={discordShareBusy}
+              />
+              {discordShareNote && (
+                <p className="profile-description-note" role="status">
+                  {discordShareNote}
+                </p>
+              )}
+            </>
+          )}
           {canEdit && (
             <div className="account-danger">
               <button

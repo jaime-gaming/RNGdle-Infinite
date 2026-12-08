@@ -22,7 +22,7 @@ import { productById } from "./shop-data.js";
 import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-5";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-6";
 
 const TARGET_EP = 250_000_000;
 const TARGET_TOTAL_EARNED = 500_000_000;
@@ -177,10 +177,25 @@ export function applyPreviewAccountResources() {
       },
       events: {
         ...prevEvents,
+        "rngween-2026": prevEvents["rngween-2026"] ?? {
+          at: Date.UTC(2026, 9, 28, 12),
+        },
         [RNGMAS_ID]: prevEvents[RNGMAS_ID] ?? {
           at: Date.UTC(2026, 11, 10, 12),
         },
       },
+      profile: base.profile
+        ? {
+            ...base.profile,
+            description:
+              base.profile.description ||
+              "Vault collector @event:[RNGween2026,RNGmas2026,Season3]",
+            eventBadges:
+              base.profile.eventBadges?.length > 0
+                ? base.profile.eventBadges
+                : ["RNGween2026", "RNGmas2026", "Season3"],
+          }
+        : base.profile,
       battlePass: {
         ...prevPass,
         xp: Math.max(prevPass.xp ?? 0, BATTLE_PASS_MAX_XP),

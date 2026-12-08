@@ -35,9 +35,8 @@
   else if (choice === "rngmas-frost") resolved = "dark";
   else if (choice === "season-3-pass") {
     const now = Date.now();
-    const start = Date.UTC(2027, 0, 3, 0, 0, 0);
     const end = Date.UTC(2027, 0, 30, 0, 0, 0);
-    if (now >= start && now < end) {
+    if (now < end) {
       resolved = "dark";
       document.documentElement.dataset.passTheme = choice;
       document.documentElement.style.setProperty("--season-accent", "#ff9f1c");

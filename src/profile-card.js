@@ -4,6 +4,11 @@ import { TIERS } from "./history-tally.js";
 import { accountStats, profileHighlights } from "./profile-stats.js";
 import { pathForProfile } from "./router.js";
 import { AVATAR_LIMIT, validAvatar } from "./progress.js";
+import {
+  normalizeEventBadgeIds,
+  sanitizeDiscordHandle,
+  verifiedEventBadgeIds,
+} from "./event-badges.js";
 
 const CARD_VERSION = 4;
 const PROFILE_DESCRIPTION_LIMIT = 200;
@@ -24,10 +29,21 @@ export function shareCardData(progress = {}, now = new Date()) {
   const stats = accountStats(progress);
   const highlights = profileHighlights(progress);
   const best = highlights.bestRoll;
+  const events = verifiedEventBadgeIds(progress);
+  const verifiedSet = new Set(events);
+  const eventBadges = normalizeEventBadgeIds(
+    progress.profile?.eventBadges,
+  ).filter((id) => verifiedSet.has(id));
+  const discordHandle = progress.profile?.showDiscordBadge
+    ? sanitizeDiscordHandle(progress.profile?.discordHandle)
+    : "";
   return {
     v: CARD_VERSION,
     name: progress.profile?.username ?? "Guest",
     description: profileDescription(progress.profile?.description),
+    ...(events.length > 0 ? { events } : {}),
+    ...(eventBadges.length > 0 ? { eventBadges } : {}),
+    ...(discordHandle ? { discordHandle } : {}),
     at: now.toISOString(),
     since: progress.profile?.createdAt ?? null,
     best: best
@@ -120,7 +136,18 @@ export function encodeShareCard(card) {
     plain(card?.companion),
     avatarText(card?.avatar),
     ...(version >= 4
-      ? [toBase64Url(strToU8(profileDescription(card?.description)))]
+      ? [
+          toBase64Url(strToU8(profileDescription(card?.description))),
+          ...(normalizeEventBadgeIds(card?.events).length > 0 ||
+          normalizeEventBadgeIds(card?.eventBadges).length > 0 ||
+          sanitizeDiscordHandle(card?.discordHandle)
+            ? [
+                normalizeEventBadgeIds(card?.events).join(ITEM),
+                normalizeEventBadgeIds(card?.eventBadges).join(ITEM),
+                sanitizeDiscordHandle(card?.discordHandle),
+              ]
+            : []),
+        ]
       : []),
   ].join(FIELD);
 
@@ -190,7 +217,13 @@ export function decodeShareCard(token) {
   } else {
     const f = text.split(FIELD);
 
-    if (f.length !== 15 && f.length !== 16 && f.length !== 17) return null;
+    if (
+      f.length !== 15 &&
+      f.length !== 16 &&
+      f.length !== 17 &&
+      f.length !== 20
+    )
+      return null;
     raw = {
       v: Number(f[0]),
       name: f[1],
@@ -209,6 +242,13 @@ export function decodeShareCard(token) {
       companion: f[14],
       avatar: f[15] ?? "",
       description: decodeProfileDescription(f[16] ?? ""),
+      ...(f.length === 20
+        ? {
+            events: f[17] ? f[17].split(ITEM) : [],
+            eventBadges: f[18] ? f[18].split(ITEM) : [],
+            discordHandle: f[19] ?? "",
+          }
+        : {}),
     };
   }
   return sanitizeShareCard(raw);
@@ -242,10 +282,19 @@ export function sanitizeShareCard(raw) {
   };
   const best = roll(raw.best, true);
   if (best && !best.at) best.at = null;
+  const events = normalizeEventBadgeIds(raw.events);
+  const verifiedSet = new Set(events);
+  const eventBadges = normalizeEventBadgeIds(raw.eventBadges).filter((id) =>
+    verifiedSet.has(id),
+  );
+  const discordHandle = sanitizeDiscordHandle(raw.discordHandle);
   return {
     v: CARD_VERSION,
     name,
     description: profileDescription(raw.description),
+    ...(events.length > 0 ? { events } : {}),
+    ...(eventBadges.length > 0 ? { eventBadges } : {}),
+    ...(discordHandle ? { discordHandle } : {}),
     at,
     since: isoDate(raw.since),
     best: best?.at ? best : null,

@@ -6,7 +6,9 @@ import { unpackVaultSave } from "./save-codec.js";
 import {
   CHEST_BPEP_FALLBACK_EP,
   CHEST_DIGIT_COUNT,
+  CHEST_UPGRADE_CLICKS,
   addBankedChests,
+  advanceChestPity,
   bankedChestCount,
   chestAuraById,
   chestById,
@@ -19,11 +21,17 @@ import {
   parseChestHistoryEntry,
   parseChestStats,
   parsePendingChest,
+  parsePendingChestUpgrade,
   seasonAuraById,
   shopAuraById,
   tierAtLeast,
   validRewardForChest,
 } from "./chests.js";
+import {
+  normalizeEventBadgeIds,
+  sanitizeDiscordHandle,
+  verifiedEventBadgeIds,
+} from "./event-badges.js";
 
 import { reaperAct } from "./rngween-legacy.js";
 import { allTimeTally } from "./profile-stats.js";
@@ -92,7 +100,9 @@ import {
   HISTORY_LIMIT,
   HISTORY_WARNING,
   isEventRecord,
+  pruneCompactLogs,
   pruneCycle,
+  pruneOfflineRolls,
   pruneOldest,
 } from "./history-log.js";
 import {
@@ -293,6 +303,7 @@ export function emptyProgress() {
     cycleEarnedEP: 0,
     pendingRoll: null,
     pendingChest: null,
+    pendingChestUpgrade: null,
     chests: emptyChestStats(),
     offline: null,
     flywheelCharge: 0,
@@ -759,12 +770,19 @@ export function parseAndRepairProgress(raw) {
       note(
         "profile description was unreadable or too long, so it was shortened.",
       );
+    const eventBadges = normalizeEventBadgeIds(stored.eventBadges);
+    const discordHandle = sanitizeDiscordHandle(stored.discordHandle);
+    const showDiscordBadge =
+      Boolean(stored.showDiscordBadge) && Boolean(discordHandle);
     profile = {
       id,
       username,
       createdAt,
       description,
       ...(avatar ? { avatar } : {}),
+      ...(eventBadges.length > 0 ? { eventBadges } : {}),
+      ...(discordHandle ? { discordHandle } : {}),
+      ...(showDiscordBadge ? { showDiscordBadge: true } : {}),
     };
   }
 
@@ -796,6 +814,9 @@ export function parseAndRepairProgress(raw) {
   const pendingChestRead = parsePendingChest(p.pendingChest);
   if (p.pendingChest != null && pendingChestRead.repaired)
     note("an unreadable pending chest was cleared.");
+  const pendingUpgradeRead = parsePendingChestUpgrade(p.pendingChestUpgrade);
+  if (p.pendingChestUpgrade != null && pendingUpgradeRead.repaired)
+    note("an unreadable seasonal chest upgrade was cleared.");
   const chestStatsRead = parseChestStats(p.chests);
   if (p.chests != null && chestStatsRead.repaired)
     note("chest summary counters were repaired.");
@@ -809,6 +830,7 @@ export function parseAndRepairProgress(raw) {
     }),
     pendingRoll,
     pendingChest: pendingChestRead.pendingChest,
+    pendingChestUpgrade: pendingUpgradeRead.pendingChestUpgrade,
     chests: chestStatsRead.chests,
     cooldownWindow: parseCooldownWindow(
       p.cooldownWindow,
@@ -1165,7 +1187,14 @@ function collectBonus(state, cadence, at, eventId = null) {
   };
 }
 
-function grantPassReward(state, level, track, at, eventId = null) {
+function grantPassReward(
+  state,
+  level,
+  track,
+  at,
+  eventId = null,
+  upgrade = null,
+) {
   const pass = state.battlePass ?? emptyBattlePass();
   const reward = passRewardsFor(pass.seasonId).find(
     (entry) => entry.level === level,
@@ -1179,6 +1208,23 @@ function grantPassReward(state, level, track, at, eventId = null) {
   if (!validAmount(balance) || !validAmount(totalEarned))
     throw new Error("EP balance limit reached.");
   const isChest = reward.kind === "chest" && chestById.has(reward.chestId);
+  const startUpgrade = Boolean(isChest && reward.upgradable && upgrade);
+  if (startUpgrade && state.pendingChestUpgrade) {
+    throw new Error("Finish upgrading your current seasonal chest first.");
+  }
+  const parsedUpgrade = startUpgrade
+    ? parsePendingChestUpgrade({
+        ...upgrade,
+        seasonId: pass.seasonId,
+        level,
+        track,
+        clicks: 0,
+        startedAt: at,
+      }).pendingChestUpgrade
+    : null;
+  if (startUpgrade && !parsedUpgrade) {
+    throw new Error("Invalid seasonal chest upgrade payload.");
+  }
   const permanent =
     reward.kind !== "ep" &&
     !isChest &&
@@ -1186,35 +1232,41 @@ function grantPassReward(state, level, track, at, eventId = null) {
   const boosts = reward.boost
     ? grantBoost(pass.boosts, reward.boost.id, reward.boost.charges, at)
     : (pass.boosts ?? emptyBoosts());
-  const chests = isChest
-    ? addBankedChests(state.chests, reward.chestId, reward.count ?? 1)
-    : state.chests;
+  const chests =
+    isChest && !parsedUpgrade
+      ? addBankedChests(state.chests, reward.chestId, reward.count ?? 1)
+      : state.chests;
   return {
     ...state,
     balance,
     totalEarned,
-    ...(isChest ? { chests } : {}),
+    ...(isChest && !parsedUpgrade ? { chests } : {}),
+    ...(parsedUpgrade ? { pendingChestUpgrade: parsedUpgrade } : {}),
     owned: permanent ? [...(state.owned ?? []), reward.id] : state.owned,
     battlePass: {
       ...pass,
       boosts,
       claimed: [...pass.claimed, rewardKey(track, level)],
     },
-    history: appendHistory(state.history, [
-      {
-        id: eventId ?? `pass-reward:${pass.seasonId}:${track}-${level}`,
-        type: "pass-reward",
-        at,
-        seasonId: pass.seasonId,
-        level,
-        track,
-        name: reward.name ?? `Level ${level} ${track} reward`,
-        ep,
-        ...(reward.boost ? { boostId: reward.boost.id } : {}),
-        ...(isChest ? { chestId: reward.chestId } : {}),
-        ...(reward.kind !== "ep" && !isChest ? { productId: reward.id } : {}),
-      },
-    ]),
+    history: parsedUpgrade
+      ? state.history
+      : appendHistory(state.history, [
+          {
+            id: eventId ?? `pass-reward:${pass.seasonId}:${track}-${level}`,
+            type: "pass-reward",
+            at,
+            seasonId: pass.seasonId,
+            level,
+            track,
+            name: reward.name ?? `Level ${level} ${track} reward`,
+            ep,
+            ...(reward.boost ? { boostId: reward.boost.id } : {}),
+            ...(isChest ? { chestId: reward.chestId } : {}),
+            ...(reward.kind !== "ep" && !isChest
+              ? { productId: reward.id }
+              : {}),
+          },
+        ]),
   };
 }
 
@@ -1535,6 +1587,10 @@ function applyEvent(state, action) {
     const nextChests = usingBanked
       ? consumeBankedChest(state.chests, chest.id)
       : state.chests;
+    const pityTriggered =
+      draw.pityTriggered === "aura" || draw.pityTriggered === "special"
+        ? draw.pityTriggered
+        : null;
     return {
       ...state,
       balance: state.balance - cost,
@@ -1550,6 +1606,7 @@ function applyEvent(state, action) {
         revealed: Array.from({ length: CHEST_DIGIT_COUNT }, () => false),
         reward: draw.reward,
         granted: null,
+        ...(pityTriggered ? { pityTriggered } : {}),
       },
     };
   }
@@ -1783,9 +1840,65 @@ function applyEvent(state, action) {
           [tierKey]: (prevStats.byTier?.[tierKey] ?? 0) + 1,
         },
         banked: prevStats.banked ?? {},
+        pity: advanceChestPity(
+          prevStats.pity,
+          pending.chestId,
+          pending.reward.kind,
+        ),
       },
       history: appendHistory(state.history, [entry]),
       tasks: recordTally(state.tasks, { chests: 1 }, at),
+    };
+  }
+
+  if (action.type === "chest-upgrade-tap") {
+    const upgrade = state.pendingChestUpgrade;
+    if (!upgrade) throw new Error("No seasonal chest upgrade is active.");
+    if (upgrade.clicks >= CHEST_UPGRADE_CLICKS) return state;
+    return {
+      ...state,
+      pendingChestUpgrade: {
+        ...upgrade,
+        clicks: upgrade.clicks + 1,
+      },
+    };
+  }
+
+  if (action.type === "chest-upgrade-complete") {
+    const upgrade = state.pendingChestUpgrade;
+    if (!upgrade) return state;
+    if (upgrade.clicks < CHEST_UPGRADE_CLICKS) {
+      throw new Error(
+        `Tap the chest ${CHEST_UPGRADE_CLICKS} times before claiming it.`,
+      );
+    }
+    const at = action.at ?? Math.ceil(Date.now());
+    if (!validAmount(at) || at > 8640000000000000)
+      throw new Error("Invalid completion time.");
+    const finalChest = chestById.get(upgrade.finalChestId);
+    const chests = addBankedChests(state.chests, upgrade.finalChestId, 1);
+    const upgraded = upgrade.finalTier !== "common";
+    const entry = {
+      id:
+        upgrade.level != null && upgrade.track
+          ? `pass-reward:${upgrade.seasonId}:${upgrade.track}-${upgrade.level}`
+          : `pass-reward:${upgrade.id}`,
+      type: "pass-reward",
+      at,
+      seasonId: upgrade.seasonId,
+      level: upgrade.level ?? 0,
+      track: upgrade.track ?? "free",
+      name: upgraded
+        ? `${finalChest?.name ?? "Season 3 Chest"} (upgraded)`
+        : (finalChest?.name ?? "Season 3 Chest"),
+      ep: 0,
+      chestId: upgrade.finalChestId,
+    };
+    return {
+      ...state,
+      pendingChestUpgrade: null,
+      chests,
+      history: appendHistory(state.history, [entry]),
     };
   }
 
@@ -1925,7 +2038,14 @@ function applyEvent(state, action) {
     if (track !== "free" && track !== "premium")
       throw new Error("That pass track does not exist.");
     const ready = ensurePassSeason(state, at);
-    return grantPassReward(ready, level, track, at, action.eventId);
+    return grantPassReward(
+      ready,
+      level,
+      track,
+      at,
+      action.eventId,
+      action.upgrade ?? null,
+    );
   }
   if (action.type === "activate-boost") {
     const at = action.at ?? Math.ceil(Date.now());
@@ -2026,17 +2146,23 @@ function applyEvent(state, action) {
             bookmarks,
             typeof action.marker === "string" ? action.marker : "",
           )
-        : action.mode === "oldest" &&
-            Number.isSafeInteger(action.count) &&
-            action.count >= 1
-          ? pruneOldest(
-              history,
-              bookmarks,
-              Math.min(action.count, HISTORY_LIMIT),
-            )
-          : null;
+        : action.mode === "offline"
+          ? pruneOfflineRolls(history, bookmarks)
+          : action.mode === "logs"
+            ? pruneCompactLogs(history, bookmarks)
+            : action.mode === "oldest" &&
+                Number.isSafeInteger(action.count) &&
+                action.count >= 1
+              ? pruneOldest(
+                  history,
+                  bookmarks,
+                  Math.min(action.count, HISTORY_LIMIT),
+                )
+              : null;
     if (!cut)
-      throw new Error("Choose a finished cycle or a number of entries.");
+      throw new Error(
+        "Choose a finished cycle, category, or number of entries.",
+      );
 
     return {
       ...state,
@@ -2065,6 +2191,41 @@ function applyEvent(state, action) {
         : "";
     if ((state.profile.description ?? "") === description) return state;
     return { ...state, profile: { ...state.profile, description } };
+  }
+  if (action.type === "profile-event-badges") {
+    if (!state.profile) throw new Error("Create a profile first.");
+    const verified = new Set(verifiedEventBadgeIds(state));
+    const requested = normalizeEventBadgeIds(action.badges);
+    const eventBadges = requested.filter((id) => verified.has(id));
+    const current = state.profile.eventBadges ?? [];
+    if (
+      current.length === eventBadges.length &&
+      current.every((id, index) => id === eventBadges[index])
+    ) {
+      return state;
+    }
+    const nextProfile = { ...state.profile };
+    if (eventBadges.length > 0) nextProfile.eventBadges = eventBadges;
+    else delete nextProfile.eventBadges;
+    return { ...state, profile: nextProfile };
+  }
+  if (action.type === "profile-discord") {
+    if (!state.profile) throw new Error("Create a profile first.");
+    const rawHandle =
+      typeof action.handle === "string" ? action.handle.trim() : "";
+    const cleaned = rawHandle ? sanitizeDiscordHandle(rawHandle) : "";
+    if (rawHandle && !cleaned) {
+      throw new Error(
+        "Use a valid Discord username (2–32 letters, numbers, dots, or underscores).",
+      );
+    }
+    const showBadge = Boolean(action.showBadge) && Boolean(cleaned);
+    const nextProfile = { ...state.profile };
+    if (cleaned) nextProfile.discordHandle = cleaned;
+    else delete nextProfile.discordHandle;
+    if (showBadge) nextProfile.showDiscordBadge = true;
+    else delete nextProfile.showDiscordBadge;
+    return { ...state, profile: nextProfile };
   }
   if (action.type === "avatar") {
     if (!state.profile) throw new Error("Create a local profile first.");

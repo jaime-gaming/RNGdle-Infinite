@@ -609,27 +609,27 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   common: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 54,
-      min: 14_000,
-      max: 30_000,
+      weight: 46,
+      min: 15_000,
+      max: 31_000,
       step: 2_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 11,
+      weight: 14,
       min: 44_000,
       max: 68_000,
       step: 4_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 16, min: 140, max: 260, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 17, min: 140, max: 260, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 10,
+      weight: 12,
       boostId: "boost-spark",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 3, count: 1, duplicateEP: 42_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 42_000 }),
     Object.freeze({
       kind: "aura",
       weight: 6,
@@ -640,7 +640,7 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   uncommon: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 48,
+      weight: 41,
       min: 30_000,
       max: 54_000,
       step: 3_000,
@@ -648,19 +648,19 @@ export const CHEST_REWARD_TABLES = Object.freeze({
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 12,
+      weight: 15,
       min: 72_000,
       max: 108_000,
       step: 6_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 17, min: 220, max: 380, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 18, min: 220, max: 380, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 11,
+      weight: 13,
       boostId: "boost-spark",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 54_000 }),
+    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 54_000 }),
     Object.freeze({
       kind: "aura",
       weight: 7,
@@ -671,27 +671,27 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   rare: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 42,
-      min: 90_000,
-      max: 155_000,
+      weight: 36,
+      min: 95_000,
+      max: 160_000,
       step: 5_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 11,
+      weight: 14,
       min: 190_000,
       max: 270_000,
       step: 10_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 15, min: 420, max: 700, step: 20 }),
+    Object.freeze({ kind: "bpep", weight: 16, min: 420, max: 700, step: 20 }),
     Object.freeze({
       kind: "boost",
-      weight: 9,
+      weight: 11,
       boostId: "boost-surge",
       charges: 1,
     }),
-    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 90_000 }),
+    Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 90_000 }),
     Object.freeze({
       kind: "shop-aura",
       weight: 8,
@@ -700,7 +700,7 @@ export const CHEST_REWARD_TABLES = Object.freeze({
     }),
     Object.freeze({
       kind: "aura",
-      weight: 9,
+      weight: 8,
       auraId: "chest-sapphire",
       duplicateEP: 210_000,
     }),
@@ -708,7 +708,7 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   epic: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 36,
+      weight: 32,
       min: 280_000,
       max: 450_000,
       step: 10_000,
@@ -716,35 +716,35 @@ export const CHEST_REWARD_TABLES = Object.freeze({
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 12,
+      weight: 14,
       min: 560_000,
       max: 780_000,
       step: 20_000,
     }),
-    Object.freeze({ kind: "bpep", weight: 12, min: 800, max: 1_240, step: 40 }),
+    Object.freeze({ kind: "bpep", weight: 13, min: 800, max: 1_240, step: 40 }),
     Object.freeze({
       kind: "boost",
-      weight: 8,
+      weight: 10,
       boostId: "boost-surge",
       charges: 2,
     }),
-    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 150_000 }),
+    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 150_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 6,
+      weight: 7,
       chestId: "chest-common",
       count: 1,
     }),
     Object.freeze({ kind: "pet", weight: 4, duplicateEP: 340_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 9,
+      weight: 7,
       poolTier: "epic",
       duplicateEP: 300_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 8,
+      weight: 7,
       auraId: "chest-amethyst",
       duplicateEP: 420_000,
     }),
@@ -752,49 +752,49 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   anomaly: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 33,
-      min: 470_000,
-      max: 730_000,
+      weight: 29,
+      min: 480_000,
+      max: 740_000,
       step: 10_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 12,
-      min: 900_000,
-      max: 1_220_000,
+      weight: 14,
+      min: 920_000,
+      max: 1_240_000,
       step: 20_000,
     }),
     Object.freeze({
       kind: "bpep",
-      weight: 11,
+      weight: 12,
       min: 1_120,
       max: 1_680,
       step: 40,
     }),
     Object.freeze({
       kind: "boost",
-      weight: 8,
+      weight: 9,
       boostId: "boost-overdrive",
       charges: 2,
     }),
-    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 200_000 }),
+    Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 200_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 7,
+      weight: 8,
       chestId: "chest-rare",
       count: 1,
     }),
     Object.freeze({ kind: "pet", weight: 5, duplicateEP: 450_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 10,
+      weight: 9,
       poolTier: "anomaly",
       duplicateEP: 480_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 9,
+      weight: 8,
       auraId: "chest-amethyst",
       duplicateEP: 420_000,
     }),
@@ -802,49 +802,49 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   mythic: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 31,
-      min: 1_550_000,
-      max: 2_250_000,
+      weight: 27,
+      min: 1_575_000,
+      max: 2_275_000,
       step: 25_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 13,
-      min: 2_850_000,
-      max: 3_750_000,
+      weight: 15,
+      min: 2_900_000,
+      max: 3_800_000,
       step: 50_000,
     }),
     Object.freeze({
       kind: "bpep",
-      weight: 9,
+      weight: 10,
       min: 2_400,
       max: 3_600,
       step: 100,
     }),
     Object.freeze({
       kind: "boost",
-      weight: 7,
+      weight: 8,
       boostId: "boost-overdrive",
       charges: 3,
     }),
-    Object.freeze({ kind: "skip", weight: 4, count: 1, duplicateEP: 340_000 }),
+    Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 340_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 9,
+      weight: 10,
       chestId: "chest-epic",
       count: 1,
     }),
     Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_200_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 11,
+      weight: 10,
       poolTier: "mythic",
       duplicateEP: 1_150_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 11,
+      weight: 10,
       auraId: "chest-sunfire",
       duplicateEP: 1_150_000,
     }),
@@ -852,49 +852,49 @@ export const CHEST_REWARD_TABLES = Object.freeze({
   godly: Object.freeze([
     Object.freeze({
       kind: "ep",
-      weight: 28,
-      min: 3_900_000,
-      max: 5_300_000,
+      weight: 24,
+      min: 3_950_000,
+      max: 5_350_000,
       step: 50_000,
     }),
     Object.freeze({
       kind: "ep",
       variant: "cache",
-      weight: 16,
-      min: 6_800_000,
-      max: 8_600_000,
+      weight: 17,
+      min: 6_900_000,
+      max: 8_700_000,
       step: 100_000,
     }),
     Object.freeze({
       kind: "bpep",
-      weight: 7,
+      weight: 8,
       min: 4_800,
       max: 6_800,
       step: 100,
     }),
     Object.freeze({
       kind: "boost",
-      weight: 7,
+      weight: 8,
       boostId: "boost-overdrive",
       charges: 4,
     }),
-    Object.freeze({ kind: "skip", weight: 3, count: 1, duplicateEP: 500_000 }),
+    Object.freeze({ kind: "skip", weight: 4, count: 1, duplicateEP: 500_000 }),
     Object.freeze({
       kind: "chest",
-      weight: 9,
+      weight: 11,
       chestId: "chest-mythic",
       count: 1,
     }),
-    Object.freeze({ kind: "pet", weight: 5, duplicateEP: 2_300_000 }),
+    Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_300_000 }),
     Object.freeze({
       kind: "shop-aura",
-      weight: 13,
+      weight: 11,
       poolTier: "godly",
       duplicateEP: 2_100_000,
     }),
     Object.freeze({
       kind: "aura",
-      weight: 12,
+      weight: 11,
       auraId: "chest-sovereign",
       duplicateEP: 2_250_000,
     }),
@@ -906,65 +906,65 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     common: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 44,
-        min: 16_000,
-        max: 34_000,
+        weight: 38,
+        min: 18_000,
+        max: 36_000,
         step: 2_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 10,
+        weight: 13,
         min: 52_000,
         max: 76_000,
         step: 4_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 28, min: 240, max: 400, step: 20 }),
+      Object.freeze({ kind: "bpep", weight: 26, min: 240, max: 400, step: 20 }),
       Object.freeze({
         kind: "boost",
-        weight: 13,
+        weight: 16,
         boostId: "boost-spark",
         charges: 1,
       }),
-      Object.freeze({ kind: "skip", weight: 5, count: 1, duplicateEP: 48_000 }),
+      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 48_000 }),
     ]),
     uncommon: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 40,
-        min: 34_000,
-        max: 66_000,
+        weight: 34,
+        min: 36_000,
+        max: 68_000,
         step: 4_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 11,
+        weight: 14,
         min: 84_000,
         max: 120_000,
         step: 6_000,
       }),
-      Object.freeze({ kind: "bpep", weight: 28, min: 340, max: 540, step: 20 }),
+      Object.freeze({ kind: "bpep", weight: 26, min: 340, max: 540, step: 20 }),
       Object.freeze({
         kind: "boost",
-        weight: 14,
+        weight: 17,
         boostId: "boost-spark",
         charges: 1,
       }),
-      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 64_000 }),
+      Object.freeze({ kind: "skip", weight: 9, count: 1, duplicateEP: 64_000 }),
     ]),
     rare: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 34,
-        min: 105_000,
-        max: 185_000,
+        weight: 30,
+        min: 110_000,
+        max: 190_000,
         step: 5_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 11,
+        weight: 14,
         min: 220_000,
         max: 320_000,
         step: 10_000,
@@ -972,20 +972,20 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
       Object.freeze({ kind: "bpep", weight: 23, min: 520, max: 800, step: 20 }),
       Object.freeze({
         kind: "boost",
-        weight: 11,
+        weight: 13,
         boostId: "boost-surge",
         charges: 2,
       }),
-      Object.freeze({ kind: "skip", weight: 6, count: 1, duplicateEP: 95_000 }),
+      Object.freeze({ kind: "skip", weight: 7, count: 1, duplicateEP: 95_000 }),
       Object.freeze({
         kind: "chest",
-        weight: 5,
+        weight: 6,
         chestId: "chest-s3-common",
         count: 1,
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 10,
+        weight: 7,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
         duplicateEP: 190_000,
@@ -994,15 +994,15 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     epic: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 28,
-        min: 400_000,
-        max: 600_000,
+        weight: 26,
+        min: 410_000,
+        max: 610_000,
         step: 10_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 11,
+        weight: 14,
         min: 760_000,
         max: 1_020_000,
         step: 20_000,
@@ -1016,33 +1016,33 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
       }),
       Object.freeze({
         kind: "boost",
-        weight: 9,
+        weight: 11,
         boostId: "boost-surge",
         charges: 2,
       }),
       Object.freeze({
         kind: "skip",
-        weight: 5,
+        weight: 6,
         count: 1,
         duplicateEP: 150_000,
       }),
       Object.freeze({
         kind: "chest",
-        weight: 8,
+        weight: 9,
         chestId: "chest-s3-common",
         count: 1,
       }),
       Object.freeze({ kind: "pet", weight: 4, duplicateEP: 340_000 }),
       Object.freeze({
         kind: "season-aura",
-        weight: 10,
+        weight: 7,
         seasonId: "season-3",
         auraId: "pass-zero-mark",
         duplicateEP: 190_000,
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 7,
+        weight: 5,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
         duplicateEP: 420_000,
@@ -1051,94 +1051,37 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
     anomaly: Object.freeze([
       Object.freeze({
         kind: "ep",
-        weight: 25,
-        min: 620_000,
-        max: 920_000,
+        weight: 24,
+        min: 640_000,
+        max: 940_000,
         step: 10_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 12,
-        min: 1_140_000,
-        max: 1_500_000,
+        weight: 14,
+        min: 1_160_000,
+        max: 1_520_000,
         step: 20_000,
       }),
       Object.freeze({
         kind: "bpep",
-        weight: 16,
+        weight: 17,
         min: 1_360,
         max: 2_000,
         step: 40,
       }),
       Object.freeze({
         kind: "boost",
-        weight: 9,
+        weight: 10,
         boostId: "boost-overdrive",
         charges: 2,
       }),
       Object.freeze({
         kind: "skip",
-        weight: 5,
+        weight: 6,
         count: 1,
         duplicateEP: 200_000,
-      }),
-      Object.freeze({
-        kind: "chest",
-        weight: 9,
-        chestId: "chest-s3-rare",
-        count: 1,
-      }),
-      Object.freeze({ kind: "pet", weight: 4, duplicateEP: 450_000 }),
-      Object.freeze({
-        kind: "season-aura",
-        weight: 9,
-        seasonId: "season-3",
-        auraId: "pass-zero-mark",
-        duplicateEP: 190_000,
-      }),
-      Object.freeze({
-        kind: "season-aura",
-        weight: 11,
-        seasonId: "season-3",
-        auraId: "pass-silver-thread",
-        duplicateEP: 420_000,
-      }),
-    ]),
-    mythic: Object.freeze([
-      Object.freeze({
-        kind: "ep",
-        weight: 25,
-        min: 1_750_000,
-        max: 2_450_000,
-        step: 25_000,
-      }),
-      Object.freeze({
-        kind: "ep",
-        variant: "cache",
-        weight: 13,
-        min: 3_100_000,
-        max: 4_000_000,
-        step: 50_000,
-      }),
-      Object.freeze({
-        kind: "bpep",
-        weight: 14,
-        min: 2_600,
-        max: 3_800,
-        step: 100,
-      }),
-      Object.freeze({
-        kind: "boost",
-        weight: 8,
-        boostId: "boost-overdrive",
-        charges: 3,
-      }),
-      Object.freeze({
-        kind: "skip",
-        weight: 5,
-        count: 1,
-        duplicateEP: 340_000,
       }),
       Object.freeze({
         kind: "chest",
@@ -1146,7 +1089,7 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
         chestId: "chest-s3-rare",
         count: 1,
       }),
-      Object.freeze({ kind: "pet", weight: 4, duplicateEP: 1_200_000 }),
+      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 450_000 }),
       Object.freeze({
         kind: "season-aura",
         weight: 7,
@@ -1156,54 +1099,54 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
       }),
       Object.freeze({
         kind: "season-aura",
-        weight: 14,
+        weight: 7,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
         duplicateEP: 420_000,
       }),
     ]),
-    godly: Object.freeze([
+    mythic: Object.freeze([
       Object.freeze({
         kind: "ep",
         weight: 23,
-        min: 4_100_000,
-        max: 5_500_000,
-        step: 50_000,
+        min: 1_775_000,
+        max: 2_475_000,
+        step: 25_000,
       }),
       Object.freeze({
         kind: "ep",
         variant: "cache",
-        weight: 14,
-        min: 7_000_000,
-        max: 8_800_000,
-        step: 100_000,
+        weight: 15,
+        min: 3_150_000,
+        max: 4_050_000,
+        step: 50_000,
       }),
       Object.freeze({
         kind: "bpep",
-        weight: 12,
-        min: 4_800,
-        max: 6_800,
+        weight: 15,
+        min: 2_600,
+        max: 3_800,
         step: 100,
       }),
       Object.freeze({
         kind: "boost",
-        weight: 8,
+        weight: 9,
         boostId: "boost-overdrive",
-        charges: 4,
+        charges: 3,
       }),
       Object.freeze({
         kind: "skip",
-        weight: 4,
+        weight: 6,
         count: 1,
-        duplicateEP: 500_000,
+        duplicateEP: 340_000,
       }),
       Object.freeze({
         kind: "chest",
-        weight: 12,
-        chestId: "chest-s3-epic",
+        weight: 11,
+        chestId: "chest-s3-rare",
         count: 1,
       }),
-      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 2_300_000 }),
+      Object.freeze({ kind: "pet", weight: 5, duplicateEP: 1_200_000 }),
       Object.freeze({
         kind: "season-aura",
         weight: 6,
@@ -1213,7 +1156,64 @@ export const SEASONAL_REWARD_TABLES = Object.freeze({
       }),
       Object.freeze({
         kind: "season-aura",
+        weight: 10,
+        seasonId: "season-3",
+        auraId: "pass-silver-thread",
+        duplicateEP: 420_000,
+      }),
+    ]),
+    godly: Object.freeze([
+      Object.freeze({
+        kind: "ep",
+        weight: 21,
+        min: 4_150_000,
+        max: 5_550_000,
+        step: 50_000,
+      }),
+      Object.freeze({
+        kind: "ep",
+        variant: "cache",
         weight: 16,
+        min: 7_100_000,
+        max: 8_900_000,
+        step: 100_000,
+      }),
+      Object.freeze({
+        kind: "bpep",
+        weight: 13,
+        min: 4_800,
+        max: 6_800,
+        step: 100,
+      }),
+      Object.freeze({
+        kind: "boost",
+        weight: 9,
+        boostId: "boost-overdrive",
+        charges: 4,
+      }),
+      Object.freeze({
+        kind: "skip",
+        weight: 5,
+        count: 1,
+        duplicateEP: 500_000,
+      }),
+      Object.freeze({
+        kind: "chest",
+        weight: 13,
+        chestId: "chest-s3-epic",
+        count: 1,
+      }),
+      Object.freeze({ kind: "pet", weight: 6, duplicateEP: 2_300_000 }),
+      Object.freeze({
+        kind: "season-aura",
+        weight: 5,
+        seasonId: "season-3",
+        auraId: "pass-zero-mark",
+        duplicateEP: 190_000,
+      }),
+      Object.freeze({
+        kind: "season-aura",
+        weight: 12,
         seasonId: "season-3",
         auraId: "pass-silver-thread",
         duplicateEP: 420_000,
@@ -1542,10 +1542,106 @@ function resolveRewardEntry(
   throw new Error("Unsupported chest reward entry.");
 }
 
+export const CHEST_PITY_THRESHOLDS = Object.freeze({
+  shop: Object.freeze({
+    special: 6,
+    aura: 20,
+    auraSoftStart: 14,
+  }),
+  seasonal: Object.freeze({
+    special: 5,
+    aura: 14,
+    auraSoftStart: 10,
+  }),
+});
+
+export function emptyChestPity() {
+  return {
+    shop: { special: 0, aura: 0 },
+    seasonal: { special: 0, aura: 0 },
+  };
+}
+
+export function chestPityPool(chestOrId) {
+  const chest =
+    typeof chestOrId === "string" ? chestById.get(chestOrId) : chestOrId;
+  return chest?.seasonal ? "seasonal" : "shop";
+}
+
+function isAuraLikeKind(kind) {
+  return (
+    kind === "aura" ||
+    kind === "shop-aura" ||
+    kind === "season-aura" ||
+    kind === "pet"
+  );
+}
+
+function isSpecialLikeKind(kind) {
+  return kind !== "ep";
+}
+
+export function advanceChestPity(pity, chestOrId, rewardKind) {
+  const base = emptyChestPity();
+  const next = {
+    shop: {
+      special: validInt(pity?.shop?.special)
+        ? pity.shop.special
+        : base.shop.special,
+      aura: validInt(pity?.shop?.aura) ? pity.shop.aura : base.shop.aura,
+    },
+    seasonal: {
+      special: validInt(pity?.seasonal?.special)
+        ? pity.seasonal.special
+        : base.seasonal.special,
+      aura: validInt(pity?.seasonal?.aura)
+        ? pity.seasonal.aura
+        : base.seasonal.aura,
+    },
+  };
+  const pool = chestPityPool(chestOrId);
+  const limits = CHEST_PITY_THRESHOLDS[pool];
+  const bucket = next[pool];
+  bucket.special = isSpecialLikeKind(rewardKind)
+    ? 0
+    : Math.min(bucket.special + 1, limits.special);
+  bucket.aura = isAuraLikeKind(rewardKind)
+    ? 0
+    : Math.min(bucket.aura + 1, limits.aura);
+  return next;
+}
+
+export function pitySummaryForPool(chestsStats, pool = "shop") {
+  const key = pool === "seasonal" ? "seasonal" : "shop";
+  const limits = CHEST_PITY_THRESHOLDS[key];
+  const current = chestsStats?.pity?.[key] ?? { special: 0, aura: 0 };
+  const special = Math.min(
+    validInt(current.special) ? current.special : 0,
+    limits.special,
+  );
+  const aura = Math.min(validInt(current.aura) ? current.aura : 0, limits.aura);
+  return {
+    pool: key,
+    special,
+    specialMax: limits.special,
+    specialReady: special + 1 >= limits.special,
+    aura,
+    auraMax: limits.aura,
+    auraSoft: aura + 1 >= limits.auraSoftStart,
+    auraReady: aura + 1 >= limits.aura,
+  };
+}
+
 export function buildChestDraw(
   chestId,
   rawRoll,
-  { owned = [], pets = [], passActive = true, cryptoProvider } = {},
+  {
+    owned = [],
+    pets = [],
+    passActive = true,
+    pity = null,
+    cryptoProvider,
+  } = {},
 ) {
   const chest = chestById.get(chestId);
   if (!chest) throw new Error("Choose a valid chest.");
@@ -1565,7 +1661,40 @@ export function buildChestDraw(
   if (!table || !table.length) {
     throw new Error("No chest reward table for this rarity.");
   }
-  const picked = pickWeighted(table, cryptoProvider);
+  const pool = chestPityPool(chest);
+  const limits = CHEST_PITY_THRESHOLDS[pool];
+  const bucket = pity?.[pool] ?? null;
+  const auraCount = validInt(bucket?.aura) ? bucket.aura : 0;
+  const specialCount = validInt(bucket?.special) ? bucket.special : 0;
+  const auraEntries = table.filter((entry) => isAuraLikeKind(entry.kind));
+  const specialEntries = table.filter((entry) => isSpecialLikeKind(entry.kind));
+
+  let picked = null;
+  let pityTriggered = null;
+  if (bucket && auraCount + 1 >= limits.aura && auraEntries.length > 0) {
+    picked = pickWeighted(auraEntries, cryptoProvider);
+    pityTriggered = "aura";
+  } else if (
+    bucket &&
+    specialCount + 1 >= limits.special &&
+    specialEntries.length > 0
+  ) {
+    picked = pickWeighted(specialEntries, cryptoProvider);
+    pityTriggered = "special";
+  } else if (
+    bucket &&
+    auraCount + 1 >= limits.auraSoftStart &&
+    auraEntries.length > 0
+  ) {
+    const boostedTable = table.map((entry) =>
+      isAuraLikeKind(entry.kind)
+        ? { ...entry, weight: entry.weight * 1.6 }
+        : entry,
+    );
+    picked = pickWeighted(boostedTable, cryptoProvider);
+  } else {
+    picked = pickWeighted(table, cryptoProvider);
+  }
   const reward = resolveRewardEntry(picked, {
     owned,
     pets,
@@ -1577,6 +1706,7 @@ export function buildChestDraw(
     tier: draw.tier,
     digits: numberToChestDigits(draw.number),
     reward,
+    pityTriggered,
   };
 }
 
@@ -1702,6 +1832,7 @@ export function emptyChestStats() {
     spent: 0,
     byTier: { common: 0, rare: 0, epic: 0, mythic: 0, godly: 0 },
     banked: {},
+    pity: emptyChestPity(),
   };
 }
 
@@ -1748,7 +1879,39 @@ export function parseChestStats(value) {
   } else if (value.banked !== undefined) {
     repaired = true;
   }
-  return { chests: { opened, spent, byTier, banked }, repaired };
+  const pity = emptyChestPity();
+  if (
+    value.pity &&
+    typeof value.pity === "object" &&
+    !Array.isArray(value.pity)
+  ) {
+    for (const pool of ["shop", "seasonal"]) {
+      const rawPool = value.pity[pool];
+      if (rawPool === undefined) continue;
+      if (!rawPool || typeof rawPool !== "object" || Array.isArray(rawPool)) {
+        repaired = true;
+        continue;
+      }
+      const limits = CHEST_PITY_THRESHOLDS[pool];
+      if (rawPool.special !== undefined) {
+        if (validInt(rawPool.special)) {
+          pity[pool].special = Math.min(rawPool.special, limits.special);
+        } else {
+          repaired = true;
+        }
+      }
+      if (rawPool.aura !== undefined) {
+        if (validInt(rawPool.aura)) {
+          pity[pool].aura = Math.min(rawPool.aura, limits.aura);
+        } else {
+          repaired = true;
+        }
+      }
+    }
+  } else if (value.pity !== undefined) {
+    repaired = true;
+  }
+  return { chests: { opened, spent, byTier, banked, pity }, repaired };
 }
 
 export function bankedChestCount(stats, chestId) {
@@ -2025,6 +2188,11 @@ export function parsePendingChest(value) {
     return { pendingChest: null, repaired: true };
   }
 
+  const pityTriggered =
+    value.pityTriggered === "aura" || value.pityTriggered === "special"
+      ? value.pityTriggered
+      : null;
+
   return {
     pendingChest: {
       id: value.id,
@@ -2037,6 +2205,7 @@ export function parsePendingChest(value) {
       revealed: [...value.revealed],
       reward: value.reward,
       granted,
+      ...(pityTriggered ? { pityTriggered } : {}),
     },
     repaired: false,
   };
@@ -2262,18 +2431,160 @@ export function describeGrantedReward(
   return { label: "Reward", detail: "" };
 }
 
+export const CHEST_UPGRADE_CLICKS = 4;
+
+export const SEASONAL_UPGRADE_TIERS = Object.freeze(["common", "rare", "epic"]);
+
+export const SEASONAL_CHEST_UPGRADE_CHANCES = Object.freeze({
+  commonToRare: 0.16,
+  rareToEpic: 0.18,
+});
+
+export function seasonalUpgradeDistribution(clicks = CHEST_UPGRADE_CLICKS) {
+  let dist = { common: 1, rare: 0, epic: 0 };
+  const pCR = SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare;
+  const pRE = SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic;
+  for (let i = 0; i < clicks; i += 1) {
+    dist = {
+      common: dist.common * (1 - pCR),
+      rare: dist.common * pCR + dist.rare * (1 - pRE),
+      epic: dist.rare * pRE + dist.epic,
+    };
+  }
+  return dist;
+}
+
+export function seasonalChestIdForTier(seasonId, tier) {
+  const seasonal = seasonalChestsForSeason(seasonId);
+  const match = seasonal.find((entry) => entry.tier === tier);
+  return match?.id ?? seasonal[0]?.id ?? null;
+}
+
+export function buildChestUpgrade(
+  seasonId,
+  {
+    id = null,
+    level = null,
+    track = null,
+    startedAt = Date.now(),
+    source = "pass",
+    cryptoProvider,
+  } = {},
+) {
+  const baseChestId = seasonalChestIdForTier(seasonId, "common");
+  if (!baseChestId) throw new Error("No seasonal chests for this season.");
+  let tier = "common";
+  const steps = [];
+  for (let i = 0; i < CHEST_UPGRADE_CLICKS; i += 1) {
+    const roll = randomUnit(cryptoProvider);
+    if (
+      tier === "common" &&
+      roll < SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare
+    ) {
+      tier = "rare";
+    } else if (
+      tier === "rare" &&
+      roll < SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic
+    ) {
+      tier = "epic";
+    }
+    steps.push(tier);
+  }
+  const finalTier = steps.at(-1) ?? "common";
+  const finalChestId =
+    seasonalChestIdForTier(seasonId, finalTier) ?? baseChestId;
+  return {
+    id:
+      typeof id === "string" && id
+        ? id
+        : `cupg-${startedAt}-${Math.floor(randomUnit(cryptoProvider) * 1e6)}`,
+    seasonId,
+    source: source === "overflow" ? "overflow" : "pass",
+    level: Number.isInteger(level) && level > 0 ? level : null,
+    track: track === "free" || track === "premium" ? track : null,
+    baseChestId,
+    steps,
+    clicks: 0,
+    finalTier,
+    finalChestId,
+    startedAt: validInt(startedAt) ? startedAt : 0,
+  };
+}
+
+export function parsePendingChestUpgrade(value) {
+  if (value == null) return { pendingChestUpgrade: null, repaired: false };
+  if (typeof value !== "object" || Array.isArray(value)) {
+    return { pendingChestUpgrade: null, repaired: true };
+  }
+  if (
+    typeof value.id !== "string" ||
+    !value.id ||
+    value.id.length > 100 ||
+    typeof value.seasonId !== "string" ||
+    !SEASONAL_CHESTS_BY_SEASON[value.seasonId] ||
+    !validInt(value.startedAt) ||
+    !Number.isInteger(value.clicks) ||
+    value.clicks < 0 ||
+    value.clicks > CHEST_UPGRADE_CLICKS ||
+    !Array.isArray(value.steps) ||
+    value.steps.length !== CHEST_UPGRADE_CLICKS
+  ) {
+    return { pendingChestUpgrade: null, repaired: true };
+  }
+  let prevRank = 0;
+  for (const step of value.steps) {
+    const rank = SEASONAL_UPGRADE_TIERS.indexOf(step);
+    if (rank < 0 || rank < prevRank) {
+      return { pendingChestUpgrade: null, repaired: true };
+    }
+    prevRank = rank;
+  }
+  const finalTier = value.steps.at(-1);
+  const baseChestId = seasonalChestIdForTier(value.seasonId, "common");
+  const finalChestId = seasonalChestIdForTier(value.seasonId, finalTier);
+  if (
+    !baseChestId ||
+    !finalChestId ||
+    value.finalTier !== finalTier ||
+    value.finalChestId !== finalChestId ||
+    value.baseChestId !== baseChestId
+  ) {
+    return { pendingChestUpgrade: null, repaired: true };
+  }
+  return {
+    pendingChestUpgrade: {
+      id: value.id,
+      seasonId: value.seasonId,
+      source: value.source === "overflow" ? "overflow" : "pass",
+      level:
+        Number.isInteger(value.level) && value.level > 0 ? value.level : null,
+      track:
+        value.track === "free" || value.track === "premium"
+          ? value.track
+          : null,
+      baseChestId,
+      steps: [...value.steps],
+      clicks: value.clicks,
+      finalTier,
+      finalChestId,
+      startedAt: value.startedAt,
+    },
+    repaired: false,
+  };
+}
+
 export const SHOP_ROLL_CHEST_DROPS = Object.freeze([
-  Object.freeze({ chestId: "chest-common", chance: 0.01 }),
-  Object.freeze({ chestId: "chest-rare", chance: 0.0035 }),
-  Object.freeze({ chestId: "chest-epic", chance: 0.0014 }),
-  Object.freeze({ chestId: "chest-mythic", chance: 0.00045 }),
-  Object.freeze({ chestId: "chest-godly", chance: 0.00015 }),
+  Object.freeze({ chestId: "chest-common", chance: 0.0028 }),
+  Object.freeze({ chestId: "chest-rare", chance: 0.001 }),
+  Object.freeze({ chestId: "chest-epic", chance: 0.00045 }),
+  Object.freeze({ chestId: "chest-mythic", chance: 0.00018 }),
+  Object.freeze({ chestId: "chest-godly", chance: 0.00007 }),
 ]);
 
 export const SEASONAL_ROLL_CHEST_CHANCES = Object.freeze({
-  common: 0.0038,
-  rare: 0.0012,
-  epic: 0.0005,
+  common: 0.0013,
+  rare: 0.0005,
+  epic: 0.0002,
 });
 
 export function rollChestDropTable({
