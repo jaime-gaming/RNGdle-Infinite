@@ -14,6 +14,8 @@ import {
   chestDigitsToNumber,
   expectedChestValue,
   numberToChestDigits,
+  rollChestDrop,
+  rollChestDropTable,
   seasonalChestsForSeason,
   tierAtLeast,
 } from "../src/chests.js";
@@ -438,6 +440,117 @@ test("chest BPEP overflow banks the active season pass chest cleanly", () => {
   expect(
     bankedChestCount(parsed.progress.chests, BATTLE_PASS_OVERFLOW_CHEST_ID),
   ).toBe(1);
+});
+
+test("online rolls can drop banked Shop and active-season chests while offline rolls never do", () => {
+  const s3At = Date.UTC(2027, 0, 10, 12);
+  const offSeasonAt = Date.UTC(2027, 1, 15, 12);
+  const s3Table = rollChestDropTable({
+    seasonId: "season-3",
+    passActive: true,
+  });
+  const offTable = rollChestDropTable({
+    seasonId: "season-3",
+    passActive: false,
+  });
+  expect(s3Table.length).toBe(8);
+  expect(offTable.length).toBe(5);
+  expect(rollChestDrop(0, { seasonId: "season-3", passActive: true })).toBe(
+    "chest-common",
+  );
+  expect(rollChestDrop(0.016, { seasonId: "season-3", passActive: true })).toBe(
+    "chest-s3-common",
+  );
+  expect(
+    rollChestDrop(0.016, { seasonId: "season-3", passActive: false }),
+  ).toBe(null);
+  expect(rollChestDrop(0.99, { seasonId: "season-3", passActive: true })).toBe(
+    null,
+  );
+
+  const rollResult = {
+    number: 477410,
+    totalEP: 5000,
+    tier: "uncommon",
+    badges: [],
+  };
+  const online = applyProgress(emptyProgress(), {
+    type: "complete",
+    id: "drop-online-1",
+    at: s3At,
+    cooldownUntil: s3At + 1000,
+    result: rollResult,
+    chestDrop: "chest-s3-common",
+  });
+  expect(bankedChestCount(online.chests, "chest-s3-common")).toBe(1);
+  expect(online.history.at(-1)).toMatchObject({
+    id: "drop-online-1:chest",
+    type: "chest-drop",
+    chestId: "chest-s3-common",
+  });
+  expect(online.tasks.daily.counts).toMatchObject({
+    uncommon: 1,
+    even: 1,
+    odd: 0,
+    lucky7: 1,
+    doubles: 1,
+    round: 1,
+    midpoint: 1,
+  });
+  const roundTrip = parseAndRepairProgress(JSON.stringify(online));
+  expect(roundTrip.repairs).toEqual([]);
+  expect(bankedChestCount(roundTrip.progress.chests, "chest-s3-common")).toBe(
+    1,
+  );
+
+  const offline = applyProgress(emptyProgress(), {
+    type: "complete",
+    id: "drop-offline-1",
+    source: "offline",
+    at: s3At,
+    cooldownUntil: s3At + 1000,
+    result: rollResult,
+    chestDrop: "chest-common",
+  });
+  expect(bankedChestCount(offline.chests, "chest-common")).toBe(0);
+  expect(offline.history.some((entry) => entry.type === "chest-drop")).toBe(
+    false,
+  );
+
+  const offSeason = applyProgress(emptyProgress(), {
+    type: "complete",
+    id: "drop-offseason-1",
+    at: offSeasonAt,
+    cooldownUntil: offSeasonAt + 1000,
+    result: rollResult,
+    chestDrop: "chest-s3-common",
+  });
+  expect(bankedChestCount(offSeason.chests, "chest-s3-common")).toBe(0);
+
+  const draw = buildChestDraw(
+    "chest-common",
+    { number: 477410, tier: "uncommon" },
+    { owned: [], pets: [] },
+  );
+  let opened = applyProgress(
+    {
+      ...emptyProgress(),
+      profile: testProfile,
+      balance: 200_000,
+      totalEarned: 200_000,
+    },
+    {
+      type: "chest-buy",
+      id: "task-chest-1",
+      chestId: "chest-common",
+      at: s3At,
+      draw,
+    },
+  );
+  opened = revealAllSixDigits(opened, s3At);
+  opened = applyProgress(opened, { type: "chest-complete", at: s3At + 50 });
+  expect(opened.tasks.daily.counts.chests).toBe(1);
+  expect(opened.tasks.weekly.counts.chests).toBe(1);
 });
 
 test("buying a chest in Shop -> Chests opens the dedicated full-screen vault without header or footer", async ({

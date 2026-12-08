@@ -40,8 +40,8 @@ const day = at(2026, 10, 8, 12);
 
 test("each cadence has a varied pool, a fixed-size list, and real task rewards", () => {
   for (const [cadence, poolSize] of [
-    ["daily", 25],
-    ["weekly", 27],
+    ["daily", 36],
+    ["weekly", 38],
   ]) {
     const pool = TASKS.filter((task) => task.cadence === cadence);
     expect(pool).toHaveLength(poolSize);
@@ -135,6 +135,14 @@ test("finishing the last task unlocks the list bonus; collecting it pays once, i
     low: 10,
     low1k: 1,
     badges: 1000,
+    uncommon: 100,
+    even: 100,
+    odd: 100,
+    lucky7: 100,
+    doubles: 100,
+    round: 100,
+    midpoint: 100,
+    chests: 20,
   };
   tasks = recordTally(tasks, every, day);
   let state = { ...emptyProgress(), profile: testProfile, tasks };

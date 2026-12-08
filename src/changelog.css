@@ -1,6 +1,19 @@
-.changelog {
-  width: min(100%, 560px);
+.content-main:has(.changelog-shell) {
+  padding-top: 18px;
+}
+.changelog-shell {
+  width: min(100%, 660px);
   margin: 0 auto;
+}
+.changelog-shell .back-link {
+  margin-bottom: 14px;
+}
+.changelog-shell .page-heading {
+  margin-bottom: 14px;
+}
+.changelog {
+  width: 100%;
+  margin: 0;
 }
 .changelog-entry {
   padding: 14px 0;
@@ -8,7 +21,7 @@
 }
 .changelog-entry:first-child {
   border-top: 0;
-  padding-top: 4px;
+  padding-top: 0;
 }
 .changelog-entry h2 {
   display: flex;

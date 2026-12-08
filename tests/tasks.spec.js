@@ -369,7 +369,7 @@ test("a claimed task is written to History as wallet income", async ({
 
 test("each period deals the configured number of unique tasks from its expanded pool", () => {
   const time = at(2026, 9, 1);
-  const poolSizes = { daily: 25, weekly: 27 };
+  const poolSizes = { daily: 36, weekly: 38 };
   for (const cadence of TASK_CADENCES) {
     const pool = TASKS.filter((task) => task.cadence === cadence);
     const ids = activeTaskIds(emptyTasks(), cadence, time);
@@ -668,7 +668,7 @@ test("boughtSkip caps tokens at SKIP_HOLD_LIMIT and skipTask resets swapped peak
 
   let tasks = { ...emptyTasks(), skip: { tokens: 3, bought: [] } };
   let guard = 0;
-  while (canSkipCadence(tasks, "daily", at) && guard < 30) {
+  while (canSkipCadence(tasks, "daily", at) && guard < 45) {
     tasks = { ...tasks, skip: { tokens: 3, bought: [] } };
     const first = taskById(activeTaskIds(tasks, "daily", at)[0]);
     tasks = skipTask(tasks, first, at);

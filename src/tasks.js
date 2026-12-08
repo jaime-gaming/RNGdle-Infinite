@@ -2,6 +2,7 @@ export const TASK_CADENCES = ["daily", "weekly"];
 
 export const TASK_METRICS = [
   "rolls",
+  "uncommon",
   "rare",
   "epic",
   "mythic",
@@ -12,22 +13,50 @@ export const TASK_METRICS = [
   "pets",
   "peakEP",
   "peakBadges",
-
   "anomaly",
   "trash",
   "high",
   "low",
   "low1k",
   "badges",
+  "even",
+  "odd",
+  "lucky7",
+  "doubles",
+  "round",
+  "midpoint",
+  "chests",
 ];
 
 export const HIGH_ROLL_MIN = 900000;
 export const LOW_ROLL_MAX = 10000;
+export const MIDPOINT_ROLL_MIN = 400000;
+export const MIDPOINT_ROLL_MAX = 600000;
 export const PEAK_METRICS = ["peakEP", "peakBadges"];
 
+export const UNCOMMON_OR_BETTER = [
+  "uncommon",
+  "rare",
+  "epic",
+  "anomaly",
+  "mythic",
+  "godly",
+];
 export const RARE_OR_BETTER = ["rare", "epic", "anomaly", "mythic", "godly"];
 export const EPIC_OR_BETTER = ["epic", "anomaly", "mythic", "godly"];
 export const MYTHIC_OR_BETTER = ["mythic", "godly"];
+
+export function numberHasDoubleDigit(number) {
+  const digits = String(Math.abs(Math.trunc(Number(number) || 0)));
+  for (let i = 1; i < digits.length; i += 1) {
+    if (digits[i] === digits[i - 1]) return true;
+  }
+  return false;
+}
+
+export function numberHasDigitSeven(number) {
+  return String(Math.abs(Math.trunc(Number(number) || 0))).includes("7");
+}
 
 export const ACTIVE_PER_PERIOD = { daily: 3, weekly: 4 };
 
@@ -37,7 +66,7 @@ export const SKIP_WINDOW_LIMIT = 3;
 export const SKIP_HOLD_LIMIT = 4;
 export const SKIP_USE_COOLDOWN_MS = 15 * 60 * 1000;
 
-export const LIST_BONUS = { daily: 100000, weekly: 500000 };
+export const LIST_BONUS = { daily: 125000, weekly: 650000 };
 
 export const TASKS = [
   {
@@ -47,7 +76,7 @@ export const TASKS = [
     detail: "Online rolls count, whatever they score.",
     metric: "rolls",
     goal: 10,
-    reward: 20000,
+    reward: 25000,
   },
   {
     id: "daily-rare",
@@ -56,7 +85,7 @@ export const TASKS = [
     detail: "Rare, Epic, Anomaly, Mythic or Godly. About one roll in four.",
     metric: "rare",
     goal: 1,
-    reward: 25000,
+    reward: 30000,
   },
   {
     id: "daily-epic",
@@ -65,7 +94,7 @@ export const TASKS = [
     detail: "Epic, Anomaly, Mythic or Godly. About one roll in ten.",
     metric: "epic",
     goal: 1,
-    reward: 50000,
+    reward: 55000,
   },
   {
     id: "daily-mythic",
@@ -74,7 +103,7 @@ export const TASKS = [
     detail: "The top two tiers. About one roll in a hundred.",
     metric: "mythic",
     goal: 1,
-    reward: 150000,
+    reward: 190000,
   },
   {
     id: "daily-discover",
@@ -101,7 +130,7 @@ export const TASKS = [
     detail: "Everything rolls pay into your wallet, bonuses included.",
     metric: "banked",
     goal: 50000,
-    reward: 20000,
+    reward: 30000,
   },
   {
     id: "daily-bank-big",
@@ -110,7 +139,7 @@ export const TASKS = [
     detail: "The same wallet count, at a bigger pace.",
     metric: "banked",
     goal: 250000,
-    reward: 60000,
+    reward: 70000,
   },
   {
     id: "daily-peak",
@@ -119,7 +148,7 @@ export const TASKS = [
     detail: "The number's own EP, before any bonus. About one roll in 120.",
     metric: "peakEP",
     goal: 200000,
-    reward: 100000,
+    reward: 115000,
   },
   {
     id: "daily-multi",
@@ -128,7 +157,7 @@ export const TASKS = [
     detail: "A draw skill keeps two or more numbers on the same roll.",
     metric: "multi",
     goal: 1,
-    reward: 50000,
+    reward: 55000,
   },
   {
     id: "daily-skill",
@@ -137,7 +166,7 @@ export const TASKS = [
     detail: "Any skill that fires on a roll counts, once per roll.",
     metric: "skills",
     goal: 1,
-    reward: 15000,
+    reward: 25000,
   },
   {
     id: "daily-pet",
@@ -146,7 +175,7 @@ export const TASKS = [
     detail: "Companions turn up on about one roll in 250.",
     metric: "pets",
     goal: 1,
-    reward: 150000,
+    reward: 200000,
   },
   {
     id: "daily-rolls-20",
@@ -264,7 +293,106 @@ export const TASKS = [
     detail: "Volume at the top of the range.",
     metric: "high",
     goal: 10,
-    reward: 80000,
+    reward: 85000,
+  },
+  {
+    id: "daily-uncommon-5",
+    cadence: "daily",
+    title: "Roll 5 Uncommon or better",
+    detail: "Any tier from Uncommon up to Godly.",
+    metric: "uncommon",
+    goal: 5,
+    reward: 25000,
+  },
+  {
+    id: "daily-even-8",
+    cadence: "daily",
+    title: "Roll 8 even numbers",
+    detail: "Numbers ending in 0, 2, 4, 6 or 8.",
+    metric: "even",
+    goal: 8,
+    reward: 25000,
+  },
+  {
+    id: "daily-odd-8",
+    cadence: "daily",
+    title: "Roll 8 odd numbers",
+    detail: "Numbers ending in 1, 3, 5, 7 or 9.",
+    metric: "odd",
+    goal: 8,
+    reward: 25000,
+  },
+  {
+    id: "daily-lucky7-6",
+    cadence: "daily",
+    title: "Roll 6 numbers containing a 7",
+    detail: "Any position counts: 7, 704,120, or 19,274.",
+    metric: "lucky7",
+    goal: 6,
+    reward: 30000,
+  },
+  {
+    id: "daily-lucky7-15",
+    cadence: "daily",
+    title: "Roll 15 numbers containing a 7",
+    detail: "Nearly half of six-digit rolls carry at least one 7.",
+    metric: "lucky7",
+    goal: 15,
+    reward: 65000,
+  },
+  {
+    id: "daily-doubles-5",
+    cadence: "daily",
+    title: "Roll 5 numbers with double digits",
+    detail: "Two matching digits side by side, such as 44 or 99.",
+    metric: "doubles",
+    goal: 5,
+    reward: 35000,
+  },
+  {
+    id: "daily-doubles-12",
+    cadence: "daily",
+    title: "Roll 12 numbers with double digits",
+    detail: "Paired digits anywhere inside the rolled number.",
+    metric: "doubles",
+    goal: 12,
+    reward: 70000,
+  },
+  {
+    id: "daily-round-2",
+    cadence: "daily",
+    title: "Roll 2 numbers ending in 0",
+    detail: "Clean multiples of 10. About one roll in ten.",
+    metric: "round",
+    goal: 2,
+    reward: 40000,
+  },
+  {
+    id: "daily-midpoint-4",
+    cadence: "daily",
+    title: "Roll 4 numbers between 400k and 600k",
+    detail: "Steady hits right down the middle of the range.",
+    metric: "midpoint",
+    goal: 4,
+    reward: 35000,
+  },
+  {
+    id: "daily-chest-1",
+    cadence: "daily",
+    title: "Open a chest",
+    detail: "Any Shop or seasonal Battle Pass chest counts.",
+    metric: "chests",
+    goal: 1,
+    reward: 55000,
+  },
+  {
+    id: "daily-chest-2",
+    cadence: "daily",
+    title: "Open 2 chests",
+    detail: "Buy with EP or open free drops and Battle Pass chests.",
+    metric: "chests",
+    goal: 2,
+    reward: 95000,
   },
 
   {
@@ -274,7 +402,7 @@ export const TASKS = [
     detail: "Online rolls count from Monday to Monday.",
     metric: "rolls",
     goal: 100,
-    reward: 200000,
+    reward: 240000,
   },
   {
     id: "weekly-rare",
@@ -283,7 +411,7 @@ export const TASKS = [
     detail: "Rare, Epic, Anomaly, Mythic or Godly, from Monday to Monday.",
     metric: "rare",
     goal: 5,
-    reward: 150000,
+    reward: 200000,
   },
   {
     id: "weekly-epic",
@@ -292,16 +420,16 @@ export const TASKS = [
     detail: "The rarer tiers only: Epic, Anomaly, Mythic or Godly.",
     metric: "epic",
     goal: 2,
-    reward: 300000,
+    reward: 320000,
   },
   {
     id: "weekly-mythic",
     cadence: "weekly",
-    title: "Roll 6 Mythic or Godly",
+    title: "Roll 4 Mythic or Godly",
     detail: "The top two tiers, from Monday to Monday. A long shot.",
     metric: "mythic",
-    goal: 6,
-    reward: 900000,
+    goal: 4,
+    reward: 850000,
   },
   {
     id: "weekly-discover",
@@ -441,20 +569,20 @@ export const TASKS = [
   {
     id: "weekly-pets-3",
     cadence: "weekly",
-    title: "Find 3 companions",
+    title: "Find 2 companions",
     detail: "Companions turn up on about one roll in 250.",
     metric: "pets",
-    goal: 3,
-    reward: 1000000,
+    goal: 2,
+    reward: 850000,
   },
   {
     id: "weekly-mythic-20",
     cadence: "weekly",
-    title: "Roll 20 Mythic or Godly",
+    title: "Roll 10 Mythic or Godly",
     detail: "The top two tiers, from Monday to Monday.",
     metric: "mythic",
-    goal: 20,
-    reward: 1200000,
+    goal: 10,
+    reward: 1250000,
   },
   {
     id: "weekly-anomaly-5",
@@ -463,16 +591,16 @@ export const TASKS = [
     detail: "The orange tier only, from Monday to Monday.",
     metric: "anomaly",
     goal: 5,
-    reward: 450000,
+    reward: 500000,
   },
   {
     id: "weekly-trash-40",
     cadence: "weekly",
-    title: "Roll 40 Trash numbers",
-    detail: "A week of bad luck, rewarded.",
+    title: "Roll 6 Trash numbers",
+    detail: "A week of bad luck, fairly rewarded.",
     metric: "trash",
-    goal: 40,
-    reward: 250000,
+    goal: 6,
+    reward: 420000,
   },
   {
     id: "weekly-high-40",
@@ -481,7 +609,7 @@ export const TASKS = [
     detail: "About one roll in ten lands this high.",
     metric: "high",
     goal: 40,
-    reward: 400000,
+    reward: 440000,
   },
   {
     id: "weekly-low-5",
@@ -490,7 +618,7 @@ export const TASKS = [
     detail: "About one roll in a hundred lands this low.",
     metric: "low",
     goal: 5,
-    reward: 550000,
+    reward: 600000,
   },
   {
     id: "weekly-badges-600",
@@ -499,7 +627,7 @@ export const TASKS = [
     detail: "Every badge on every roll adds up, found before or not.",
     metric: "badges",
     goal: 600,
-    reward: 450000,
+    reward: 480000,
   },
   {
     id: "weekly-low-1000",
@@ -508,7 +636,106 @@ export const TASKS = [
     detail: "About one roll in a thousand. Lucky in reverse.",
     metric: "low1k",
     goal: 1,
-    reward: 800000,
+    reward: 850000,
+  },
+  {
+    id: "weekly-uncommon-80",
+    cadence: "weekly",
+    title: "Roll 80 Uncommon or better",
+    detail: "Steady quality from Monday to Monday.",
+    metric: "uncommon",
+    goal: 80,
+    reward: 340000,
+  },
+  {
+    id: "weekly-even-75",
+    cadence: "weekly",
+    title: "Roll 75 even numbers",
+    detail: "Numbers ending in 0, 2, 4, 6 or 8 across the week.",
+    metric: "even",
+    goal: 75,
+    reward: 320000,
+  },
+  {
+    id: "weekly-odd-75",
+    cadence: "weekly",
+    title: "Roll 75 odd numbers",
+    detail: "Numbers ending in 1, 3, 5, 7 or 9 across the week.",
+    metric: "odd",
+    goal: 75,
+    reward: 320000,
+  },
+  {
+    id: "weekly-lucky7-60",
+    cadence: "weekly",
+    title: "Roll 60 numbers containing a 7",
+    detail: "Any roll showing at least one 7 anywhere in its digits.",
+    metric: "lucky7",
+    goal: 60,
+    reward: 360000,
+  },
+  {
+    id: "weekly-lucky7-120",
+    cadence: "weekly",
+    title: "Roll 120 numbers containing a 7",
+    detail: "A full week of lucky-seven hunts.",
+    metric: "lucky7",
+    goal: 120,
+    reward: 620000,
+  },
+  {
+    id: "weekly-doubles-50",
+    cadence: "weekly",
+    title: "Roll 50 numbers with double digits",
+    detail: "Two matching digits side by side anywhere in the roll.",
+    metric: "doubles",
+    goal: 50,
+    reward: 380000,
+  },
+  {
+    id: "weekly-doubles-110",
+    cadence: "weekly",
+    title: "Roll 110 numbers with double digits",
+    detail: "Paired digits across a busy week of rolling.",
+    metric: "doubles",
+    goal: 110,
+    reward: 680000,
+  },
+  {
+    id: "weekly-round-18",
+    cadence: "weekly",
+    title: "Roll 18 numbers ending in 0",
+    detail: "Clean multiples of 10 from Monday to Monday.",
+    metric: "round",
+    goal: 18,
+    reward: 420000,
+  },
+  {
+    id: "weekly-midpoint-35",
+    cadence: "weekly",
+    title: "Roll 35 numbers between 400k and 600k",
+    detail: "About one roll in five lands in the center band.",
+    metric: "midpoint",
+    goal: 35,
+    reward: 380000,
+  },
+  {
+    id: "weekly-chests-5",
+    cadence: "weekly",
+    title: "Open 5 chests",
+    detail: "Shop chests, free roll drops and Battle Pass chests all count.",
+    metric: "chests",
+    goal: 5,
+    reward: 450000,
+  },
+  {
+    id: "weekly-chests-12",
+    cadence: "weekly",
+    title: "Open 12 chests",
+    detail: "Crack a full haul of Shop or seasonal chests this week.",
+    metric: "chests",
+    goal: 12,
+    reward: 820000,
   },
 ];
 

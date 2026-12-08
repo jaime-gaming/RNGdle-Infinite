@@ -1,45 +1,220 @@
 @media (max-width: 760px) {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .header {
+    padding: env(safe-area-inset-top) 14px 0;
+    min-height: calc(54px + env(safe-area-inset-top));
+  }
+
+  .content-main {
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+
+  .content-main:has(.changelog-shell) {
+    padding-top: 12px;
+  }
+
+  .home-main {
+    padding: 20px 14px 28px;
+    overflow-x: clip;
+  }
+
+  footer {
+    padding: 16px 14px calc(86px + env(safe-area-inset-bottom));
+  }
+
+  footer > div {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 14px;
+  }
+
+  footer button,
+  footer a {
+    min-height: 36px;
+    font-size: 11px;
+    padding: 4px 2px;
+  }
+
+  .toast-stack {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .page-heading {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .page-icon {
+    height: 44px;
+    width: 44px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+
+  .page-heading h1 {
+    font-size: clamp(20px, 5.5vw, 24px);
+    line-height: 1.15;
+  }
+
   .page-heading > div > p:last-child,
   .info-box,
   .signup-note,
   .source-note {
-    font-size: 12px;
-    line-height: 1.65;
+    font-size: 12.5px;
+    line-height: 1.6;
   }
+
   .roll-hint,
   .roll-hint > span,
   .task-kind,
   .tasks-stat-label,
   .shop-tile-stat,
   .spotlight-price,
-  .spotlight-open {
+  .spotlight-open,
+  .card-eyebrow,
+  .discover-link,
+  .results-heading > span:last-child {
     font-size: 11px;
   }
+
   .eyebrow,
   .page-heading .eyebrow {
-    font-size: 9.5px;
+    font-size: 10px;
     letter-spacing: 0.06em;
   }
 
   .back-link {
-    min-height: 40px;
-    margin: -8px 0 16px;
-    font-size: 12px;
-  }
-  .rarity-filters button {
-    min-height: 34px;
-    padding: 6px 13px;
-    font-size: 11px;
-  }
-  .roll-progress-links a,
-  .roll-progress-links button {
-    padding: 6px 2px;
+    min-height: 44px;
+    margin: -6px 0 10px;
+    padding: 4px 2px;
+    font-size: 12.5px;
   }
 
+  .rarity-filters,
+  .shop-shelves,
+  .pass-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rarity-filters::-webkit-scrollbar,
+  .shop-shelves::-webkit-scrollbar,
+  .pass-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rarity-filters button,
+  .shop-shelves button,
+  .pass-tabs button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 7px 14px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .roll-progress-links {
+    gap: 10px 14px;
+  }
+
+  .roll-progress-links a,
+  .roll-progress-links button {
+    min-height: 38px;
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+
+  input,
+  select,
+  textarea,
   .search-field input,
   .filters select,
   .settings-panel select {
     font-size: 16px;
+  }
+
+  .task-claim,
+  .task-skip-btn,
+  .shop-card button,
+  .chest-card-actions button,
+  .modal button.primary,
+  .modal button.secondary {
+    min-height: 42px;
+  }
+
+  .odds-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .odds-back-link {
+    justify-content: center;
+    min-height: 42px;
+  }
+
+  .odds-scope-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .odds-scope-switch button {
+    min-height: 38px;
+    text-align: center;
+  }
+
+  .odds-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -2px;
+  }
+
+  .legal-page {
+    padding: 20px 16px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .legal-page p {
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  .changelog-entry {
+    padding: 12px 0;
+  }
+
+  .changelog-entry p {
+    font-size: 13px;
+    line-height: 1.62;
+  }
+
+  .badge-card,
+  .activity-row,
+  .activity-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 96px;
   }
 
   .skill-bar:not(.is-collapsed) {
@@ -47,21 +222,115 @@
     max-width: calc(100% - 16px);
     justify-content: flex-end;
   }
+
   .skill-bar:not(.is-collapsed) .skill-rack-toggle {
     order: 1;
     margin-left: 4px;
   }
 
   .idle-roll {
-    padding-top: max(4vh, 18px);
+    padding-top: max(2.5dvh, 10px);
   }
+
   .idle-roll h1 {
-    margin-bottom: 22px;
+    margin-bottom: 16px;
   }
+
+  .generate {
+    min-height: 58px;
+  }
+
   .signup-note {
-    margin: 20px auto 18px;
+    margin: 16px auto 14px;
+    max-width: 34ch;
   }
+
   .discover-link {
-    margin-top: 16px;
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .discover-link > span:nth-child(2) {
+    max-width: none;
+  }
+
+  .best-card {
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 12px 0 0;
+  }
+
+  .modal-overlay .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px calc(22px + env(safe-area-inset-bottom));
+    margin: 0;
+  }
+
+  .shop-wallet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .task-row,
+  .task-card {
+    padding: 13px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .roll-number {
+    font-size: clamp(48px, 16vw, 72px);
+    letter-spacing: 3px;
+    height: auto;
+    min-height: 86px;
+    margin-top: 10px;
+  }
+
+  .roll-number.has-number {
+    font-size: clamp(44px, 14vw, 60px);
+  }
+
+  .best-number {
+    height: auto;
+    min-height: 70px;
+    font-size: clamp(36px, 12vw, 52px);
+    min-width: 0;
+    width: 100%;
+  }
+
+  .generate {
+    width: 100%;
+    max-width: 340px;
+    height: 58px;
+    font-size: 19px;
+    margin-top: 20px;
+  }
+
+  .signup-note {
+    font-size: 12px;
+    margin: 14px auto;
+    max-width: 100%;
+  }
+
+  .card-eyebrow,
+  .discover-link,
+  .results-heading > span:last-child {
+    font-size: 10.5px;
+  }
+
+  footer button,
+  footer a {
+    font-size: 11px;
   }
 }

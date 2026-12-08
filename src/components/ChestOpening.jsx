@@ -22,34 +22,40 @@ import NumberBox from "./NumberBox.jsx";
 import "../chests.css";
 
 const SPARK_SEEDS = [
-  { x: 14, dx: -26, dy: -115, delay: 0.0, size: 5 },
-  { x: 24, dx: -14, dy: -145, delay: 0.05, size: 4 },
-  { x: 35, dx: -10, dy: -165, delay: 0.02, size: 6 },
-  { x: 46, dx: -4, dy: -180, delay: 0.08, size: 4 },
-  { x: 54, dx: 6, dy: -178, delay: 0.03, size: 5 },
-  { x: 65, dx: 12, dy: -160, delay: 0.09, size: 4 },
-  { x: 76, dx: 18, dy: -142, delay: 0.04, size: 6 },
-  { x: 86, dx: 28, dy: -112, delay: 0.07, size: 4 },
-  { x: 30, dx: -20, dy: -125, delay: 0.14, size: 3 },
-  { x: 50, dx: 2, dy: -195, delay: 0.11, size: 5 },
-  { x: 70, dx: 22, dy: -128, delay: 0.16, size: 3 },
-  { x: 42, dx: -12, dy: -138, delay: 0.18, size: 3 },
+  { x: 10, dx: -38, dy: -98, delay: 0.01, size: 4 },
+  { x: 16, dx: -28, dy: -128, delay: 0.0, size: 5 },
+  { x: 23, dx: -20, dy: -152, delay: 0.05, size: 4 },
+  { x: 29, dx: -16, dy: -116, delay: 0.13, size: 3 },
+  { x: 34, dx: -12, dy: -168, delay: 0.02, size: 6 },
+  { x: 40, dx: -8, dy: -140, delay: 0.16, size: 3 },
+  { x: 45, dx: -5, dy: -182, delay: 0.07, size: 4 },
+  { x: 50, dx: 0, dy: -196, delay: 0.04, size: 6 },
+  { x: 52, dx: 4, dy: -162, delay: 0.14, size: 4 },
+  { x: 55, dx: 8, dy: -180, delay: 0.03, size: 5 },
+  { x: 61, dx: 12, dy: -146, delay: 0.18, size: 3 },
+  { x: 66, dx: 16, dy: -164, delay: 0.08, size: 4 },
+  { x: 71, dx: 22, dy: -124, delay: 0.15, size: 3 },
+  { x: 77, dx: 24, dy: -144, delay: 0.04, size: 6 },
+  { x: 84, dx: 30, dy: -118, delay: 0.09, size: 4 },
+  { x: 90, dx: 40, dy: -96, delay: 0.06, size: 4 },
+  { x: 38, dx: -24, dy: -102, delay: 0.21, size: 3 },
+  { x: 62, dx: 26, dy: -104, delay: 0.2, size: 3 },
 ];
 
 const EVALUATION_DELAY_MS = {
-  common: 260,
-  uncommon: 280,
-  rare: 320,
-  epic: 360,
-  anomaly: 400,
-  mythic: 460,
-  godly: 540,
+  common: 280,
+  uncommon: 300,
+  rare: 340,
+  epic: 390,
+  anomaly: 440,
+  mythic: 500,
+  godly: 580,
 };
 
-const OPEN_TO_REWARD_MS = 320;
-const SINGLE_SPIN_MS = 640;
+const OPEN_TO_REWARD_MS = 340;
+const SINGLE_SPIN_MS = 680;
 const SPIN_ALL_BASE_MS = 520;
-const SPIN_ALL_STEP_MS = 135;
+const SPIN_ALL_STEP_MS = 145;
 
 function buildDrumStrip(targetDigit, index) {
   const laps = 2 + (index % 2);
@@ -513,7 +519,9 @@ export default function ChestOpening({
             className={`chest-burst-layer ${lidOpen ? "is-active" : ""}`}
             aria-hidden="true"
           >
+            <span className="chest-ambient-halo" />
             <span className="chest-shockwave" />
+            <span className="chest-shockwave is-outer" />
             <span className="chest-light-fan" />
             <span className="chest-light-core" />
             {lidOpen && (
@@ -534,6 +542,21 @@ export default function ChestOpening({
               </span>
             )}
           </div>
+
+          {rewardShown && rewardCopy && (
+            <div
+              className={`chest-reward-pop is-tier-${pendingChest.tier}`}
+              data-testid="chest-reward-card"
+            >
+              <span className="chest-reward-sheen" aria-hidden="true" />
+              <span className="chest-reward-tag">{rewardTag}</span>
+              <RewardVisual granted={pendingChest.granted} />
+              <strong className="chest-reward-label">{rewardCopy.label}</strong>
+              {rewardCopy.detail && (
+                <span className="chest-reward-detail">{rewardCopy.detail}</span>
+              )}
+            </div>
+          )}
 
           <div
             className={`chest-vault ${chestKick % 2 === 1 ? "is-kick-a" : chestKick > 0 ? "is-kick-b" : ""}`}
@@ -557,24 +580,6 @@ export default function ChestOpening({
                 </span>
               </div>
             </div>
-
-            {rewardShown && rewardCopy && (
-              <div
-                className={`chest-reward-pop is-tier-${pendingChest.tier}`}
-                data-testid="chest-reward-card"
-              >
-                <span className="chest-reward-tag">{rewardTag}</span>
-                <RewardVisual granted={pendingChest.granted} />
-                <strong className="chest-reward-label">
-                  {rewardCopy.label}
-                </strong>
-                {rewardCopy.detail && (
-                  <span className="chest-reward-detail">
-                    {rewardCopy.detail}
-                  </span>
-                )}
-              </div>
-            )}
 
             <div className="chest-vault-seam" aria-hidden="true" />
 

@@ -1,6 +1,11 @@
 import { FROSTFALL_KEEPSAKE_THEME, frostfallAvailable } from "./rngmas.js";
 import "./frostfall-keepsake.css";
-import { bankedChestCount, buildChestDraw, chestById } from "./chests.js";
+import {
+  bankedChestCount,
+  buildChestDraw,
+  chestById,
+  rollChestDrop,
+} from "./chests.js";
 import ChestOpening from "./components/ChestOpening.jsx";
 import React, {
   Suspense,
@@ -111,6 +116,7 @@ import { randomUnit } from "./random.js";
 import Changelog from "./components/Changelog";
 import {
   BadgeMark,
+  ChestMark,
   CompanionMark,
   CreatureIcon,
   InfinityMark,
@@ -513,12 +519,21 @@ function App() {
         skillPetLuck(session.pendingRoll?.skills),
       );
     } catch {}
+    let chestDropId = null;
+    try {
+      const currentSeason = battlePassSeason(gameNow());
+      chestDropId = rollChestDrop(randomUnit(), {
+        seasonId: currentSeason.id,
+        passActive: currentSeason.active,
+      });
+    } catch {}
     const outcome = await dispatch({
       type: "complete",
       result,
       id,
       cooldownUntil,
       ...(drop ? { petDrop: drop } : {}),
+      ...(chestDropId ? { chestDrop: chestDropId } : {}),
     });
 
     if (outcome.ok && showVersionFlag) {
@@ -535,6 +550,19 @@ function App() {
       setArrivalPet(drop);
       clearTimeout(arrivalTimer.current);
       arrivalTimer.current = setTimeout(() => setArrivalPet(null), 5600);
+    }
+    if (outcome.ok && chestDropId) {
+      const droppedChest = chestById.get(chestDropId);
+      if (droppedChest) {
+        notify({
+          kind: "milestone",
+          title: droppedChest.seasonal ? "Seasonal chest drop" : "Chest drop",
+          text: `${droppedChest.name} banked free in ${
+            droppedChest.seasonal ? "Battle Pass" : "Shop → Chests"
+          }.`,
+          icon: <ChestMark size={18} />,
+        });
+      }
     }
     if (!outcome.ok) notify({ kind: "error", text: outcome.message });
     return outcome;
@@ -1705,7 +1733,7 @@ function App() {
               <LegalPage page={page} navigate={navigate} />
             )}
             {page === "changelog" && (
-              <>
+              <div className="changelog-shell">
                 <button className="back-link" onClick={() => navigate("roll")}>
                   <ArrowLeft size={14} /> Back to rolling
                 </button>
@@ -1720,10 +1748,9 @@ function App() {
                 </div>
                 <Changelog
                   onSeen={() => setSeenVersion(LATEST_VERSION)}
-
                   onBadge={(badge) => openBadge(badge, { fromRoll: false })}
                 />
-              </>
+              </div>
             )}
             {page === "profile" && (
               <>
@@ -2432,7 +2459,9 @@ if (!rootEl) {
   if (import.meta.env?.DEV) {
     import("./preview-seed.js")
       .then((module) => module.applyPreviewAccountResources())
-      .catch(() => {})
+      .catch((error) => {
+        console.warn("[preview-seed] failed to load preview seeder", error);
+      })
       .finally(mountApp);
   } else {
     mountApp();

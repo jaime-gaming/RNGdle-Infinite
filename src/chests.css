@@ -109,10 +109,12 @@
 }
 
 .chest-fullscreen-root {
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .chest-opening {
@@ -129,16 +131,25 @@
 
   position: relative;
   flex: 1;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 28px 20px 36px;
+  padding: max(clamp(10px, 2dvh, 22px), env(safe-area-inset-top))
+    max(clamp(12px, 3vw, 24px), env(safe-area-inset-right))
+    max(clamp(10px, 2dvh, 22px), env(safe-area-inset-bottom))
+    max(clamp(12px, 3vw, 24px), env(safe-area-inset-left));
   overflow: hidden;
   background:
     radial-gradient(
-      ellipse 72% 48% at 50% 42%,
-      color-mix(in srgb, var(--co-tier) 16%, transparent),
+      ellipse 72% 48% at 50% 48%,
+      color-mix(
+        in srgb,
+        var(--co-tier) calc(12% + var(--vault-tension) * 14%),
+        transparent
+      ),
       transparent 72%
     ),
     var(--bg);
@@ -245,35 +256,39 @@
   z-index: 2;
   width: 100%;
   max-width: 760px;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  justify-content: space-between;
+  gap: clamp(6px, 1.35dvh, 14px);
 }
 
 .chest-opening-head {
+  flex: 0 0 auto;
   width: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .chest-opening-eyebrow {
   display: block;
-  font-size: 0.78rem;
+  font-size: clamp(0.68rem, 1.4vw, 0.78rem);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .chest-opening-title h1 {
   margin: 0;
-  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  font-size: clamp(1.2rem, 2.8vw, 1.85rem);
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .chest-opening-counter {
@@ -299,7 +314,8 @@
 }
 
 .chest-readout {
-  min-height: 54px;
+  flex: 0 0 auto;
+  min-height: clamp(36px, 5dvh, 48px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -308,7 +324,7 @@
 
 .chest-readout-hint {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: clamp(0.8rem, 1.8vw, 0.9rem);
   color: var(--muted);
   text-align: center;
 }
@@ -318,8 +334,8 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-  padding: 8px 18px;
+  gap: 10px;
+  padding: clamp(5px, 0.9dvh, 8px) clamp(12px, 2.4vw, 18px);
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--co-tier) 55%, var(--border));
   background: var(--surface);
@@ -329,16 +345,16 @@
 
 .chest-number-drawn {
   font-family: "Space Mono", monospace;
-  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-size: clamp(1.1rem, 2.8vw, 1.55rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
 .chest-rarity-pill {
-  padding: 4px 11px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -356,17 +372,21 @@
 
 .chest-stage {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  padding: 58px 0 18px;
+  padding: clamp(4px, 1dvh, 14px) 0;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: clamp(4px, 1.1dvh, 12px);
   perspective: 1100px;
 }
 
 .chest-opening.is-phase-opening .chest-stage,
 .chest-opening.is-phase-rewarded .chest-stage {
-  padding-top: 158px;
-  transition: padding-top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  justify-content: center;
 }
 
 .chest-burst-layer {
@@ -377,60 +397,101 @@
   overflow: visible;
 }
 
-.chest-shockwave {
+.chest-ambient-halo {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 160px;
-  height: 160px;
-  margin: -80px 0 0 -80px;
+  width: min(540px, 92vw);
+  height: min(360px, 52dvh);
+  transform: translate(-50%, -50%) scale(0.75);
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--co-tier) 75%, #fff);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--co-tier) 34%, transparent) 0%,
+    color-mix(in srgb, var(--co-tier) 10%, transparent) 48%,
+    transparent 74%
+  );
+  opacity: calc(var(--vault-tension) * 0.45);
+  transition:
+    transform 0.6s cubic-bezier(0.18, 0.9, 0.25, 1),
+    opacity 0.4s ease;
+}
+
+.chest-burst-layer.is-active .chest-ambient-halo {
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.chest-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, var(--co-tier) 82%, #fff);
   opacity: 0;
-  transform: scale(0.35);
+  transform: scale(0.32);
+}
+
+.chest-shockwave.is-outer {
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--co-highlight) 70%, var(--co-tier));
 }
 
 .chest-burst-layer.is-active .chest-shockwave {
-  animation: co-shockwave 0.68s cubic-bezier(0.14, 0.85, 0.28, 1) forwards;
+  animation: co-shockwave 0.72s cubic-bezier(0.12, 0.86, 0.24, 1) forwards;
+}
+
+.chest-burst-layer.is-active .chest-shockwave.is-outer {
+  animation: co-shockwave-outer 0.96s cubic-bezier(0.12, 0.84, 0.24, 1) 0.1s
+    forwards;
 }
 
 .chest-light-fan {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 56%;
   width: min(560px, 92vw);
-  height: 280px;
-  transform: translate(-50%, -88%) scaleY(0.15);
+  height: clamp(160px, 34dvh, 270px);
+  transform: translate(-50%, -94%) scaleY(0.12);
   transform-origin: 50% 100%;
   clip-path: polygon(22% 100%, 78% 100%, 100% 0%, 0% 0%);
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--co-tier) 42%, #fff 16%) 0%,
-    color-mix(in srgb, var(--co-tier) 16%, transparent) 55%,
+    color-mix(in srgb, var(--co-tier) 46%, #fff 18%) 0%,
+    color-mix(in srgb, var(--co-tier) 18%, transparent) 55%,
     transparent 100%
   );
   opacity: 0;
   transition:
-    transform 0.52s cubic-bezier(0.2, 0.9, 0.25, 1),
-    opacity 0.4s ease;
+    transform 0.56s cubic-bezier(0.18, 0.95, 0.25, 1),
+    opacity 0.42s ease;
 }
 
 .chest-burst-layer.is-active .chest-light-fan {
-  opacity: 0.95;
-  transform: translate(-50%, -88%) scaleY(1);
+  opacity: 0.96;
+  transform: translate(-50%, -94%) scaleY(1);
+}
+
+.chest-opening.is-active-mythic .chest-burst-layer.is-active .chest-light-fan,
+.chest-opening.is-active-godly .chest-burst-layer.is-active .chest-light-fan {
+  width: min(680px, 98vw);
+  filter: brightness(1.18);
 }
 
 .chest-light-core {
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: 420px;
-  height: 54px;
-  transform: translate(-50%, -50%) scaleX(0.5);
+  top: 56%;
+  width: min(440px, 86vw);
+  height: 48px;
+  transform: translate(-50%, -50%) scaleX(0.45);
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--co-tier) 65%, #fff 35%),
+    color-mix(in srgb, var(--co-tier) 72%, #fff 28%),
     transparent 70%
   );
   opacity: 0;
@@ -466,39 +527,41 @@
 .chest-vault {
   position: relative;
   z-index: 2;
+  flex: 0 0 auto;
   width: 100%;
   max-width: 640px;
   transform-style: preserve-3d;
-  filter: drop-shadow(0 24px 36px rgba(0, 0, 0, 0.36));
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.34));
+  transition: transform 0.48s cubic-bezier(0.2, 0.9, 0.28, 1);
 }
 
 .chest-vault.is-kick-a {
-  animation: co-kick-a 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: co-kick-a 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chest-vault.is-kick-b {
-  animation: co-kick-b 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: co-kick-b 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chest-opening.is-phase-evaluating .chest-vault {
-  animation: co-tension-shake 0.34s ease-in-out infinite;
+  animation: co-tension-shake 0.3s ease-in-out infinite;
 }
 
 .chest-opening.is-phase-opening .chest-vault {
-  animation: co-open-recoil 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: co-open-recoil 0.46s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chest-vault-cavity {
   position: absolute;
   left: 14px;
   right: 14px;
-  top: 70px;
-  height: 36px;
+  top: calc(clamp(44px, 7.6dvh, 74px) - 18px);
+  height: 28px;
   border-radius: 10px 10px 0 0;
   background: radial-gradient(
     ellipse at 50% 90%,
-    color-mix(in srgb, var(--co-tier) 75%, #fff 25%),
-    color-mix(in srgb, var(--co-body-dark) 88%, var(--co-tier)) 72%
+    color-mix(in srgb, var(--co-tier) 80%, #fff 20%),
+    color-mix(in srgb, var(--co-body-dark) 86%, var(--co-tier)) 72%
   );
   border: 2px solid var(--co-trim-dark);
   border-bottom: none;
@@ -515,9 +578,9 @@
 .chest-vault-lid {
   position: relative;
   z-index: 3;
-  height: 92px;
+  height: clamp(44px, 7.6dvh, 74px);
   margin: 0 6px;
-  border-radius: 30px 30px 6px 6px;
+  border-radius: 26px 26px 6px 6px;
   background: linear-gradient(
     180deg,
     var(--co-lid-top) 0%,
@@ -532,13 +595,13 @@
   transform-origin: 50% 100%;
   transform: translateY(calc(var(--vault-tension) * -3px));
   transition:
-    transform 0.56s cubic-bezier(0.2, 1.08, 0.3, 1),
+    transform 0.56s cubic-bezier(0.18, 1.12, 0.28, 1),
     filter 0.35s ease;
 }
 
 .chest-opening.is-phase-opening .chest-vault-lid,
 .chest-opening.is-phase-rewarded .chest-vault-lid {
-  transform: translateY(-28px) rotateX(62deg) scaleY(0.76);
+  transform: translateY(-12px) rotateX(68deg) scaleY(0.66);
   filter: brightness(0.84);
 }
 
@@ -632,7 +695,7 @@
 }
 
 .chest-clasp.is-unlocked {
-  transform: rotateX(115deg) translateY(-6px);
+  transform: rotateX(128deg) translateY(-7px);
 }
 
 .chest-clasp-plate {
@@ -671,30 +734,48 @@
 }
 
 .chest-reward-pop {
-  position: absolute;
-  left: 50%;
-  top: 76px;
+  position: relative;
   z-index: 4;
-  width: min(320px, 86vw);
-  transform: translate(-50%, -100%);
-  padding: 18px 20px 16px;
+  flex: 0 1 auto;
+  width: min(340px, 88vw);
+  margin-bottom: clamp(-14px, -1.6dvh, -4px);
+  padding: clamp(10px, 1.8dvh, 16px) clamp(14px, 3vw, 20px);
   border-radius: 16px;
-  border: 1.5px solid color-mix(in srgb, var(--co-tier) 75%, #fff 20%);
+  border: 1.5px solid color-mix(in srgb, var(--co-tier) 78%, #fff 18%);
   background: var(--surface);
   color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: clamp(4px, 0.8dvh, 7px);
+  overflow: hidden;
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.36),
+    0 16px 36px rgba(0, 0, 0, 0.34),
+    0 0 28px color-mix(in srgb, var(--co-tier) 24%, transparent),
     0 0 0 1px color-mix(in srgb, var(--co-tier) 22%, transparent);
-  animation: co-reward-rise 0.52s cubic-bezier(0.18, 1.18, 0.32, 1) both;
+  animation:
+    co-reward-rise 0.52s cubic-bezier(0.16, 1.18, 0.3, 1) both,
+    co-reward-float 3.4s ease-in-out 0.58s infinite;
+}
+
+.chest-reward-sheen {
+  position: absolute;
+  inset: -40% auto -40% -55%;
+  width: 45%;
+  transform: rotate(22deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: co-card-sheen 0.85s ease-out 0.16s both;
 }
 
 .chest-reward-tag {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -702,9 +783,9 @@
 }
 
 .chest-reward-glyph {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
+  width: clamp(46px, 7.2dvh, 62px);
+  height: clamp(46px, 7.2dvh, 62px);
+  border-radius: 14px;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--co-tier) 14%, var(--bg));
@@ -715,28 +796,28 @@
 .chest-reward-glyph.is-chest {
   width: auto;
   height: auto;
-  padding: 4px 10px;
+  padding: 2px 8px;
   background: transparent;
   border: none;
 }
 
 .chest-reward-aura-preview {
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .chest-reward-aura-preview .number-box {
-  min-width: 170px;
+  min-width: 156px;
 }
 
 .chest-reward-label {
-  font-size: 1.32rem;
+  font-size: clamp(1.06rem, 2.4vw, 1.28rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.12;
 }
 
 .chest-reward-detail {
-  font-size: 0.82rem;
+  font-size: clamp(0.74rem, 1.6vw, 0.82rem);
   color: var(--muted);
 }
 
@@ -764,7 +845,8 @@
 .chest-vault-body {
   position: relative;
   z-index: 3;
-  padding: 34px 22px 18px;
+  padding: clamp(18px, 2.8dvh, 28px) clamp(10px, 2.4vw, 20px)
+    clamp(10px, 1.8dvh, 16px);
   border-radius: 10px 10px 18px 18px;
   background:
     repeating-linear-gradient(
@@ -826,9 +908,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 14px 12px;
+  gap: clamp(4px, 1vw, 8px);
+  padding: clamp(8px, 1.4dvh, 12px) clamp(7px, 1.4vw, 12px);
   border-radius: 14px;
+  overflow: hidden;
   background: rgba(7, 10, 16, 0.68);
   border: 1.5px solid color-mix(in srgb, var(--co-trim) 55%, rgba(0, 0, 0, 0.5));
   box-shadow:
@@ -836,21 +919,37 @@
     0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
+.chest-opening.is-phase-evaluating .chest-dial-bezel::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -30%;
+  width: 28%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--co-highlight) 42%, transparent) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+  animation: co-eval-sweep 0.55s ease-in-out infinite;
+}
+
 .chest-dial-group {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: clamp(4px, 1vw, 8px);
   flex: 1;
 }
 
 .chest-dial-comma {
   font-family: "Space Mono", monospace;
-  font-size: 2rem;
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
   font-weight: 700;
   line-height: 1;
   color: rgba(255, 255, 255, 0.24);
   align-self: flex-end;
-  padding-bottom: 24px;
+  padding-bottom: clamp(14px, 2.5dvh, 22px);
   transition: color 0.25s ease;
   user-select: none;
 }
@@ -860,14 +959,14 @@
 }
 
 .chest-digit-col {
-  --reel-h: 116px;
+  --reel-h: clamp(58px, 12dvh, 104px);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 8px 6px 7px;
-  border-radius: 11px;
+  gap: clamp(4px, 0.7dvh, 6px);
+  padding: clamp(5px, 0.9dvh, 7px) clamp(3px, 0.7vw, 6px);
+  border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.14);
   background: linear-gradient(
     180deg,
@@ -876,10 +975,15 @@
   );
   color: #f8fafc;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     transform 0.16s ease,
     border-color 0.22s ease,
     box-shadow 0.22s ease;
+}
+
+.chest-opening.is-phase-rewarded .chest-digit-col {
+  --reel-h: clamp(50px, 9.6dvh, 88px);
 }
 
 .chest-digit-col:not(:disabled):hover {
@@ -969,6 +1073,21 @@
   );
   border: 1px solid rgba(0, 0, 0, 0.72);
   box-shadow: inset 0 10px 14px rgba(0, 0, 0, 0.65);
+  transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chest-digit-col.is-lock-flash .chest-digit-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--co-highlight) 58%, transparent) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: co-lock-glint 0.38s ease-out both;
 }
 
 .chest-digit-shade {
@@ -1001,14 +1120,14 @@
   width: 100%;
   transform: translateY(0);
   will-change: transform;
-  filter: blur(0.6px);
+  filter: blur(0.9px);
 }
 
 .chest-digit-strip.is-running {
   transform: translateY(calc(var(--strip-steps) * var(--reel-h) * -1));
   transition:
-    transform var(--spin-ms, 640ms) cubic-bezier(0.12, 0.92, 0.22, 1),
-    filter var(--spin-ms, 640ms) ease-out;
+    transform var(--spin-ms, 680ms) cubic-bezier(0.11, 0.94, 0.2, 1.015),
+    filter var(--spin-ms, 680ms) ease-out;
   filter: blur(0px);
 }
 
@@ -1018,7 +1137,7 @@
   display: grid;
   place-items: center;
   font-family: "Space Mono", monospace;
-  font-size: clamp(2.1rem, 5vw, 3rem);
+  font-size: clamp(1.5rem, 4.4vw, 2.75rem);
   font-weight: 700;
   line-height: 1;
   color: #f8fafc;
@@ -1027,7 +1146,7 @@
 
 .chest-digit-cell.is-wide,
 .chest-digit-value.is-wide {
-  font-size: clamp(1.5rem, 3.6vw, 2.2rem);
+  font-size: clamp(1.15rem, 3.2vw, 2rem);
   letter-spacing: -0.04em;
 }
 
@@ -1043,7 +1162,7 @@
 }
 
 .chest-digit-ghost {
-  font-size: 1.05rem;
+  font-size: clamp(0.68rem, 1.6dvh, 0.95rem);
   font-weight: 700;
   line-height: 1;
   color: rgba(248, 250, 252, 0.16);
@@ -1052,17 +1171,17 @@
 }
 
 .chest-digit-value {
-  font-size: clamp(2.1rem, 5vw, 3rem);
+  font-size: clamp(1.5rem, 4.4vw, 2.75rem);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.04;
   color: #ffffff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
 .chest-digit-q {
-  font-size: clamp(1.85rem, 4.4vw, 2.5rem);
+  font-size: clamp(1.35rem, 3.8vw, 2.3rem);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.06;
   color: color-mix(in srgb, var(--co-highlight) 72%, rgba(255, 255, 255, 0.4));
 }
 
@@ -1115,12 +1234,14 @@
 }
 
 .chest-opening-foot {
-  min-height: 54px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .chest-dial-actions {
@@ -1970,40 +2091,95 @@
 @keyframes co-reward-rise {
   0% {
     opacity: 0;
-    transform: translate(-50%, -18%) scale(0.84);
+    transform: translateY(38px) scale(0.8);
   }
-  70% {
+  68% {
     opacity: 1;
-    transform: translate(-50%, -104%) scale(1.02);
+    transform: translateY(-4px) scale(1.025);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -100%) scale(1);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes co-reward-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes co-card-sheen {
+  0% {
+    transform: translateX(0) rotate(22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(460%) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes co-eval-sweep {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(490%);
+  }
+}
+
+@keyframes co-lock-glint {
+  0% {
+    opacity: 0.9;
+    transform: translateY(-100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100%);
   }
 }
 
 @keyframes co-shockwave {
   0% {
-    opacity: 0.85;
-    transform: scale(0.3);
+    opacity: 0.9;
+    transform: scale(0.28);
   }
   100% {
     opacity: 0;
-    transform: scale(3.4);
+    transform: scale(3.6);
+  }
+}
+
+@keyframes co-shockwave-outer {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.38);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.5);
   }
 }
 
 @keyframes co-spark-shoot {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.8);
+    transform: translate(0, 0) scale(0.75);
   }
   18% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx, 0px), var(--dy, -140px)) scale(0.4);
+    transform: translate(var(--dx, 0px), var(--dy, -140px)) scale(0.32);
   }
 }
 
@@ -2019,32 +2195,83 @@
 
 @media (max-width: 600px) {
   .chest-vault-body {
-    padding: 28px 12px 14px;
+    padding: 16px 8px 10px;
   }
 
   .chest-dial-bezel {
-    padding: 10px 8px;
-    gap: 4px;
+    padding: 7px 6px;
+    gap: 3px;
   }
 
   .chest-dial-group {
-    gap: 5px;
+    gap: 4px;
   }
 
   .chest-digit-col {
-    --reel-h: 92px;
-    padding: 6px 3px 5px;
+    --reel-h: clamp(54px, 11.5dvh, 84px);
+    padding: 5px 2px 4px;
     border-radius: 8px;
   }
 
-  .chest-dial-comma {
-    font-size: 1.4rem;
-    padding-bottom: 20px;
+  .chest-opening.is-phase-rewarded .chest-digit-col {
+    --reel-h: clamp(46px, 8.8dvh, 72px);
   }
 
-  .chest-opening.is-phase-opening .chest-stage,
-  .chest-opening.is-phase-rewarded .chest-stage {
-    padding-top: 184px;
+  .chest-dial-comma {
+    font-size: 1.2rem;
+    padding-bottom: 16px;
+  }
+
+  .chest-clasp {
+    width: 38px;
+    height: 34px;
+    bottom: -17px;
+    margin-left: -19px;
+  }
+
+  .chest-clasp-plate {
+    width: 24px;
+    height: 22px;
+  }
+
+  .chest-spin-all-button,
+  .chest-collect-button {
+    width: min(100%, 300px);
+    min-height: 44px;
+  }
+
+  .chest-safe-note {
+    font-size: 0.72rem;
+    text-align: center;
+  }
+}
+
+@media (max-height: 680px) {
+  .chest-vault-lid {
+    height: 38px;
+  }
+
+  .chest-vault-plinth {
+    margin-top: 6px;
+    font-size: 0.6rem;
+  }
+
+  .chest-digit-ghost {
+    display: none;
+  }
+
+  .chest-reward-pop {
+    padding: 8px 14px;
+    gap: 3px;
+  }
+
+  .chest-reward-glyph {
+    width: 40px;
+    height: 40px;
+  }
+
+  .chest-safe-note {
+    display: none;
   }
 }
 

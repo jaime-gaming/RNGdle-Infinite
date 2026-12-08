@@ -2,15 +2,15 @@ export const CHANGELOG = [
   {
     version: "v0.7",
     date: "2027-01-03",
-    title: "chests, season 3 chests chests chests and rngmas retirement",
+    title: "chests, season 3 and a refreshed task board",
     body: [
-      "added Shop → Chests with five rarity chests (Common to Godly) and /shop/chests/odds.",
-      "chests spin six single-digit wheels into one number, then open for one rarity-matched reward.",
-      "launched Battle Pass Season 3 (Chests, Chests, Chests!, Jan 3–30, 2027) with exclusive pass chests.",
-      "retired RNGmas 2026 and NYE 2026; earned cosmetics, skins, Frostfall keepsake and history stay.",
-      "reworked Rebirth thresholds, Task Skip cooldowns and chest/pass aura visuals.",
-      "expanded history to 20,000 entries (rngvault4), added Cloud roll arbitration and fixed theme persistence.",
-      "renamed the top rarity label from GODLY to Godly.",
+      "shop → Chests opens with five rarity chests from Common to Godly bought with EP, and /shop/chests/odds lists every chance and table.",
+      "each chest spins six vertical single-digit reels into one number, then opens for one reward: EP, caches, skips, chests, pets or auras.",
+      "online rolls can now drop free banked Shop chests plus active-season Battle Pass chests; offline rolls do not drop chests.",
+      "season 3 (Chests, Chests, Chests!) runs Jan 3–30, 2027 UTC with its gold theme, pass-only chests, Vault Latch and Gilded Seam auras.",
+      "active RNGmas 2026 and NYE 2026 retire; earned cosmetics, companion skins, the Frostfall keepsake and past history stay intact.",
+      "daily and weekly task pools expand with pattern, range and chest goals, rebalanced payouts, fairer heavy targets and new Rebirth steps.",
+      "history grows to 20,000 entries (rngvault4), Cloud rolls arbitrate across devices, chest opening fits one screen and GODLY is Godly.",
     ],
   },
   {

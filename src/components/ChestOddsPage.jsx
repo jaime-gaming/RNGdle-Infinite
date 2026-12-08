@@ -18,6 +18,7 @@ import {
   chestRewardMix,
   expectedChestValue,
   rewardCategoryOf,
+  rollChestDropTable,
   seasonAuraById,
   seasonAurasForSeason,
   seasonalChestsForSeason,
@@ -740,6 +741,54 @@ export default function ChestOddsPage({ owned = [], onBack }) {
           )}
         </>
       )}
+
+      <section className="odds-section">
+        <div className="odds-section-head">
+          <h2>Online roll chest drops</h2>
+          <span>Banked free · offline rolls excluded</span>
+        </div>
+        <div className="odds-table-wrap">
+          <table className="odds-table">
+            <thead>
+              <tr>
+                <th scope="col">Chest</th>
+                <th scope="col">Pool</th>
+                <th scope="col">Chance / roll</th>
+                <th scope="col">Approx. rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rollChestDropTable({
+                seasonId: currentSeason.id,
+                passActive: true,
+              }).map((row) => {
+                const chest = chestById.get(row.chestId);
+                if (!chest) return null;
+                const oneIn = Math.round(1 / row.chance);
+                return (
+                  <tr key={row.chestId}>
+                    <td>
+                      <span className="odds-table-chest">
+                        <ChestArt chest={chest} size={22} />
+                        <span>{chest.name}</span>
+                      </span>
+                    </td>
+                    <td>
+                      {row.seasonal
+                        ? `Active Season ${currentSeason.index} only`
+                        : "Always (online)"}
+                    </td>
+                    <td className="odds-mono">{formatPercent(row.chance)}</td>
+                    <td className="odds-mono">
+                      1 in {oneIn.toLocaleString("en-US")}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   );
 }

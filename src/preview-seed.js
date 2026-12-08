@@ -13,15 +13,16 @@ import { readCloudOwner } from "./cloud-save.js";
 import { gameNow } from "./game-clock.js";
 import { allBadgeMetadata } from "./infinite-badges.js";
 import { LOCAL_PLAY_KEY } from "./local-play.js";
-import { packDeviceSave } from "./local-save.js";
+import { packDeviceSave, writePackedDeviceSave } from "./local-save.js";
 import { PETS } from "./pets.js";
 import { PROGRESS_KEY, emptyProgress, parseProgress } from "./progress.js";
 import { RNGMAS_ID, emptyRngmas } from "./rngmas.js";
+import { unpackVaultSave, writeVault } from "./save-vault.js";
 import { productById } from "./shop-data.js";
 import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-4";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-5";
 
 const TARGET_EP = 250_000_000;
 const TARGET_TOTAL_EARNED = 500_000_000;
@@ -84,7 +85,8 @@ export function applyPreviewAccountResources() {
 
   try {
     const raw = storage.getItem(PROGRESS_KEY);
-    const parsed = raw ? parseProgress(raw) : emptyProgress();
+    const decodedRaw = raw ? unpackVaultSave(raw) : "";
+    const parsed = decodedRaw ? parseProgress(decodedRaw) : emptyProgress();
     const now = Math.ceil(gameNow());
     const base = parsed?.profile
       ? parsed
@@ -195,9 +197,18 @@ export function applyPreviewAccountResources() {
       },
     };
 
-    const encoded = packDeviceSave(next);
-    storage.setItem(PROGRESS_KEY, encoded);
+    const serialized = JSON.stringify(next);
+    const packedSave = packDeviceSave(serialized);
+    writePackedDeviceSave(storage, PROGRESS_KEY, packedSave);
+    writeVault(serialized, {
+      storage,
+      now,
+      minGapMs: 0,
+      packed: packedSave.packed,
+    });
     storage.setItem(LOCAL_PLAY_KEY, "1");
     storage.setItem(PREVIEW_SEED_FLAG, "1");
-  } catch {}
+  } catch (error) {
+    console.warn("[preview-seed] failed to seed preview account", error);
+  }
 }

@@ -14,6 +14,7 @@ import {
   consumeBankedChest,
   emptyChestStats,
   isPendingChestUnlocked,
+  isValidRollChestDrop,
   numberToChestDigits,
   parseChestHistoryEntry,
   parseChestStats,
@@ -106,10 +107,15 @@ import {
   EPIC_OR_BETTER,
   emptyTasks,
   LIST_BONUS,
+  MIDPOINT_ROLL_MAX,
+  MIDPOINT_ROLL_MIN,
   MYTHIC_OR_BETTER,
+  numberHasDigitSeven,
+  numberHasDoubleDigit,
   parseTasks,
   periodKey,
   RARE_OR_BETTER,
+  UNCOMMON_OR_BETTER,
   HIGH_ROLL_MIN,
   LOW_ROLL_MAX,
   recordTally,
@@ -1779,6 +1785,7 @@ function applyEvent(state, action) {
         banked: prevStats.banked ?? {},
       },
       history: appendHistory(state.history, [entry]),
+      tasks: recordTally(state.tasks, { chests: 1 }, at),
     };
   }
 
@@ -2325,9 +2332,20 @@ function applyEvent(state, action) {
       !(state.pets ?? []).includes(action.petDrop)
         ? action.petDrop
         : null;
+    const droppedChest =
+      action.source !== "offline" &&
+      typeof action.chestDrop === "string" &&
+      isValidRollChestDrop(action.chestDrop, {
+        seasonId: season.id,
+        passActive: season.active,
+      })
+        ? action.chestDrop
+        : null;
+    const rolledNumber = committed.scored.number;
 
     const tally = {
       rolls: 1,
+      uncommon: UNCOMMON_OR_BETTER.includes(committed.scored.tier) ? 1 : 0,
       rare: RARE_OR_BETTER.includes(committed.scored.tier) ? 1 : 0,
       epic: EPIC_OR_BETTER.includes(committed.scored.tier) ? 1 : 0,
       mythic: MYTHIC_OR_BETTER.includes(committed.scored.tier) ? 1 : 0,
@@ -2343,13 +2361,23 @@ function applyEvent(state, action) {
       peakBadges: committed.scored.badges.length,
       anomaly: committed.scored.tier === "anomaly" ? 1 : 0,
       trash: committed.scored.tier === "trash" ? 1 : 0,
-      high: committed.scored.number >= HIGH_ROLL_MIN ? 1 : 0,
-      low: committed.scored.number <= LOW_ROLL_MAX ? 1 : 0,
-      low1k: committed.scored.number <= 1000 ? 1 : 0,
+      high: rolledNumber >= HIGH_ROLL_MIN ? 1 : 0,
+      low: rolledNumber <= LOW_ROLL_MAX ? 1 : 0,
+      low1k: rolledNumber <= 1000 ? 1 : 0,
       badges: paidEvents.reduce(
         (total, paid) => total + paid.scored.badges.length,
         0,
       ),
+      even: rolledNumber % 2 === 0 ? 1 : 0,
+      odd: Math.abs(rolledNumber % 2) === 1 ? 1 : 0,
+      lucky7: numberHasDigitSeven(rolledNumber) ? 1 : 0,
+      doubles: numberHasDoubleDigit(rolledNumber) ? 1 : 0,
+      round: rolledNumber % 10 === 0 ? 1 : 0,
+      midpoint:
+        rolledNumber >= MIDPOINT_ROLL_MIN && rolledNumber <= MIDPOINT_ROLL_MAX
+          ? 1
+          : 0,
+      chests: 0,
     };
     const tasks =
       action.source === "offline"
@@ -2373,7 +2401,15 @@ function applyEvent(state, action) {
         productId: droppedPet,
         name: petById.get(droppedPet).name,
       });
-    const chests =
+    if (droppedChest)
+      events.push({
+        id: `${id}:chest`,
+        type: "chest-drop",
+        at,
+        chestId: droppedChest,
+        name: chestById.get(droppedChest).name,
+      });
+    let chests =
       passChests > 0
         ? addBankedChests(
             state.chests,
@@ -2381,9 +2417,13 @@ function applyEvent(state, action) {
             passChests,
           )
         : state.chests;
+    if (droppedChest) {
+      chests = addBankedChests(chests, droppedChest, 1);
+    }
+    const chestsChanged = passChests > 0 || Boolean(droppedChest);
     return {
       ...state,
-      ...(passChests > 0 ? { chests } : {}),
+      ...(chestsChanged ? { chests } : {}),
       history: appendHistory(state.history, events),
       tasks,
       battlePass,
@@ -3084,6 +3124,16 @@ function parseHistory(value) {
       const parsedChest = parseChestHistoryEntry(e, base);
       if (!parsedChest) return [];
       next = parsedChest;
+    } else if (e.type === "chest-drop") {
+      const dropped = chestById.get(e.chestId);
+      if (
+        !dropped ||
+        typeof e.name !== "string" ||
+        !e.name ||
+        e.name.length > 100
+      )
+        return [];
+      next = { ...base, chestId: dropped.id, name: e.name };
     } else if (e.type === "winter-cabin") {
       if (e.giftId != null && !LEGACY_CABIN_GIFT_IDS.has(e.giftId)) return [];
       next = { ...base, ...(e.giftId ? { giftId: e.giftId } : {}) };
@@ -3474,6 +3524,9 @@ export function recoverUnsavedRolls(stored, temporary, unsaved = null) {
     const petDrop = (temporary.history ?? []).find(
       (entry) => entry.type === "pet" && entry.id === `${id}:pet`,
     )?.productId;
+    const chestDrop = (temporary.history ?? []).find(
+      (entry) => entry.type === "chest-drop" && entry.id === `${id}:chest`,
+    )?.chestId;
     const pending = merged.pendingRoll;
     merged = applyProgress(merged, {
       type: "complete",
@@ -3488,6 +3541,7 @@ export function recoverUnsavedRolls(stored, temporary, unsaved = null) {
       },
       ...(extras.length ? { extras } : {}),
       ...(typeof petDrop === "string" ? { petDrop } : {}),
+      ...(typeof chestDrop === "string" ? { chestDrop } : {}),
       cooldownUntil: Math.max(merged.cooldownUntil, temporary.cooldownUntil),
     });
     if (pending && pending.id !== id)

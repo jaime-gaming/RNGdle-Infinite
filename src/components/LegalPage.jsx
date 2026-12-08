@@ -1,11 +1,11 @@
 import React from "react";
 import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
-import { pathForProfile, pathForPage } from "../router.js";
+import { pathForProfile, pathForPage, pathForShelfFamily } from "../router.js";
 import "../legal.css";
 
 const CONTACT_EMAIL = "jaimegamingpro@gmail.com";
 const REPOSITORY_URL = "https://github.com/jaime-gaming/RNGdle-Infinite";
-const UPDATED = "Last updated 23 November 2026.";
+const UPDATED = "Last updated 3 January 2027.";
 
 function ContactLink() {
   return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
@@ -45,27 +45,41 @@ export default function LegalPage({ page, navigate }) {
           <section>
             <h2>What is stored</h2>
             <p>
-              A local profile, game progress, appearance choices, settings and
-              earlier save copies are stored in this browser. Those copies stay
-              on this device for a limited time and are not uploaded as cloud
-              history. If device storage fills up, older recovery snapshots may
-              be trimmed while keeping the newest earlier copy when possible;
-              this does not remove activity history from your current save.
-              Clearing this site’s storage removes local copies. You can review
-              available copies in Settings → Restore save. If you link a Cloud
-              Account, Firebase handles sign-in and stores your game save and
-              account settings so you can continue on another device. Account
-              details protect save ownership; your email is not shown on a
-              public profile. When server-checked Cloud rolls are enabled, the
-              Worker verifies Firebase sign-in, reads the Cloud save to derive
-              roll timing and skills, issues random roll numbers, and keeps a
-              server cooldown plus warning or restriction state. A random
-              browser-local identifier helps distinguish that browser's requests
-              from another device; the game does not use IP addresses or device
+              A local profile, game progress (compressed under the{" "}
+              <code>rngvault4</code> format with up to 20,000 activity history
+              entries, banked chests, task progress, Battle Pass progress,
+              earned cosmetics and keepsakes), appearance choices, settings and
+              earlier save copies are stored in this browser. The selected
+              appearance theme is mirrored in a strictly functional cookie (
+              <code>rng-theme</code>) and browser storage so the page renders
+              without a bright flash before scripts run; no advertising or
+              tracking cookies are set. Recovery copies stay on this device for
+              a limited time and are not uploaded as cloud history. If device
+              storage fills up, older recovery snapshots may be trimmed while
+              keeping the newest earlier copy when possible; this does not
+              remove activity history from your current save. Clearing this
+              site’s storage removes local copies. You can review available
+              copies, including saves displaced by concurrent multi-device
+              rolls, in Settings → Restore save.
+            </p>
+            <p>
+              If you link a Cloud Account, Firebase handles sign-in and stores
+              your game save and account settings so you can continue on another
+              device. To coordinate concurrent tabs or devices on the same Cloud
+              Account, the browser also stores lightweight local write-timing
+              and roll-lock markers and uses <code>BroadcastChannel</code>{" "}
+              locally within this browser. Account details protect save
+              ownership; your email is not shown on a public profile. When
+              server-checked Cloud rolls are enabled, the Worker verifies
+              Firebase sign-in, reads the Cloud save to derive roll timing and
+              skills, issues random roll numbers, and keeps a server cooldown
+              plus warning or restriction state. A random browser-local
+              identifier helps distinguish that browser&apos;s requests from
+              another device; the game does not use IP addresses or device
               fingerprinting to classify roll attempts. A first early request
               from a different device is not treated as suspicious. If repeated
-              early requests meet the server's verification threshold, Cloud
-              rolls and Cloud save writes may be paused. The save remains
+              early requests meet the server&apos;s verification threshold,
+              Cloud rolls and Cloud save writes may be paused. The save remains
               readable and no progress is deleted; you can continue locally.
               Security status is stored separately and is not included in a
               public profile.
@@ -86,10 +100,11 @@ export default function LegalPage({ page, navigate }) {
               pinned rolls, roll and all-time EP totals, discovered badges,
               rebirth and prestige counts, favorite roll tier, aura and
               companion. A public summary does not include your Firebase UID,
-              email, wallet, detailed history or full save. You can turn off
-              public sharing again from your profile page. Renaming a public
-              profile moves its link; old links do not redirect. A progress card
-              is shared only when you choose to copy its link.
+              email, wallet balance, banked chests, task list, detailed history
+              or full save. You can turn off public sharing again from your
+              profile page. Renaming a public profile moves its link; old links
+              do not redirect. A progress card is shared only when you choose to
+              copy its link.
             </p>
           </section>
           <section>
@@ -144,6 +159,28 @@ export default function LegalPage({ page, navigate }) {
             </p>
           </section>
           <section>
+            <h2>Chests, Battle Pass and virtual items</h2>
+            <p>
+              Every currency and item in RNGdle Infinite — including EP, BPEP,
+              Shop chests, seasonal Battle Pass chests, optional Premium Battle
+              Pass tracks, auras, companions, skins, skills, boosts and Task
+              Skips — is virtual and earned solely by playing. There are no
+              real-money purchases, paid loot boxes, trading markets, cash
+              prizes or cash-out. Published chest draw weights, reward tables
+              and normal online roll chest drop rates are visible on the{" "}
+              <a href={pathForShelfFamily("shop", "chests", "odds")}>
+                Chest odds &amp; rewards
+              </a>{" "}
+              page and may be rebalanced across updates.
+            </p>
+            <p>
+              Battle Pass seasons and limited events follow posted UTC
+              schedules. When a season or event retires, its active track or
+              shop closes, while earned cosmetics, keepsakes, saved history and
+              banked seasonal chests remain attached to your save.
+            </p>
+          </section>
+          <section>
             <h2>Public sharing</h2>
             <p>
               A Cloud profile appears publicly only if you choose to share it.
@@ -152,13 +189,19 @@ export default function LegalPage({ page, navigate }) {
             </p>
           </section>
           <section>
-            <h2>Fair use and availability</h2>
+            <h2>Fair use, multi-device play and availability</h2>
             <p>
-              Do not interfere with the game, attempt to access another player’s
+              Do not interfere with the game, tamper with device clocks to
+              bypass roll or task cooldowns, use multiple devices or tabs to
+              stack concurrent Cloud rolls, attempt to access another player’s
               data, misuse accounts, or make requests intended to disrupt the
-              service. Features may change, and uninterrupted availability
-              cannot be promised. Nothing in these terms removes rights that
-              cannot be limited under applicable law.
+              service. When two devices submit conflicting Cloud rolls inside
+              the same cooldown window, the earliest valid timestamp wins and
+              the displaced copy is held locally in recovery instead of being
+              merged. Features, drop rates, task goals and balance may change,
+              and uninterrupted availability cannot be promised. Nothing in
+              these terms removes rights that cannot be limited under applicable
+              law.
             </p>
           </section>
           <p>

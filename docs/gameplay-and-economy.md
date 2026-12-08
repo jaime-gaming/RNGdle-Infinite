@@ -23,26 +23,27 @@ Shop chests live in **Shop → Chests** (`/shop/chests`) and are bought solely w
 
 | Chest        | ID             | Price (EP) | Min tier | Pool size | Total EV ratio | Direct EP ratio |
 | ------------ | -------------- | ---------: | -------- | --------: | -------------: | --------------: |
-| Common Chest | `chest-common` |    165,000 | Common+  |   989,887 |          0.611 |           0.520 |
-| Rare Chest   | `chest-rare`   |    480,000 | Rare+    |   249,970 |          0.607 |           0.544 |
-| Epic Chest   | `chest-epic`   |    950,000 | Epic+    |   100,000 |          0.575 |           0.523 |
-| Mythic Chest | `chest-mythic` |  3,200,000 | Mythic+  |    10,000 |          0.587 |           0.549 |
-| Godly Chest  | `chest-godly`  |  6,000,000 | Godly    |     2,075 |          0.576 |           0.536 |
+| Common Chest | `chest-common` |    165,000 | Common+  |   989,887 |          0.617 |           0.521 |
+| Rare Chest   | `chest-rare`   |    480,000 | Rare+    |   249,970 |          0.603 |           0.538 |
+| Epic Chest   | `chest-epic`   |    950,000 | Epic+    |   100,000 |          0.568 |           0.513 |
+| Mythic Chest | `chest-mythic` |  3,200,000 | Mythic+  |    10,000 |          0.576 |           0.536 |
+| Godly Chest  | `chest-godly`  |  6,000,000 | Godly    |     2,075 |          0.569 |           0.530 |
 
 ### Season 3 Battle Pass chests (pass-only, non-purchasable)
 
 | Chest               | ID                | Ref value (EP) | Min tier | Pool size | Total EV ratio | Direct EP ratio |
 | ------------------- | ----------------- | -------------: | -------- | --------: | -------------: | --------------: |
-| Season 3 Chest      | `chest-s3-common` |        165,000 | Common+  |   989,887 |          0.636 |           0.492 |
-| Season 3 Rare Chest | `chest-s3-rare`   |        480,000 | Rare+    |   249,970 |          0.623 |           0.525 |
-| Season 3 Epic Chest | `chest-s3-epic`   |        950,000 | Epic+    |   100,000 |          0.569 |           0.506 |
+| Season 3 Chest      | `chest-s3-common` |        165,000 | Common+  |   989,887 |          0.625 |           0.472 |
+| Season 3 Rare Chest | `chest-s3-rare`   |        480,000 | Rare+    |   249,970 |          0.607 |           0.506 |
+| Season 3 Epic Chest | `chest-s3-epic`   |        950,000 | Epic+    |   100,000 |          0.549 |           0.485 |
 
 ### Rules and guarantees
 
-- **Single 6-digit number across six wheels:** Each chest opens immediately in a full-screen stage with six vertical rectangular digit columns mounted directly on the chest body. Each column reveals **one digit** (`0–9`, padded with leading zeros; `1,000,000` displays `10` in wheel 1) to form **one rolled number**. Once all six digits lock in, the chest reads that number's rarity, lifts its lid with light shafts and sparks, and reveals **one reward** (honoring `prefers-reduced-motion`).
+- **Single 6-digit number across six wheels:** Each chest opens immediately in a full-screen `100dvh` stage with six vertical rectangular digit columns mounted directly on the chest body. Each column reveals **one digit** (`0–9`, padded with leading zeros; `1,000,000` displays `10` in wheel 1) to form **one rolled number**. Once all six digits lock in, the chest reads that number's rarity, lifts its lid with light shafts, shockwaves and sparks, and reveals **one reward** (honoring `prefers-reduced-motion`).
+- **Normal online roll drops:** Normal online rolls can drop free banked **Shop chests** (`1.55%` total: Common `1.00%`, Rare `0.35%`, Epic `0.14%`, Mythic `0.045%`, Godly `0.015%`) and, while a Battle Pass season is active, that season's chests (`+0.55%` total: Common `0.38%`, Rare `0.12%`, Epic `0.05%`). Offline rolls never drop chests.
 - **Numbers and rarity only:** Chest draws evaluate **only** the rolled number, its scoring-table rarity tier, and the single granted reward. Badges, skills, and companions never apply or unlock from chest rolls, and main roll stats/cooldowns are untouched.
 - **Separate Shop & seasonal reward tables:** Shop chests roll from `CHEST_REWARD_TABLES` (`common` through `godly`) and drop EP, Vault Cache EP, Battle Pass BPEP (`65 EP` per BPEP off-season), banked boosts (`boost-spark`, `boost-surge`, `boost-overdrive`), Task Skip tokens (duplicate EP at cap of 4), bonus banked Shop chests, unowned companions, all **26 permanent regular Shop auras**, and five exclusive Shop chest auras (`chest-brass`, `chest-sapphire`, `chest-amethyst`, `chest-sunfire`, `chest-sovereign`). Seasonal chests roll from `SEASONAL_REWARD_TABLES[seasonId]` and can drop the **active season's Battle Pass auras** (`pass-zero-mark` and `pass-silver-thread` in Season 3) plus bonus seasonal chests.
-- **Economy protection:** Every chest stays below `1.0` expected value (`0.575–0.611` Shop, `0.569–0.636` Season 3), chest payouts never pad rebirth `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly under `spent`.
+- **Economy protection:** Every chest stays below `1.0` expected value (`0.568–0.617` Shop, `0.549–0.625` Season 3), chest payouts never pad rebirth `cycleEarnedEP`, and `history-tally.js` counts `chest-open` strictly under `spent`.
 - **Atomic persistence:** `chest-buy` deducts EP (or consumes 1 banked chest; rejects buying any `shopAvailable === false` chest) and commits `{ number, tier, digits, revealed: [false×6], reward, granted: null }` into `progress.pendingChest`. `chest-reveal-slot` flips one digit idempotently and credits `granted` exactly once when the 6th digit locks in. `chest-complete` requires all six digits revealed, clears `pendingChest`, increments `progress.chests`, and logs one `chest-open` row. Legacy 6-slot saves/history rows remain parseable. Rebirths, prestige, rollback, and fresh starts are blocked while a chest is open.
 
 ## Rebirth ladder (`src/rebirth.js`)

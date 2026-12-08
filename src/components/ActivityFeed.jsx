@@ -163,6 +163,7 @@ export default function ActivityFeed({
                 "purchase",
                 "equip",
                 "chest-open",
+                "chest-drop",
                 "rngween-exchange",
                 "rngween-purchase",
                 "rngween-world-purchase",
@@ -185,7 +186,7 @@ export default function ActivityFeed({
                 "pass-upgrade",
                 "boost",
               ].includes(e.type) ||
-                (e.type === "chest-open" &&
+                ((e.type === "chest-open" || e.type === "chest-drop") &&
                   Boolean(chestById.get(e.chestId)?.seasonal)))),
         )
         .filter(
@@ -616,7 +617,8 @@ export default function ActivityFeed({
                       "pass-upgrade",
                     ].includes(event.type) ? (
                     <ShoppingBag size={19} />
-                  ) : event.type === "chest-open" ? (
+                  ) : event.type === "chest-open" ||
+                    event.type === "chest-drop" ? (
                     <ChestMark size={19} />
                   ) : [
                       "advent-claim",
@@ -718,33 +720,36 @@ export default function ActivityFeed({
                                                               "chest-open"
                                                             ? `Opened ${chestById.get(event.chestId)?.name ?? "Chest"}`
                                                             : event.type ===
-                                                                "advent-claim"
-                                                              ? `Advent door ${event.day}`
+                                                                "chest-drop"
+                                                              ? `Found ${chestById.get(event.chestId)?.name ?? event.name ?? "Chest"} on a roll`
                                                               : event.type ===
-                                                                  "winter-cabin"
-                                                                ? "Gift cabin opened"
+                                                                  "advent-claim"
+                                                                ? `Advent door ${event.day}`
                                                                 : event.type ===
-                                                                    "winter-daily"
-                                                                  ? `Winter daily · ${event.name}`
+                                                                    "winter-cabin"
+                                                                  ? "Gift cabin opened"
                                                                   : event.type ===
-                                                                      "winter-ornament"
-                                                                    ? "Winter tree milestone"
+                                                                      "winter-daily"
+                                                                    ? `Winter daily · ${event.name}`
                                                                     : event.type ===
-                                                                        "golem-smash"
-                                                                      ? `Golem Smash · ${event.tier}`
+                                                                        "winter-ornament"
+                                                                      ? "Winter tree milestone"
                                                                       : event.type ===
-                                                                          "golem-reward"
-                                                                        ? `Golem reward · ${event.name}`
+                                                                          "golem-smash"
+                                                                        ? `Golem Smash · ${event.tier}`
                                                                         : event.type ===
-                                                                            "winter-reward"
-                                                                          ? `Winter reward · ${event.name}`
+                                                                            "golem-reward"
+                                                                          ? `Golem reward · ${event.name}`
                                                                           : event.type ===
-                                                                              "winter-exchange"
-                                                                            ? "Snowcoin exchange"
+                                                                              "winter-reward"
+                                                                            ? `Winter reward · ${event.name}`
                                                                             : event.type ===
-                                                                                "winter-market"
-                                                                              ? "Lantern market purchase"
-                                                                              : `Equipped ${event.name}`}
+                                                                                "winter-exchange"
+                                                                              ? "Snowcoin exchange"
+                                                                              : event.type ===
+                                                                                  "winter-market"
+                                                                                ? "Lantern market purchase"
+                                                                                : `Equipped ${event.name}`}
                     </h2>
                     <time dateTime={new Date(event.at).toISOString()}>
                       {new Date(event.at).toLocaleString("en-US", {
@@ -953,6 +958,13 @@ export default function ActivityFeed({
                     <p className="activity-transaction">
                       <strong>-{formatEP(event.ep)} EP</strong> · optional
                       premium track, no real money
+                    </p>
+                  ) : event.type === "chest-drop" ? (
+                    <p className="activity-transaction">
+                      <strong>Free drop</strong> · banked in{" "}
+                      {chestById.get(event.chestId)?.seasonal
+                        ? "Battle Pass"
+                        : "Shop → Chests"}
                     </p>
                   ) : event.type === "chest-open" ? (
                     <>
