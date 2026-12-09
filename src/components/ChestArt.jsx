@@ -220,6 +220,19 @@ export default function ChestArt({
         fill={`url(#${uid}-trim)`}
       />
 
+      {/* Body lock socket so the clasp overlaps cleanly and separates when the lid lifts */}
+      <rect
+        x="97"
+        y="86"
+        width="26"
+        height="20"
+        rx="4"
+        fill={colors.bodyDark}
+        stroke={`url(#${uid}-trim)`}
+        strokeWidth="1.5"
+      />
+      <circle cx="110" cy="96" r="2.8" fill={colors.seam} opacity="0.65" />
+
       <g
         transform={`translate(0 ${(-lidLift).toFixed(1)}) rotate(${lidTilt.toFixed(1)} 110 86)`}
       >

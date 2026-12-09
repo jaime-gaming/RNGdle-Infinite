@@ -6,20 +6,28 @@ import {
   seasonalChestIdForTier,
   tierLabel,
 } from "../chests.js";
-import ChestArt from "./ChestArt.jsx";
 import "../chests.css";
 
-const IDLE_PROMPT_MS = 1750;
+const IDLE_PROMPT_MS = 2200;
 
 const BURST_SPARKS = [
-  { x: 18, dx: -52, dy: -94, delay: 0.0, size: 5 },
-  { x: 28, dx: -34, dy: -138, delay: 0.03, size: 6 },
-  { x: 38, dx: -18, dy: -162, delay: 0.02, size: 4 },
-  { x: 48, dx: -4, dy: -178, delay: 0.05, size: 6 },
-  { x: 54, dx: 8, dy: -174, delay: 0.01, size: 5 },
-  { x: 64, dx: 22, dy: -156, delay: 0.04, size: 6 },
-  { x: 74, dx: 38, dy: -132, delay: 0.02, size: 4 },
-  { x: 84, dx: 54, dy: -92, delay: 0.05, size: 5 },
+  { x: 18, dx: -56, dy: -98, delay: 0.0, size: 5 },
+  { x: 28, dx: -36, dy: -142, delay: 0.02, size: 6 },
+  { x: 38, dx: -20, dy: -168, delay: 0.01, size: 4 },
+  { x: 48, dx: -5, dy: -186, delay: 0.04, size: 6 },
+  { x: 54, dx: 9, dy: -182, delay: 0.01, size: 5 },
+  { x: 64, dx: 24, dy: -162, delay: 0.03, size: 6 },
+  { x: 74, dx: 40, dy: -136, delay: 0.02, size: 4 },
+  { x: 84, dx: 58, dy: -96, delay: 0.04, size: 5 },
+];
+
+const STRIKE_SPARKS = [
+  { dx: -44, dy: -46, size: 4 },
+  { dx: -26, dy: -64, size: 5 },
+  { dx: -8, dy: -74, size: 4 },
+  { dx: 12, dy: -70, size: 5 },
+  { dx: 30, dy: -58, size: 4 },
+  { dx: 46, dy: -40, size: 4 },
 ];
 
 function seasonNumberFromId(seasonId) {
@@ -116,7 +124,7 @@ export default function ChestUpgrade({
       if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
       bannerTimerRef.current = window.setTimeout(
         () => setUpgradeBanner(null),
-        950,
+        980,
       );
     }
     onTap?.();
@@ -191,9 +199,7 @@ export default function ChestUpgrade({
             </div>
           ) : (
             <div className={`chest-number-banner is-tier-${currentTier}`}>
-              <span
-                className={`chest-rarity-pill is-tier-${currentTier}`}
-              >
+              <span className={`chest-rarity-pill is-tier-${currentTier}`}>
                 {tierLabel(currentTier)}
               </span>
             </div>
@@ -255,9 +261,32 @@ export default function ChestUpgrade({
             }
             data-testid="chest-upgrade-button"
           >
-            {!done && (
+            {showPrompt && !done && (
               <span className="chest-click-prompt is-large" aria-hidden="true">
-                Strike! ({remaining})
+                Strike!
+              </span>
+            )}
+
+            {kick > 0 && !done && (
+              <span
+                className="chest-strike-impact"
+                key={`hit-${kick}`}
+                aria-hidden="true"
+              >
+                <span className="chest-strike-ring" />
+                <span className="chest-strike-sparks">
+                  {STRIKE_SPARKS.map((sp, i) => (
+                    <i
+                      key={i}
+                      style={{
+                        "--dx": `${sp.dx}px`,
+                        "--dy": `${sp.dy}px`,
+                        width: `${sp.size}px`,
+                        height: `${sp.size * 2}px`,
+                      }}
+                    />
+                  ))}
+                </span>
               </span>
             )}
 
@@ -283,14 +312,11 @@ export default function ChestUpgrade({
               <span className="chest-body-strap is-right" />
               <span className="chest-body-corner is-bl" />
               <span className="chest-body-corner is-br" />
-
-              <span className="chest-upgrade-forge-panel is-compact">
-                <ChestArt
-                  tier={currentTier}
-                  seasonal
-                  seasonNumber={seasonNumber}
-                  size={68}
-                />
+              <span className="chest-upgrade-anvil-plate">
+                <span className="chest-upgrade-anvil-groove" />
+                <span className="chest-upgrade-anvil-crest">
+                  SEASON {seasonNumber}
+                </span>
               </span>
             </span>
           </button>
@@ -310,7 +336,9 @@ export default function ChestUpgrade({
                   className={[
                     "chest-upgrade-dot",
                     hit ? "is-hit" : "",
-                    hit && step.upgraded ? `is-upgraded is-tier-${step.afterTier}` : "",
+                    hit && step.upgraded
+                      ? `is-upgraded is-tier-${step.afterTier}`
+                      : "",
                     nextUp ? "is-next" : "",
                   ]
                     .filter(Boolean)
@@ -348,7 +376,9 @@ export default function ChestUpgrade({
             </div>
           ) : (
             <p className="chest-safe-note">
-              Tap the chest {remaining} {remaining === 1 ? "more time" : "more times"} to finish upgrading.
+              Strike the chest {remaining}{" "}
+              {remaining === 1 ? "more time" : "more times"} to forge its
+              rarity.
             </p>
           )}
         </footer>

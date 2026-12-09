@@ -478,7 +478,7 @@ export const CHESTS = Object.freeze([
     shopAvailable: true,
     seasonal: false,
     accent: "#a855f7",
-    blurb: "Guaranteed Epic or higher. Higher cache, skip and aura odds.",
+    blurb: "Guaranteed Epic or higher. Higher jackpot EP, skip and aura odds.",
   }),
   Object.freeze({
     id: "chest-mythic",
@@ -504,7 +504,7 @@ export const CHESTS = Object.freeze([
     shopAvailable: true,
     seasonal: false,
     accent: "#eab308",
-    blurb: "Godly numbers only. Top caches and Sovereign Crown.",
+    blurb: "Godly numbers only. Top EP jackpots and Sovereign Crown.",
   }),
 ]);
 
@@ -579,7 +579,7 @@ export const SEASONAL_UPGRADABLE_CHESTS_BY_SEASON = Object.freeze({
       name: "Upgradable Season 3 Chest",
       shortName: "S3 Upgradable",
       price: 0,
-      referenceValue: 350_000,
+      referenceValue: 520_000,
       shopAvailable: false,
       seasonal: true,
       upgradable: true,
@@ -590,7 +590,7 @@ export const SEASONAL_UPGRADABLE_CHESTS_BY_SEASON = Object.freeze({
       accent: "#ff9f1c",
       seasonAuras: Object.freeze(["pass-zero-mark", "pass-silver-thread"]),
       blurb:
-        "Earned on the Season 3 Battle Pass and every 500 overflow BPEP. Tap 4 times to upgrade its rarity before drawing your number.",
+        "Earned on the Season 3 Battle Pass and every 500 overflow BPEP. Strike 4 times to upgrade its rarity before drawing your number.",
     }),
   ]),
 });
@@ -1281,7 +1281,7 @@ function rewardTableForChest(chestOrId) {
 
 export const REWARD_CATEGORIES = Object.freeze([
   Object.freeze({ id: "ep", label: "EP", color: "#3b82f6" }),
-  Object.freeze({ id: "cache", label: "EP Cache", color: "#eab308" }),
+  Object.freeze({ id: "cache", label: "Jackpot EP", color: "#eab308" }),
   Object.freeze({ id: "bpep", label: "BPEP", color: "#ff9f1c" }),
   Object.freeze({ id: "boost", label: "Boosts", color: "#14b8a6" }),
   Object.freeze({ id: "skip", label: "Task Skips", color: "#64748b" }),
@@ -1332,6 +1332,27 @@ export function tierDistributionForChest(chestOrId) {
   const chest =
     typeof chestOrId === "string" ? chestById.get(chestOrId) : chestOrId;
   if (!chest) return [];
+  if (chest.upgradable && chest.seasonId) {
+    const upgDist = seasonalUpgradeDistribution();
+    const probs = new Map(CHEST_REWARD_TIERS.map((t) => [t, 0]));
+    for (const tier of ["common", "rare", "epic"]) {
+      const weight = upgDist[tier] ?? 0;
+      const targetId = seasonalChestIdForTier(chest.seasonId, tier);
+      if (weight <= 0 || !targetId || targetId === chest.id) continue;
+      for (const row of tierDistributionForChest(targetId)) {
+        probs.set(
+          row.tier,
+          (probs.get(row.tier) ?? 0) + weight * row.probability,
+        );
+      }
+    }
+    return CHEST_REWARD_TIERS.map((tier) => ({
+      tier,
+      label: tierLabel(tier),
+      count: MANIFEST_TIER_COUNT.get(tier) ?? 0,
+      probability: probs.get(tier) ?? 0,
+    })).filter((row) => row.probability > 0);
+  }
   const eligible = CHEST_REWARD_TIERS.filter((tier) =>
     tierAtLeast(tier, chest.minTier),
   );
@@ -2466,7 +2487,7 @@ export function describeGrantedReward(
     if (item.variant === "cache") {
       return {
         label: `+${formatEP(item.ep)} EP`,
-        detail: "EP Cache",
+        detail: "Jackpot EP payout · added to balance",
       };
     }
     return { label: `+${formatEP(item.ep)} EP`, detail: "Added to balance" };
@@ -2530,8 +2551,8 @@ export const CHEST_UPGRADE_CLICKS = 4;
 export const SEASONAL_UPGRADE_TIERS = Object.freeze(["common", "rare", "epic"]);
 
 export const SEASONAL_CHEST_UPGRADE_CHANCES = Object.freeze({
-  commonToRare: 0.16,
-  rareToEpic: 0.17,
+  commonToRare: 0.24,
+  rareToEpic: 0.22,
 });
 
 export function seasonalUpgradeDistribution(clicks = CHEST_UPGRADE_CLICKS) {

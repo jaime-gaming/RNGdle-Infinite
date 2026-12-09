@@ -92,8 +92,8 @@ test("online roll chest drops are lowered to 0.65% total in active season and EV
 
   expect(CHEST_AURA_SOFT_MULT).toBe(1.65);
   expect(SEASONAL_CHEST_UPGRADE_CHANCES).toEqual({
-    commonToRare: 0.16,
-    rareToEpic: 0.17,
+    commonToRare: 0.24,
+    rareToEpic: 0.22,
   });
 
   const pooledPets = new Set(Object.values(CHEST_PET_POOLS).flat());
@@ -165,8 +165,9 @@ test("Season 3 pass chest stops are unified and 4-click upgrade changes only che
 
   const dist = seasonalUpgradeDistribution();
   expect(dist.common + dist.rare + dist.epic).toBeCloseTo(1, 6);
-  expect(dist.common).toBeGreaterThan(0.4);
-  expect(dist.epic).toBeGreaterThan(0.1);
+  expect(dist.common).toBeGreaterThan(0.3);
+  expect(dist.common).toBeLessThan(0.4);
+  expect(dist.epic).toBeGreaterThan(0.2);
 
   const upgrade = buildChestUpgrade("season-3", {
     level: 6,
@@ -337,7 +338,9 @@ test("historical event badges exclude Battle Pass seasons, verify participation,
   expect(verified).not.toContain("Season3");
 
   expect(
-    stripEventBioTags("Hello @event:[RNGween2026,Season1,Season3,RNGmas2026] world"),
+    stripEventBioTags(
+      "Hello @event:[RNGween2026,Season1,Season3,RNGmas2026] world",
+    ),
   ).toBe("Hello world");
 
   state = applyProgress(state, {
@@ -657,18 +660,26 @@ test("skill rack supports drag-and-drop custom grouping, inline renaming, and un
   await expect(customStack.locator(".skill-group-title")).toHaveText("Group 1");
 
   await customStack.getByRole("button", { name: "Rename Group 1" }).click();
-  await customStack.getByRole("textbox", { name: "Group name" }).fill("Core Combo");
+  await customStack
+    .getByRole("textbox", { name: "Group name" })
+    .fill("Core Combo");
   await customStack.getByRole("button", { name: "Save" }).click();
-  await expect(customStack.locator(".skill-group-title")).toHaveText("Core Combo");
+  await expect(customStack.locator(".skill-group-title")).toHaveText(
+    "Core Combo",
+  );
 
   await page.reload();
   await waitForApp(page);
   const reloadedStack = page.locator(".skill-stack.is-custom-group");
   await expect(reloadedStack).toHaveCount(1);
   await reloadedStack.locator(".skill-stack-bubble").click();
-  await expect(reloadedStack.locator(".skill-group-title")).toHaveText("Core Combo");
+  await expect(reloadedStack.locator(".skill-group-title")).toHaveText(
+    "Core Combo",
+  );
 
-  await reloadedStack.getByRole("button", { name: "Ungroup Core Combo" }).click();
+  await reloadedStack
+    .getByRole("button", { name: "Ungroup Core Combo" })
+    .click();
   await expect(page.locator(".skill-stack.is-custom-group")).toHaveCount(0);
   await expect(page.locator('[data-skill="surge"]')).toBeVisible();
   await expect(page.locator('[data-skill="trail"]')).toBeVisible();

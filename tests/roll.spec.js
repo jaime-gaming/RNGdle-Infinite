@@ -98,8 +98,7 @@ test("badges arrive lowest first; rank and percentile are gated until their beat
     "data-tier",
     "common",
   );
-  await expect(page.locator(".share-row")).toBeVisible();
-  await expect(page.locator(".share-button")).toHaveCount(0);
+  await expect(page.locator(".share-button")).toBeVisible();
   await expect(page.locator(".result-rank")).not.toBeVisible();
   await page.clock.runFor(300 * t.scale);
   await expect(page.locator(".result-rank")).toBeVisible();
@@ -198,14 +197,21 @@ test("reduced motion skips the sequence, including under a changed preference", 
   );
 });
 
-test("share format helper and actual badge details", async ({ page }) => {
+test("share format and actual badge details", async ({ page, context }) => {
   const sample = evaluate(1337);
   expect(buildShareText(sample)).toContain("RNGdle Infinite 🎲 1337");
   expect(buildShareText(sample)).toContain("🟨 GODLY • Top <1%");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await waitForApp(page);
   await showRoll(page, 1337);
-  await expect(page.locator(".share-button")).toHaveCount(0);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Copied result + link!", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    buildShareText(sample),
+  );
   await page
     .locator('[data-badge-id="LEET_EXACT"] .result-badge-heading>button')
     .click();
@@ -288,9 +294,19 @@ test("navigation does not discard an active reveal; dialogs and keys do not skip
   );
 });
 
-test("consecutive rolls transition cleanly without manual share controls", async ({
+test("a delayed clipboard response cannot mark a different roll as copied", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: () =>
+          new Promise((resolve) => {
+            window.releaseClipboard = resolve;
+          }),
+      },
+    });
+  });
   await mockRandom(page, [1337, 604827]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -300,7 +316,7 @@ test("consecutive rolls transition cleanly without manual share controls", async
     "data-phase",
     "complete",
   );
-  await expect(page.locator(".share-button")).toHaveCount(0);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.locator(".roll-experience")).toHaveAttribute(
     "data-settled",
     "true",
@@ -311,7 +327,16 @@ test("consecutive rolls transition cleanly without manual share controls", async
     "aria-label",
     "Number 604827",
   );
-  await expect(page.locator(".share-button")).toHaveCount(0);
+  await page.evaluate(async () => {
+    window.releaseClipboard();
+    await Promise.resolve();
+  });
+  await expect(
+    page.getByRole("button", { name: "Share", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copied result + link!", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("a pending draw survives navigation without creating a duplicate roll", async ({

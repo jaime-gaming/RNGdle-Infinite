@@ -84,12 +84,12 @@ test("History omits manual roll share buttons while keeping bookmarks", async ({
   ).toHaveCount(0);
 });
 
-test("manual roll sharing controls are absent from Roll and History", () => {
+test("manual roll sharing is kept on Home Roll while omitted from History", () => {
   const source = fs.readFileSync("src/components/ActivityFeed.jsx", "utf8");
   expect(source).not.toContain("`Share roll ${event.number}`");
 
   const roll = fs.readFileSync("src/components/RollExperience.jsx", "utf8");
-  expect(roll.match(/async function share\(/g)).toBeNull();
+  expect(roll.match(/async function share\(/g)).toHaveLength(1);
 });
 
 test("a rebirth opens a new cycle in the log without erasing the old one", () => {

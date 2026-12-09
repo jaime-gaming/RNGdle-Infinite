@@ -556,8 +556,9 @@ function App() {
       const profileSnapshot = session.profile;
       Promise.resolve()
         .then(async () => {
-          const idToken =
-            await firebaseAuth?.currentUser?.getIdToken().catch(() => null);
+          const idToken = await firebaseAuth?.currentUser
+            ?.getIdToken()
+            .catch(() => null);
           if (!idToken) return;
           await shareRollToDiscord({
             idToken,

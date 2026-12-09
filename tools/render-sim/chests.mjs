@@ -303,7 +303,7 @@ export async function run() {
     "chest pauses at primed state after 6 digits, shows rarity immediately, and opens on direct chest click",
   );
   act(() => primedVault?.click());
-  await settle(2850);
+  await settle(5400);
 
   const midReparse = parseAndRepairProgress(JSON.stringify(state));
   check(

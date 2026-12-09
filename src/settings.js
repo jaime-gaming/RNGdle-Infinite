@@ -103,9 +103,7 @@ export function applySkillDropToGroups(groups, draggedId, target) {
 
   if (target.kind === "group" && typeof target.groupId === "string") {
     const next = stripped.map((g) =>
-      g.id === target.groupId
-        ? { ...g, skills: [...g.skills, draggedId] }
-        : g,
+      g.id === target.groupId ? { ...g, skills: [...g.skills, draggedId] } : g,
     );
     return parseSkillGroups(next);
   }

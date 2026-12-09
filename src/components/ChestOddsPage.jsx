@@ -24,6 +24,7 @@ import {
   seasonAuraById,
   seasonAurasForSeason,
   seasonalChestsForSeason,
+  seasonalUpgradableChestsForSeason,
   seasonalUpgradeDistribution,
   tierColor,
   tierDistributionForChest,
@@ -49,9 +50,14 @@ function formatWeightPercent(pct) {
 
 function rewardDescription(entry, formatEP) {
   if (entry.kind === "ep") {
-    const label = entry.variant === "cache" ? "EP Cache" : "EP";
+    if (entry.variant === "cache") {
+      return {
+        title: `${formatEP(entry.min)} – ${formatEP(entry.max)} Jackpot EP`,
+        note: `Bonus EP jackpot · ${formatEP(entry.step)} EP steps`,
+      };
+    }
     return {
-      title: `${formatEP(entry.min)} – ${formatEP(entry.max)} ${label}`,
+      title: `${formatEP(entry.min)} – ${formatEP(entry.max)} EP`,
       note: `${formatEP(entry.step)} EP steps`,
     };
   }
@@ -148,7 +154,11 @@ function ChestSummaryCards({ chests, formatEP }) {
             <dl className="odds-chest-specs">
               <div>
                 <dt>Floor</dt>
-                <dd>{tierLabel(chest.minTier)}+</dd>
+                <dd>
+                  {chest.upgradable
+                    ? "Common → Epic"
+                    : `${tierLabel(chest.minTier)}+`}
+                </dd>
               </div>
               <div>
                 <dt>Avg. value</dt>
@@ -374,9 +384,17 @@ export default function ChestOddsPage({ owned = [], onBack }) {
   const shopHref = pathForShelfFamily("shop", "chests");
   const currentSeason = BATTLE_PASS_CURRENT_SEASON;
   const seasonalChests = useMemo(
+    () => [
+      ...seasonalUpgradableChestsForSeason(currentSeason.id),
+      ...seasonalChestsForSeason(currentSeason.id),
+    ],
+    [currentSeason.id],
+  );
+  const seasonalResolvedChests = useMemo(
     () => seasonalChestsForSeason(currentSeason.id),
     [currentSeason.id],
   );
+  const upgradeDist = useMemo(() => seasonalUpgradeDistribution(), []);
   const seasonalAuras = useMemo(
     () => seasonAurasForSeason(currentSeason.id),
     [currentSeason.id],
@@ -475,6 +493,11 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             ))}
           </div>
         </div>
+        <p className="odds-key-note">
+          <strong>Jackpot EP</strong> is an instant bonus EP payout — a much
+          larger lump sum of EP added straight to your balance than a standard
+          EP roll for that rarity.
+        </p>
       </div>
 
       {tableScope === "shop" ? (
@@ -485,6 +508,40 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               <span>{CHESTS.length} tiers · purchased with EP</span>
             </div>
             <ChestSummaryCards chests={CHESTS} formatEP={formatEP} />
+          </section>
+
+          <section
+            className="odds-section"
+            data-testid="odds-seasonal-overview"
+          >
+            <div className="odds-section-head">
+              <h2>
+                Season {currentSeason.index} chests · {currentSeason.name}
+              </h2>
+              <span>
+                Battle Pass &amp; overflow ·{" "}
+                <button
+                  type="button"
+                  className="odds-inline-link"
+                  onClick={() => setTableScope("season")}
+                >
+                  Full Season {currentSeason.index} reward tables &rarr;
+                </button>
+              </span>
+            </div>
+            <p className="odds-section-note">
+              Every Battle Pass chest stop and post-Level-30 overflow chest
+              grants an{" "}
+              <strong>Upgradable Season {currentSeason.index} Chest</strong>{" "}
+              with {CHEST_UPGRADE_CLICKS} strikes to forge Common &rarr; Rare (
+              {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}
+              %/strike) and Rare &rarr; Epic (
+              {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic * 100)}
+              %/strike) — a{" "}
+              <strong>{formatPercent(1 - upgradeDist.common)}</strong> chance to
+              upgrade at least once.
+            </p>
+            <ChestSummaryCards chests={seasonalChests} formatEP={formatEP} />
           </section>
 
           <section className="odds-section">
@@ -807,36 +864,75 @@ export default function ChestOddsPage({ owned = [], onBack }) {
       <section className="odds-section" aria-labelledby="odds-upgrades-title">
         <div className="odds-section-head">
           <h2 id="odds-upgrades-title">
-            Season {currentSeason.index} Chest upgrades
+            Season {currentSeason.index} Chest forge odds
           </h2>
-          <span>{CHEST_UPGRADE_CLICKS} manual clicks · Common to Epic</span>
+          <span>{CHEST_UPGRADE_CLICKS} strikes · Common to Epic</span>
         </div>
         <div className="odds-summary-grid">
           <article className="odds-summary-card">
             <h3>
-              Season {currentSeason.index} Chest upgrade ({CHEST_UPGRADE_CLICKS}{" "}
-              clicks)
+              Upgradable Season {currentSeason.index} Chest (
+              {CHEST_UPGRADE_CLICKS} strikes)
             </h3>
             <p className="odds-muted">
               Every Battle Pass chest stop and every post-Level-30 overflow
-              chest awards an upgradable{" "}
-              <strong>Season {currentSeason.index} Chest</strong>. Claiming or
-              opening one gives <strong>{CHEST_UPGRADE_CLICKS}</strong> manual
-              clicks that can upgrade only the chest&apos;s rarity (never the
-              rolled number): Common &rarr; Rare{" "}
+              chest awards an{" "}
+              <strong>Upgradable Season {currentSeason.index} Chest</strong>.
+              Claiming or opening one gives{" "}
+              <strong>{CHEST_UPGRADE_CLICKS}</strong> strikes that upgrade the
+              chest&apos;s rarity floor before drawing your number: Common
+              &rarr; Rare{" "}
               <strong>
                 {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}%
               </strong>
-              /click, Rare &rarr; Epic{" "}
+              /strike, Rare &rarr; Epic{" "}
               <strong>
                 {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic * 100)}%
               </strong>
-              /click. Final distribution:{" "}
-              {(() => {
-                const dist = seasonalUpgradeDistribution();
-                return `Common ${formatPercent(dist.common)}, Rare ${formatPercent(dist.rare)}, Epic ${formatPercent(dist.epic)}.`;
-              })()}
+              /strike ({formatPercent(1 - upgradeDist.common)} chance to upgrade
+              at least once).
             </p>
+            <div className="odds-table-wrap">
+              <table className="odds-table" data-testid="odds-upgrade-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Final forged chest</th>
+                    <th scope="col" className="is-num">
+                      4-strike chance
+                    </th>
+                    <th scope="col" className="is-num">
+                      Rarity floor
+                    </th>
+                    <th scope="col" className="is-num">
+                      Avg. value
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {seasonalResolvedChests.map((chest) => {
+                    const p = upgradeDist[chest.tier] ?? 0;
+                    const ev = expectedChestValue(chest);
+                    return (
+                      <tr key={chest.id}>
+                        <td>
+                          <span className="odds-tier-label">
+                            <i
+                              style={{ backgroundColor: tierColor(chest.tier) }}
+                            />
+                            {chest.name}
+                          </span>
+                        </td>
+                        <td className="is-num odds-mono">{formatPercent(p)}</td>
+                        <td className="is-num">{tierLabel(chest.minTier)}+</td>
+                        <td className="is-num odds-mono">
+                          {formatEP(Math.round(ev.expectedEP))} EP
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </article>
         </div>
       </section>

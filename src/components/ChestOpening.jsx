@@ -5,14 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  Check,
-  Coins,
-  FastForward,
-  Sparkles,
-  Ticket,
-  Zap,
-} from "lucide-react";
+import { Check, Coins, FastForward, Sparkles, Ticket, Zap } from "lucide-react";
 import {
   CHEST_DIGIT_COUNT,
   chestById,
@@ -49,17 +42,85 @@ const SPARK_SEEDS = [
   { x: 62, dx: 26, dy: -104, delay: 0.2, size: 3 },
 ];
 
-const UNLOCK_CHARGING_MS = 820;
-const UNLOCK_RUMBLING_BASE_MS = {
-  common: 980,
-  uncommon: 1020,
-  rare: 1080,
-  epic: 1160,
-  anomaly: 1240,
-  mythic: 1320,
-  godly: 1420,
+const UNLOCK_CHARGING_BASE_MS = {
+  common: 440,
+  uncommon: 500,
+  rare: 600,
+  epic: 720,
+  anomaly: 860,
+  mythic: 1020,
+  godly: 1200,
 };
-const UNLOCK_BURSTING_MS = 680;
+const UNLOCK_RUMBLING_BASE_MS = {
+  common: 580,
+  uncommon: 680,
+  rare: 820,
+  epic: 1040,
+  anomaly: 1260,
+  mythic: 1540,
+  godly: 1860,
+};
+const UNLOCK_BURSTING_BASE_MS = {
+  common: 540,
+  uncommon: 580,
+  rare: 640,
+  epic: 720,
+  anomaly: 800,
+  mythic: 900,
+  godly: 1020,
+};
+
+export function rewardSuspenseBonusMs(granted) {
+  if (!granted) return 0;
+  if (granted.kind === "aura") return 920;
+  if (granted.kind === "season-aura") return 880;
+  if (granted.kind === "pet") return 860;
+  if (granted.kind === "shop-aura") return 760;
+  if (granted.kind === "chest") return 560;
+  if (granted.kind === "ep" && granted.variant === "cache") return 420;
+  if (granted.kind === "boost") return 280;
+  if (granted.kind === "skip") return 240;
+  if (granted.kind === "bpep") return 180;
+  if (granted.kind === "ep" && granted.duplicateOf) return 320;
+  if (granted.kind === "ep") {
+    if (granted.ep >= 4_000_000) return 680;
+    if (granted.ep >= 1_000_000) return 440;
+    if (granted.ep >= 250_000) return 220;
+  }
+  return 0;
+}
+
+export function chestUnlockTimings(
+  pendingChest,
+  { seasonal = false, reduced = false } = {},
+) {
+  if (reduced) {
+    return {
+      chargeMs: REDUCED_CHARGING_MS,
+      rumbleMs: REDUCED_RUMBLING_MS,
+      burstMs: REDUCED_BURSTING_MS,
+      totalMs: REDUCED_CHARGING_MS + REDUCED_RUMBLING_MS + REDUCED_BURSTING_MS,
+    };
+  }
+  const tier = pendingChest?.tier ?? "common";
+  const bonusMs = rewardSuspenseBonusMs(pendingChest?.granted);
+  const chargeMs =
+    (UNLOCK_CHARGING_BASE_MS[tier] ?? 560) + Math.round(bonusMs * 0.25);
+  const rumbleMs =
+    (UNLOCK_RUMBLING_BASE_MS[tier] ?? 820) +
+    Math.round(bonusMs * 0.75) +
+    (seasonal ? 120 : 0);
+  const burstMs =
+    (UNLOCK_BURSTING_BASE_MS[tier] ?? 640) +
+    (bonusMs >= 500 ? 140 : 0) +
+    (seasonal ? 60 : 0);
+  return {
+    chargeMs,
+    rumbleMs,
+    burstMs,
+    totalMs: chargeMs + rumbleMs + burstMs,
+  };
+}
 
 const REDUCED_CHARGING_MS = 90;
 const REDUCED_RUMBLING_MS = 110;
@@ -385,16 +446,10 @@ export default function ChestOpening({
   const handleManualUnlock = useCallback(() => {
     if (phase !== "primed" || !allRevealed || !pendingChest?.granted) return;
     setChestKick((value) => value + 1);
-    const reduced = prefersReducedMotion();
-    const isSeasonal = Boolean(chest?.seasonal);
-    const chargeMs = reduced ? REDUCED_CHARGING_MS : UNLOCK_CHARGING_MS;
-    const rumbleMs = reduced
-      ? REDUCED_RUMBLING_MS
-      : (UNLOCK_RUMBLING_BASE_MS[pendingChest.tier] ?? 1080) +
-        (isSeasonal ? 140 : 0);
-    const burstMs = reduced
-      ? REDUCED_BURSTING_MS
-      : UNLOCK_BURSTING_MS + (isSeasonal ? 80 : 0);
+    const { chargeMs, rumbleMs, burstMs } = chestUnlockTimings(pendingChest, {
+      seasonal: Boolean(chest?.seasonal),
+      reduced: prefersReducedMotion(),
+    });
 
     setPhase("charging");
     schedule(() => {
@@ -406,14 +461,7 @@ export default function ChestOpening({
         }, burstMs);
       }, rumbleMs);
     }, chargeMs);
-  }, [
-    allRevealed,
-    chest?.seasonal,
-    pendingChest?.granted,
-    pendingChest?.tier,
-    phase,
-    schedule,
-  ]);
+  }, [allRevealed, chest?.seasonal, pendingChest, phase, schedule]);
 
   const launchColumn = useCallback(
     (index, durationMs, delayMs = 0) => {
@@ -512,8 +560,10 @@ export default function ChestOpening({
                   : pendingChest.granted?.kind === "skip"
                     ? "Task Skip"
                     : pendingChest.granted?.variant === "cache"
-                      ? "EP Cache"
+                      ? "Jackpot EP"
                       : "EP payout";
+
+  const isJackpotReward = rewardSuspenseBonusMs(pendingChest.granted) >= 420;
 
   return (
     <section
@@ -523,6 +573,7 @@ export default function ChestOpening({
         `is-active-${activeTier}`,
         `is-phase-${phase}`,
         chest?.seasonal ? "is-seasonal" : "",
+        isJackpotReward ? "is-jackpot-reward" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -611,9 +662,10 @@ export default function ChestOpening({
 
           {rewardShown && rewardCopy && (
             <div
-              className={`chest-reward-pop is-tier-${pendingChest.tier}`}
+              className={`chest-reward-pop is-tier-${pendingChest.tier}${isJackpotReward ? " is-grand" : ""}`}
               data-testid="chest-reward-card"
             >
+              <span className="chest-reward-halo" aria-hidden="true" />
               <span className="chest-reward-sheen" aria-hidden="true" />
               <div className="chest-reward-tags">
                 <span className="chest-reward-tag">{rewardTag}</span>
@@ -643,9 +695,7 @@ export default function ChestOpening({
             role={phase === "primed" ? "button" : undefined}
             tabIndex={phase === "primed" ? 0 : undefined}
             aria-label={
-              phase === "primed"
-                ? `Open ${chest?.name ?? "chest"}`
-                : undefined
+              phase === "primed" ? `Open ${chest?.name ?? "chest"}` : undefined
             }
             onClick={phase === "primed" ? handleManualUnlock : undefined}
             onKeyDown={

@@ -768,10 +768,7 @@ export function parseAndRepairProgress(raw) {
     const description = Array.from(rawDescription)
       .slice(0, PROFILE_DESCRIPTION_LIMIT)
       .join("");
-    if (
-      stored.description !== undefined &&
-      description !== rawDescription
-    )
+    if (stored.description !== undefined && description !== rawDescription)
       note(
         "profile description was unreadable or too long, so it was shortened.",
       );

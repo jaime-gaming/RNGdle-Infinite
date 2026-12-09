@@ -5,7 +5,7 @@ export const CHANGELOG = [
     title: "chests, season 3 and a refreshed task board",
     body: [
       "new in shop → chests: five rarity chests (Common to Godly) with manual 6-digit reels, suspense vault unlocking, tier pets and full odds.",
-      "season 3 (Chests, Chests, Chests!) runs Jan 3–30, 2027 UTC with its gold theme, Vault Latch, Gilded Seam and 4-click upgradable chests.",
+      "season 3 (Chests, Chests, Chests!) runs Jan 3–30, 2027 UTC with its gold theme, Vault Latch, Gilded Seam and 4-strike upgradable chests.",
       "online rolls can drop rare banked Shop and active-season chests (0.65% combined in season); offline rolls never drop chests.",
       "active RNGmas 2026 and NYE 2026 retire; earned cosmetics, companion skins, Frostbound aura and past history remain intact.",
       "daily and weekly task pools expand to 25 metrics with new icons, rebalanced payouts, fairer heavy targets and updated Rebirth steps.",
