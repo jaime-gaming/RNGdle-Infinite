@@ -303,11 +303,10 @@ test("history-prune offline & logs keep bookmarks and archive removed totals", (
   expect(state.history.map((e) => e.id)).toEqual(["r-off-keep", "r-on"]);
 });
 
-test("historical event badges exclude Battle Pass seasons, verify participation, and round-trip in profile share cards", () => {
+test("historical event badges exclude Battle Pass seasons and Black Friday, verify participation, and round-trip in profile share cards", () => {
   expect(EVENT_BADGE_CATALOG.map((b) => b.id)).toEqual([
     "RNGween2026",
     "RNGmas2026",
-    "BlackFriday2026",
   ]);
   let state = {
     ...emptyProgress(),
@@ -332,7 +331,8 @@ test("historical event badges exclude Battle Pass seasons, verify participation,
     },
   };
   const verified = verifiedEventBadgeIds(state);
-  expect(verified).toEqual(["RNGween2026", "BlackFriday2026"]);
+  expect(verified).toEqual(["RNGween2026"]);
+  expect(verified).not.toContain("BlackFriday2026");
   expect(verified).not.toContain("RNGmas2026");
   expect(verified).not.toContain("Season1");
   expect(verified).not.toContain("Season3");
@@ -345,13 +345,14 @@ test("historical event badges exclude Battle Pass seasons, verify participation,
 
   state = applyProgress(state, {
     type: "profile-event-badges",
-    badges: ["RNGween2026", "RNGmas2026"],
+    badges: ["RNGween2026", "RNGmas2026", "BlackFriday2026"],
   });
   expect(state.profile.eventBadges).toEqual(["RNGween2026"]);
   expect(
-    visibleNameEventBadges(["RNGween2026", "RNGmas2026"], verified).map(
-      (b) => b.id,
-    ),
+    visibleNameEventBadges(
+      ["RNGween2026", "RNGmas2026", "BlackFriday2026"],
+      verified,
+    ).map((b) => b.id),
   ).toEqual(["RNGween2026"]);
 
   state = applyProgress(state, {
@@ -364,7 +365,7 @@ test("historical event badges exclude Battle Pass seasons, verify participation,
 
   const card = shareCardData(state, new Date(Date.UTC(2027, 0, 10)));
   const decoded = decodeShareCard(encodeShareCard(card));
-  expect(decoded.events).toEqual(["RNGween2026", "BlackFriday2026"]);
+  expect(decoded.events).toEqual(["RNGween2026"]);
   expect(decoded.eventBadges).toEqual(["RNGween2026"]);
   expect(decoded.discordHandle).toBe("jaime.rng");
 });

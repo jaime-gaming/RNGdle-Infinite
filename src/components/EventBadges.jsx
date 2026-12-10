@@ -68,28 +68,6 @@ function EventCrest({ id, size = 13 }) {
       </svg>
     );
   }
-  if (id === "BlackFriday2026") {
-    return (
-      <svg
-        className="event-badge-crest"
-        width={size}
-        height={size}
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M8.7 2.1H3.6A1.5 1.5 0 0 0 2.1 3.6v5.1c0 .4.2.8.4 1.1l4.6 4.6a1.5 1.5 0 0 0 2.1 0l4.6-4.6a1.5 1.5 0 0 0 0-2.1L9.8 2.5a1.5 1.5 0 0 0-1.1-.4Z"
-          fill="currentColor"
-          fillOpacity="0.22"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinejoin="round"
-        />
-        <circle cx="5.6" cy="5.6" r="1.15" fill="currentColor" />
-      </svg>
-    );
-  }
   return (
     <svg
       className="event-badge-crest"

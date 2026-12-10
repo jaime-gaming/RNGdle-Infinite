@@ -118,7 +118,7 @@ function rewardDescription(entry, formatEP) {
   return { title: "Reward", note: "" };
 }
 
-function ChestSummaryCards({ chests, formatEP }) {
+function ChestSummaryCards({ chests, formatEP, selectedId, onSelectChest }) {
   return (
     <div className="odds-compare-grid">
       {chests.map((chest) => {
@@ -129,10 +129,16 @@ function ChestSummaryCards({ chests, formatEP }) {
         const epShare = mix
           .filter((row) => row.id === "ep" || row.id === "cache")
           .reduce((sum, row) => sum + row.probability, 0);
+        const isSelected = selectedId === chest.id;
         return (
           <article
             key={chest.id}
-            className={`odds-chest-card is-tier-${chest.tier}${chest.seasonal ? " is-seasonal" : ""}`}
+            className={`odds-chest-card is-tier-${chest.tier}${chest.seasonal ? " is-seasonal" : ""}${isSelected ? " is-selected" : ""}${onSelectChest ? " is-interactive" : ""}`}
+            onClick={
+              onSelectChest
+                ? () => onSelectChest(isSelected ? null : chest.id)
+                : undefined
+            }
           >
             <div className="odds-chest-card-head">
               <ChestArt
@@ -149,6 +155,19 @@ function ChestSummaryCards({ chests, formatEP }) {
                     : `${formatEP(chest.price)} EP`}
                 </span>
               </div>
+              {onSelectChest && (
+                <button
+                  type="button"
+                  className={`odds-focus-chip${isSelected ? " is-active" : ""}`}
+                  aria-pressed={isSelected}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelectChest(isSelected ? null : chest.id);
+                  }}
+                >
+                  {isSelected ? "Inspecting" : "Inspect"}
+                </button>
+              )}
             </div>
 
             <dl className="odds-chest-specs">
@@ -236,7 +255,7 @@ function ChestSummaryCards({ chests, formatEP }) {
   );
 }
 
-function TierMatrix({ chests }) {
+function TierMatrix({ chests, focusChestId, onSelectChest }) {
   const rows = useMemo(() => {
     const byChest = new Map(
       chests.map((chest) => [
@@ -258,15 +277,34 @@ function TierMatrix({ chests }) {
 
   return (
     <div className="odds-table-wrap">
-      <table className="odds-table">
+      <table className="odds-table is-sticky-first">
         <thead>
           <tr>
             <th scope="col">Rarity</th>
-            {chests.map((chest) => (
-              <th key={chest.id} scope="col" className="is-num">
-                {chest.shortName}
-              </th>
-            ))}
+            {chests.map((chest) => {
+              const isFocus = focusChestId === chest.id;
+              return (
+                <th
+                  key={chest.id}
+                  scope="col"
+                  className={`is-num${isFocus ? " is-focused-col" : ""}`}
+                >
+                  {onSelectChest ? (
+                    <button
+                      type="button"
+                      className={`odds-col-btn${isFocus ? " is-active" : ""}`}
+                      onClick={() =>
+                        onSelectChest(isFocus ? null : chest.id)
+                      }
+                    >
+                      {chest.shortName}
+                    </button>
+                  ) : (
+                    chest.shortName
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -278,29 +316,32 @@ function TierMatrix({ chests }) {
                   {row.label}
                 </span>
               </td>
-              {row.values.map((prob, idx) => (
-                <td
-                  key={chests[idx].id}
-                  className={`is-num${prob === 0 ? " is-zero" : ""}`}
-                >
-                  {prob === 0 ? (
-                    "—"
-                  ) : (
-                    <div className="odds-cell-meter">
-                      <span
-                        className="odds-cell-fill"
-                        style={{
-                          width: `${Math.min(100, Math.max(2, prob * 100))}%`,
-                          backgroundColor: tierColor(row.tier),
-                        }}
-                      />
-                      <span className="odds-cell-text">
-                        {formatPercent(prob)}
-                      </span>
-                    </div>
-                  )}
-                </td>
-              ))}
+              {row.values.map((prob, idx) => {
+                const isFocus = focusChestId === chests[idx].id;
+                return (
+                  <td
+                    key={chests[idx].id}
+                    className={`is-num${prob === 0 ? " is-zero" : ""}${isFocus ? " is-focused-col" : ""}`}
+                  >
+                    {prob === 0 ? (
+                      "—"
+                    ) : (
+                      <div className="odds-cell-meter">
+                        <span
+                          className="odds-cell-fill"
+                          style={{
+                            width: `${Math.min(100, Math.max(2, prob * 100))}%`,
+                            backgroundColor: tierColor(row.tier),
+                          }}
+                        />
+                        <span className="odds-cell-text">
+                          {formatPercent(prob)}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -309,11 +350,25 @@ function TierMatrix({ chests }) {
   );
 }
 
-function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
+function RewardTierGrid({
+  tableMap,
+  formatEP,
+  markDataAttr = true,
+  focusChest = null,
+}) {
   const categoryColor = useMemo(
     () => new Map(REWARD_CATEGORIES.map((item) => [item.id, item.color])),
     [],
   );
+  const chestTierProb = useMemo(() => {
+    if (!focusChest) return null;
+    return new Map(
+      tierDistributionForChest(focusChest).map((entry) => [
+        entry.tier,
+        entry.probability,
+      ]),
+    );
+  }, [focusChest]);
 
   return (
     <div className="odds-tier-grid">
@@ -321,10 +376,12 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
         const entries = tableMap[tier] ?? [];
         const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
         const accent = tierColor(tier);
+        const tierReachProb = chestTierProb ? (chestTierProb.get(tier) ?? 0) : null;
+        const isLockedOut = tierReachProb !== null && tierReachProb <= 0;
         return (
           <article
             key={tier}
-            className={`odds-tier-card is-tier-${tier}`}
+            className={`odds-tier-card is-tier-${tier}${isLockedOut ? " is-below-floor" : ""}`}
             style={{ "--tier-accent": accent }}
             data-odds-tier={markDataAttr ? tier : undefined}
           >
@@ -333,11 +390,21 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
                 <i style={{ backgroundColor: accent }} />
                 {tierLabel(tier)}
               </h3>
-              <span>{entries.length} entries</span>
+              <span>
+                {tierReachProb !== null
+                  ? isLockedOut
+                    ? `Below ${focusChest.shortName} floor`
+                    : `${formatPercent(tierReachProb)} in ${focusChest.shortName}`
+                  : `${entries.length} entries`}
+              </span>
             </header>
             <ul className="odds-tier-list">
               {entries.map((entry, idx) => {
                 const pct = total > 0 ? (entry.weight / total) * 100 : 0;
+                const netProb =
+                  tierReachProb !== null && total > 0
+                    ? tierReachProb * (entry.weight / total)
+                    : null;
                 const copy = rewardDescription(entry, formatEP);
                 const cat = rewardCategoryOf(entry);
                 const color = categoryColor.get(cat) ?? accent;
@@ -353,7 +420,9 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
                         <span>{copy.title}</span>
                       </span>
                       <span className="odds-tier-row-pct">
-                        {formatWeightPercent(pct)}
+                        {netProb !== null && !isLockedOut
+                          ? formatPercent(netProb)
+                          : formatWeightPercent(pct)}
                       </span>
                     </div>
                     <div className="odds-micro-bar" aria-hidden="true">
@@ -364,8 +433,12 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
                         }}
                       />
                     </div>
-                    {copy.note && (
-                      <small className="odds-tier-row-note">{copy.note}</small>
+                    {(copy.note || (netProb !== null && !isLockedOut)) && (
+                      <small className="odds-tier-row-note">
+                        {netProb !== null && !isLockedOut
+                          ? `${formatWeightPercent(pct)} table share${copy.note ? ` · ${copy.note}` : ""}`
+                          : copy.note}
+                      </small>
                     )}
                   </li>
                 );
@@ -381,6 +454,7 @@ function RewardTierGrid({ tableMap, formatEP, markDataAttr = true }) {
 export default function ChestOddsPage({ owned = [], onBack }) {
   const formatEP = useFormatEP();
   const [tableScope, setTableScope] = useState("shop");
+  const [focusChestId, setFocusChestId] = useState(null);
   const shopHref = pathForShelfFamily("shop", "chests");
   const currentSeason = BATTLE_PASS_CURRENT_SEASON;
   const seasonalChests = useMemo(
@@ -407,6 +481,17 @@ export default function ChestOddsPage({ owned = [], onBack }) {
   const ownedVaultCount = CHEST_AURAS.filter((aura) =>
     ownedSet.has(aura.id),
   ).length;
+
+  const scopeChests = tableScope === "shop" ? CHESTS : seasonalChests;
+  const focusChest = useMemo(
+    () => scopeChests.find((entry) => entry.id === focusChestId) ?? null,
+    [scopeChests, focusChestId],
+  );
+
+  const handleScopeChange = (nextScope) => {
+    setTableScope(nextScope);
+    setFocusChestId(null);
+  };
 
   const activeLegend = useMemo(
     () =>
@@ -443,7 +528,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             role="tab"
             aria-selected={tableScope === "shop"}
             className={tableScope === "shop" ? "is-active" : ""}
-            onClick={() => setTableScope("shop")}
+            onClick={() => handleScopeChange("shop")}
           >
             Shop chests
           </button>
@@ -452,7 +537,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             role="tab"
             aria-selected={tableScope === "season"}
             className={tableScope === "season" ? "is-active" : ""}
-            onClick={() => setTableScope("season")}
+            onClick={() => handleScopeChange("season")}
           >
             Season {currentSeason.index} pass
           </button>
@@ -500,14 +585,48 @@ export default function ChestOddsPage({ owned = [], onBack }) {
         </p>
       </div>
 
+      {focusChest && (
+        <div
+          className="odds-inspector-banner"
+          data-testid="odds-inspector-banner"
+        >
+          <div className="odds-inspector-copy">
+            <strong>Inspecting {focusChest.name}</strong>
+            <span>
+              Reward tables below show net per-open drop odds for{" "}
+              {focusChest.shortName} (
+              {focusChest.upgradable
+                ? "4-strike weighted Common → Epic"
+                : `${tierLabel(focusChest.minTier)}+ floor`}
+              ).
+            </span>
+          </div>
+          <button
+            type="button"
+            className="secondary-button odds-inspector-clear"
+            onClick={() => setFocusChestId(null)}
+          >
+            Show raw table weights
+          </button>
+        </div>
+      )}
+
       {tableScope === "shop" ? (
         <>
           <section className="odds-section">
             <div className="odds-section-head">
               <h2>Shop chests</h2>
-              <span>{CHESTS.length} tiers · purchased with EP</span>
+              <span>
+                {CHESTS.length} tiers · purchased with EP · click a chest to
+                inspect net odds
+              </span>
             </div>
-            <ChestSummaryCards chests={CHESTS} formatEP={formatEP} />
+            <ChestSummaryCards
+              chests={CHESTS}
+              formatEP={formatEP}
+              selectedId={focusChestId}
+              onSelectChest={setFocusChestId}
+            />
           </section>
 
           <section
@@ -523,7 +642,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                 <button
                   type="button"
                   className="odds-inline-link"
-                  onClick={() => setTableScope("season")}
+                  onClick={() => handleScopeChange("season")}
                 >
                   Full Season {currentSeason.index} reward tables &rarr;
                 </button>
@@ -549,18 +668,27 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               <h2>Number rarity odds</h2>
               <span>Exact probability from the scoring table</span>
             </div>
-            <TierMatrix chests={CHESTS} />
+            <TierMatrix
+              chests={CHESTS}
+              focusChestId={focusChestId}
+              onSelectChest={setFocusChestId}
+            />
           </section>
 
           <section className="odds-section">
             <div className="odds-section-head">
               <h2>Reward tables</h2>
-              <span>By rolled number rarity</span>
+              <span>
+                {focusChest
+                  ? `Net per-open odds in ${focusChest.name}`
+                  : "By rolled number rarity"}
+              </span>
             </div>
             <RewardTierGrid
               tableMap={CHEST_REWARD_TABLES}
               formatEP={formatEP}
               markDataAttr
+              focusChest={focusChest}
             />
           </section>
 
@@ -649,17 +777,28 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                     SHOP_AURA_CATALOG.find((entry) => entry.id === id),
                   )
                   .filter(Boolean);
+                const ownedInPool = items.filter((aura) =>
+                  ownedSet.has(aura.id),
+                ).length;
+                const unownedInPool = items.length - ownedInPool;
+                const eachShare =
+                  unownedInPool > 0
+                    ? `${(100 / unownedInPool).toFixed(unownedInPool === 1 ? 0 : 1)}% ea.`
+                    : "All owned";
                 return (
                   <article
                     key={poolTier}
                     className={`odds-pool-card is-tier-${poolTier}`}
+                    style={{ "--tier-accent": tierColor(poolTier) }}
                   >
                     <header className="odds-pool-head">
                       <h3>
                         <i style={{ backgroundColor: tierColor(poolTier) }} />
                         {tierLabel(poolTier)}
                       </h3>
-                      <span>{items.length}</span>
+                      <span>
+                        {ownedInPool}/{items.length} · {eachShare}
+                      </span>
                     </header>
                     <ul className="odds-pool-list">
                       {items.map((aura) => {
@@ -705,9 +844,15 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             </div>
             <p className="odds-section-note">
               Pass chests rotate with each season. Banked chests stay on your
-              account until opened, including across Rebirth.
+              account until opened, including across Rebirth. Click any chest to
+              inspect net per-open odds.
             </p>
-            <ChestSummaryCards chests={seasonalChests} formatEP={formatEP} />
+            <ChestSummaryCards
+              chests={seasonalChests}
+              formatEP={formatEP}
+              selectedId={focusChestId}
+              onSelectChest={setFocusChestId}
+            />
           </section>
 
           <section className="odds-section">
@@ -715,7 +860,11 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               <h2>Number rarity odds</h2>
               <span>Exact probability from the scoring table</span>
             </div>
-            <TierMatrix chests={seasonalChests} />
+            <TierMatrix
+              chests={seasonalChests}
+              focusChestId={focusChestId}
+              onSelectChest={setFocusChestId}
+            />
           </section>
 
           <section className="odds-section">
@@ -790,12 +939,17 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             <section className="odds-section">
               <div className="odds-section-head">
                 <h2>Season {currentSeason.index} reward tables</h2>
-                <span>By rolled number rarity</span>
+                <span>
+                  {focusChest
+                    ? `Net per-open odds in ${focusChest.name}`
+                    : "By rolled number rarity"}
+                </span>
               </div>
               <RewardTierGrid
                 tableMap={seasonalTable}
                 formatEP={formatEP}
                 markDataAttr={false}
+                focusChest={focusChest}
               />
             </section>
           )}

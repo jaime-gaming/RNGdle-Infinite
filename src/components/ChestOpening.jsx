@@ -530,6 +530,9 @@ export default function ChestOpening({
   const lidOpen = phase === "bursting" || phase === "rewarded";
   const unlocking =
     phase === "charging" || phase === "rumbling" || phase === "bursting";
+  const rewardEmerging =
+    (phase === "bursting" || phase === "rewarded") &&
+    Boolean(pendingChest.granted);
   const rewardShown = phase === "rewarded" && Boolean(pendingChest.granted);
   const chestTier = chest?.tier ?? "common";
   const activeTier = rarityVisible ? pendingChest.tier : chestTier;
@@ -660,24 +663,6 @@ export default function ChestOpening({
             )}
           </div>
 
-          {rewardShown && rewardCopy && (
-            <div
-              className={`chest-reward-pop is-tier-${pendingChest.tier}${isJackpotReward ? " is-grand" : ""}`}
-              data-testid="chest-reward-card"
-            >
-              <span className="chest-reward-halo" aria-hidden="true" />
-              <span className="chest-reward-sheen" aria-hidden="true" />
-              <div className="chest-reward-tags">
-                <span className="chest-reward-tag">{rewardTag}</span>
-              </div>
-              <RewardVisual granted={pendingChest.granted} />
-              <strong className="chest-reward-label">{rewardCopy.label}</strong>
-              {rewardCopy.detail && (
-                <span className="chest-reward-detail">{rewardCopy.detail}</span>
-              )}
-            </div>
-          )}
-
           <div
             className={[
               "chest-vault",
@@ -714,7 +699,52 @@ export default function ChestOpening({
                 Click chest to open
               </span>
             )}
-            <div className="chest-vault-cavity" aria-hidden="true" />
+            <div className="chest-vault-cavity" aria-hidden="true">
+              <span className="chest-cavity-depth" />
+              <span className="chest-cavity-rays" />
+              <span className="chest-cavity-ember-glow" />
+              <span className="chest-cavity-motes">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+
+            {rewardEmerging && rewardCopy && (
+              <div className="chest-reward-well">
+                <div
+                  className={[
+                    "chest-reward-pop",
+                    `is-tier-${pendingChest.tier}`,
+                    isJackpotReward ? "is-grand" : "",
+                    rewardShown ? "is-settled" : "is-emerging",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  data-testid={rewardShown ? "chest-reward-card" : undefined}
+                  aria-hidden={!rewardShown ? "true" : undefined}
+                >
+                  <span className="chest-reward-halo" aria-hidden="true" />
+                  <span className="chest-reward-sheen" aria-hidden="true" />
+                  <span className="chest-reward-beam" aria-hidden="true" />
+                  <div className="chest-reward-tags">
+                    <span className="chest-reward-tag">{rewardTag}</span>
+                  </div>
+                  <RewardVisual granted={pendingChest.granted} />
+                  <strong className="chest-reward-label">
+                    {rewardCopy.label}
+                  </strong>
+                  {rewardCopy.detail && (
+                    <span className="chest-reward-detail">
+                      {rewardCopy.detail}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="chest-vault-lid" aria-hidden="true">
               <div className="chest-lid-grain" />

@@ -22,16 +22,6 @@ export const EVENT_BADGE_CATALOG = Object.freeze([
     border: "rgba(56, 189, 248, 0.48)",
     description: "Participated in the RNGmas 2026 winter event.",
   }),
-  Object.freeze({
-    id: "BlackFriday2026",
-    key: "blackfriday2026",
-    label: "Black Friday 2026",
-    shortLabel: "Blackout '26",
-    accent: "#a78bfa",
-    tint: "rgba(167, 139, 250, 0.16)",
-    border: "rgba(167, 139, 250, 0.48)",
-    description: "Participated in the Black Friday 2026 sale.",
-  }),
 ]);
 
 export const EVENT_BADGE_LIMIT = EVENT_BADGE_CATALOG.length;
@@ -48,10 +38,6 @@ const ALIASES = Object.freeze({
   rngmas: "rngmas2026",
   "rngmas-2026": "rngmas2026",
   rngmas2026: "rngmas2026",
-  blackfriday: "blackfriday2026",
-  "black-friday-2026": "blackfriday2026",
-  blackfriday2026: "blackfriday2026",
-  blackout2026: "blackfriday2026",
 });
 
 const RNGWEEN_OWNED = new Set([
@@ -138,18 +124,6 @@ export function verifiedEventBadgeIds(state) {
           entry.type === "golem-reward"),
     );
   if (participatedRngmas) out.push("RNGmas2026");
-
-  const participatedBlackFriday =
-    Boolean(state.blackFriday?.skinEarned) ||
-    (typeof state.blackFriday?.stamps === "number" &&
-      state.blackFriday.stamps > 0) ||
-    owned.has("blackout-2026") ||
-    hasEventActivity(events["black-friday-2026"]) ||
-    history.some(
-      (entry) =>
-        entry?.type === "sale-reward" || entry?.productId === "blackout-2026",
-    );
-  if (participatedBlackFriday) out.push("BlackFriday2026");
 
   return out;
 }

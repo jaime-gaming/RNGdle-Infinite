@@ -206,7 +206,7 @@
 }
 
 /* RNGmas aura finishes */
-.number-box[data-cosmetic="rngmas-frost"] {
+.number-box.number-box[data-cosmetic="rngmas-frost"]:not([data-deja-vu="true"]) {
   --box-background: linear-gradient(150deg, #082f49, #0c4a6e 55%, #082f49);
   --box-border: #a5f3fc;
   --box-ink: #f0fdff;
@@ -234,7 +234,7 @@
   );
   filter: drop-shadow(0 0 3px #38bdf8);
 }
-.number-box[data-cosmetic="rngmas-ember"] {
+.number-box.number-box[data-cosmetic="rngmas-ember"]:not([data-deja-vu="true"]) {
   --box-background: linear-gradient(150deg, #1c0a01, #431407 55%, #1c0a01);
   --box-border: #fb923c;
   --box-ink: #fff7ed;
@@ -255,7 +255,7 @@
   border-radius: 50%;
   filter: drop-shadow(0 0 4px #ea580c);
 }
-.number-box[data-cosmetic="rngmas-hollow"] {
+.number-box.number-box[data-cosmetic="rngmas-hollow"]:not([data-deja-vu="true"]) {
   --box-background: radial-gradient(
     circle at 50% 50%,
     #022c22 0 30%,
@@ -283,9 +283,9 @@
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
   filter: drop-shadow(0 0 3px #14b8a6);
 }
-.number-box[data-cosmetic="rngmas-golem"] {
+.number-box.number-box[data-cosmetic="rngmas-golem"]:not([data-deja-vu="true"]) {
   --box-background:
-    radial-gradient(circle at 50% 50%, #fbbf24 0 8%, transparent 9%),
+    radial-gradient(circle at 50% 50%, #fbbf2440 0 18%, transparent 48%),
     linear-gradient(150deg, #1c1410, #292524 55%, #1c1410);
   --box-border: #fbbf24;
   --box-ink: #fefce8;
@@ -305,7 +305,7 @@
   );
   filter: drop-shadow(0 0 3px #f59e0b);
 }
-.number-box[data-cosmetic="rngmas-newyear"] {
+.number-box.number-box[data-cosmetic="rngmas-newyear"]:not([data-deja-vu="true"]) {
   --box-background: linear-gradient(150deg, #1e1b4b, #312e81 55%, #1e1b4b);
   --box-border: #f0abfc;
   --box-ink: #fdf4ff;
@@ -333,7 +333,9 @@
   );
   filter: drop-shadow(0 0 3px #d946ef);
 }
-.number-box[data-cosmetic="rngmas-gingerbread"] {
+.number-box.number-box[data-cosmetic="rngmas-gingerbread"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: linear-gradient(150deg, #3b1d0f, #78350f 55%, #3b1d0f);
   --box-border: #fcd34d;
   --box-ink: #fffbeb;
@@ -356,10 +358,10 @@
   clip-path: none;
   filter: drop-shadow(0 0 3px #f59e0b);
 }
-.number-box[data-cosmetic="rngmas-star"] {
+.number-box.number-box[data-cosmetic="rngmas-star"]:not([data-deja-vu="true"]) {
   --box-background:
-    radial-gradient(circle at 50% 40%, #fefce8 0 12%, transparent 13%),
-    linear-gradient(150deg, #3f1d0b, #b45309 55%, #3f1d0b);
+    radial-gradient(circle at 50% 24%, #fde68a44 0 22%, transparent 56%),
+    linear-gradient(150deg, #3f1d0b, #92400e 55%, #3f1d0b);
   --box-border: #fef08a;
   --box-ink: #fffdf5;
   --box-shadow: 0 0 26px #fbbf2477, inset 0 0 0 1px #fef08a55;
@@ -416,23 +418,34 @@
   --aura-primary: #a7f3d0;
   --aura-secondary: #064e3b;
 }
-.number-box[data-cosmetic="pass-snowglobe"] {
+.number-box.number-box[data-cosmetic="pass-snowglobe"]:not([data-deja-vu="true"]) {
+  --box-background: #083344;
+  --box-ink: #ecfeff;
+  --box-border: #67e8f9;
   background: #083344;
   color: #ecfeff;
   border-color: #67e8f9;
 }
-.number-box[data-cosmetic="pass-carillon"] {
+.number-box.number-box[data-cosmetic="pass-carillon"]:not([data-deja-vu="true"]) {
+  --box-background: #1e1b4b;
+  --box-ink: #ede9fe;
+  --box-border: #a78bfa;
   background: #1e1b4b;
   color: #ede9fe;
   border-color: #a78bfa;
 }
-.number-box[data-cosmetic="pass-polar-crown"] {
+.number-box.number-box[data-cosmetic="pass-polar-crown"]:not([data-deja-vu="true"]) {
+  --box-background: #022c22;
+  --box-ink: #ecfdf5;
+  --box-border: #6ee7b7;
   background: #022c22;
   color: #ecfdf5;
   border-color: #6ee7b7;
 }
 
-.number-box[data-cosmetic][data-winter-exclusive="true"] {
+.number-box.number-box[data-cosmetic][data-winter-exclusive="true"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: linear-gradient(
     135deg,
     var(--aura-a),
@@ -446,7 +459,9 @@
 }
 
 /* Full-tree keepsake: warm gold foil with a punched ticket edge */
-.number-box[data-cosmetic="rngmas-golden-ticket"] {
+.number-box.number-box[data-cosmetic="rngmas-golden-ticket"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background:
     radial-gradient(circle at 18% 22%, #fef9c355 0 8%, transparent 9%),
     linear-gradient(150deg, #3f2d05, #a16207 52%, #3f2d05);

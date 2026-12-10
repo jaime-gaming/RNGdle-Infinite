@@ -633,10 +633,11 @@ function App() {
       });
   }, [historySize]);
 
+  const liveTaskNow = Math.max(taskNow, gameNow());
   const readyTasks =
-    taskSummary(session.tasks, taskNow).ready +
-    passMissionReadyCount(session.battlePass, taskNow);
-  const readyPass = passReadyCount(session.battlePass, taskNow);
+    taskSummary(session.tasks, liveTaskNow).ready +
+    passMissionReadyCount(session.battlePass, liveTaskNow);
+  const readyPass = passReadyCount(session.battlePass, liveTaskNow);
   const lastReadyTasks = useRef(readyTasks);
   useEffect(() => {
     const rose = newlyReady(lastReadyTasks.current, readyTasks);
@@ -652,6 +653,21 @@ function App() {
         action: { label: "Open Tasks", onSelect: () => navigate("tasks") },
       });
   }, [readyTasks]);
+  const lastReadyPass = useRef(readyPass);
+  useEffect(() => {
+    const rose = newlyReady(lastReadyPass.current, readyPass);
+    lastReadyPass.current = readyPass;
+    if (rose > 0 && page !== "pass")
+      notify({
+        kind: "milestone",
+        title:
+          readyPass === 1
+            ? "Pass reward ready to claim"
+            : `${readyPass} Pass rewards ready to claim`,
+        text: "Your unlocked track reward waits on the Pass page.",
+        action: { label: "Open Pass", onSelect: () => navigate("pass") },
+      });
+  }, [readyPass]);
   const discovered = session.discovered ?? NO_BADGES;
   const lastDiscovered = useRef(discovered);
   useEffect(() => {
@@ -2079,7 +2095,7 @@ function App() {
                   key={epoch}
                   progress={session}
                   cloudUser={!!auth.user}
-                  now={taskNow}
+                  now={liveTaskNow}
                   onAction={dispatch}
                   notify={notify}
                   openSignup={openAuth}
@@ -2108,7 +2124,7 @@ function App() {
                   key={epoch}
                   progress={session}
                   cloudUser={!!auth.user}
-                  now={taskNow}
+                  now={liveTaskNow}
                   onAction={dispatch}
                   notify={notify}
                   openSignup={openAuth}

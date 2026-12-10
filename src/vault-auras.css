@@ -145,8 +145,9 @@
   animation-delay: calc(var(--mote) * -0.58s);
 }
 
-.number-box[data-cosmetic="pass-zero-mark"] {
+.number-box.number-box[data-cosmetic="pass-zero-mark"]:not([data-deja-vu="true"]) {
   --va-text: #f8fafc;
+  --box-ink: #f8fafc;
   background:
     repeating-linear-gradient(
       90deg,
@@ -195,7 +196,10 @@
   animation: va-keyhole-glow 3.6s ease-in-out infinite;
 }
 
-.number-box[data-cosmetic="pass-silver-thread"] {
+.number-box.number-box[data-cosmetic="pass-silver-thread"]:not(
+    [data-deja-vu="true"]
+  ) {
+  --box-ink: #fff7dc;
   background:
     radial-gradient(
       ellipse at 50% 100%,
@@ -260,7 +264,8 @@
   top: -28px;
 }
 
-.number-box[data-cosmetic="chest-brass"] {
+.number-box.number-box[data-cosmetic="chest-brass"]:not([data-deja-vu="true"]) {
+  --box-ink: #fef3c7;
   background:
     repeating-linear-gradient(
       0deg,
@@ -298,7 +303,8 @@
   animation-duration: 68s;
 }
 
-.number-box[data-cosmetic="chest-sapphire"] {
+.number-box.number-box[data-cosmetic="chest-sapphire"]:not([data-deja-vu="true"]) {
+  --box-ink: #eff6ff;
   background:
     radial-gradient(
       ellipse at 25% 15%,
@@ -355,7 +361,8 @@
   animation-delay: calc(var(--mote) * -0.47s);
 }
 
-.number-box[data-cosmetic="chest-amethyst"] {
+.number-box.number-box[data-cosmetic="chest-amethyst"]:not([data-deja-vu="true"]) {
+  --box-ink: #faf5ff;
   background:
     radial-gradient(
       ellipse at 50% 100%,
@@ -400,7 +407,8 @@
   transform: none;
 }
 
-.number-box[data-cosmetic="chest-sunfire"] {
+.number-box.number-box[data-cosmetic="chest-sunfire"]:not([data-deja-vu="true"]) {
+  --box-ink: #fff7ed;
   background:
     radial-gradient(
       ellipse at 50% 96%,
@@ -456,7 +464,8 @@
   animation-duration: 3.2s;
 }
 
-.number-box[data-cosmetic="chest-sovereign"] {
+.number-box.number-box[data-cosmetic="chest-sovereign"]:not([data-deja-vu="true"]) {
+  --box-ink: #fefce8;
   background:
     conic-gradient(
       from 0deg at 50% 50%,
@@ -713,6 +722,18 @@
     transform: scale(1.15) translateY(-10px);
     opacity: 0.95;
   }
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .vault-aura
+  :is(.va-seal-outer, .va-seal-inner) {
+  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.35));
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .vault-aura
+  .va-motes
+  i {
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.45));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2445,6 +2445,10 @@
 }
 
 .chest-opening.is-seasonal {
+  --bg: #140d07;
+  --surface: #1e1309;
+  --surface-hover: #2a1b0d;
+  --border: rgba(255, 209, 102, 0.24);
   --text: #fef3c7;
   --muted: rgba(254, 243, 199, 0.74);
   color: #fef3c7;
@@ -2548,8 +2552,124 @@
 }
 
 .chest-vault-cavity {
-  top: calc(clamp(86px, 14.5dvh, 134px) - 20px);
-  height: 32px;
+  left: 12px;
+  right: 12px;
+  top: calc(clamp(86px, 14.5dvh, 134px) - 34px);
+  height: 56px;
+  border-radius: 16px 16px 4px 4px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 78% 82% at 50% 94%,
+      color-mix(in srgb, var(--co-tier) 88%, #fff 12%) 0%,
+      color-mix(in srgb, var(--co-tier) 42%, var(--co-body-dark)) 54%,
+      rgba(5, 8, 15, 0.96) 100%
+    );
+  box-shadow:
+    inset 0 10px 18px rgba(0, 0, 0, 0.72),
+    inset 0 -8px 22px color-mix(in srgb, var(--co-tier) 65%, #fff 15%),
+    0 -8px 34px color-mix(in srgb, var(--co-tier) 46%, transparent);
+}
+
+.chest-cavity-depth {
+  position: absolute;
+  inset: 5px 8px 0;
+  border-radius: 11px 11px 0 0;
+  border: 1.5px solid color-mix(in srgb, var(--co-highlight) 38%, transparent);
+  border-bottom: none;
+  background: linear-gradient(
+    180deg,
+    rgba(2, 6, 14, 0.78) 0%,
+    rgba(2, 6, 14, 0.18) 58%,
+    transparent 100%
+  );
+}
+
+.chest-cavity-rays {
+  position: absolute;
+  left: -18%;
+  right: -18%;
+  bottom: -24px;
+  height: 150px;
+  background: conic-gradient(
+    from -76deg at 50% 100%,
+    transparent 0deg,
+    color-mix(in srgb, var(--co-tier) 56%, #fff 44%) 18deg,
+    transparent 36deg,
+    color-mix(in srgb, var(--co-tier) 68%, #fff 32%) 56deg,
+    transparent 76deg,
+    color-mix(in srgb, var(--co-tier) 74%, #fff 26%) 96deg,
+    transparent 116deg,
+    color-mix(in srgb, var(--co-tier) 58%, #fff 42%) 134deg,
+    transparent 152deg
+  );
+  filter: blur(4px);
+  opacity: 0.88;
+  animation: co-cavity-rays-pulse 2.4s ease-in-out infinite alternate;
+}
+
+.chest-cavity-ember-glow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -10px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    #ffffff 0%,
+    color-mix(in srgb, var(--co-tier) 80%, #fff 20%) 45%,
+    transparent 78%
+  );
+  filter: blur(3px);
+}
+
+.chest-cavity-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chest-cavity-motes i {
+  position: absolute;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--co-tier) 45%, #ffffff 55%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--co-tier) 85%, #fff);
+  animation: co-cavity-mote 1.9s ease-out infinite;
+}
+.chest-cavity-motes i:nth-child(1) { left: 18%; animation-delay: 0.05s; }
+.chest-cavity-motes i:nth-child(2) { left: 32%; animation-delay: 0.35s; }
+.chest-cavity-motes i:nth-child(3) { left: 46%; animation-delay: 0.18s; }
+.chest-cavity-motes i:nth-child(4) { left: 58%; animation-delay: 0.52s; }
+.chest-cavity-motes i:nth-child(5) { left: 71%; animation-delay: 0.26s; }
+.chest-cavity-motes i:nth-child(6) { left: 83%; animation-delay: 0.64s; }
+
+@keyframes co-cavity-rays-pulse {
+  from {
+    opacity: 0.68;
+    transform: scaleX(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes co-cavity-mote {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px) scale(1.05);
+  }
 }
 
 .chest-vault-body {
@@ -2567,33 +2687,124 @@
 }
 
 .chest-opening.is-phase-rewarded .chest-vault {
-  transform: translateY(clamp(28px, 6.5dvh, 62px)) scale(0.92);
-  opacity: 0.94;
+  transform: translateY(clamp(42px, 8dvh, 78px)) scale(0.94);
+  opacity: 0.98;
+}
+
+/* Clipping well anchored along the open chest mouth so the reward visibly rises out from INSIDE the chest cavity */
+.chest-reward-well {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: calc(100% - clamp(86px, 14.5dvh, 134px) - 8px);
+  height: clamp(320px, 56dvh, 460px);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: clamp(18px, 3.2dvh, 34px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.chest-opening.is-phase-rewarded .chest-reward-well {
+  z-index: 7;
 }
 
 .chest-reward-pop {
-  position: absolute;
-  left: 50%;
-  top: 41%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  left: auto;
+  top: auto;
+  margin-bottom: 0;
+  pointer-events: auto;
   z-index: 6;
-  width: min(360px, 88vw);
+  width: min(368px, 88vw);
+  border-width: 1.5px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--co-tier) 24%, transparent),
+      transparent 68%
+    ),
+    color-mix(in srgb, var(--surface) 94%, var(--bg));
   box-shadow:
-    0 24px 56px rgba(0, 0, 0, 0.48),
-    0 0 0 1px color-mix(in srgb, var(--co-tier) 60%, transparent),
-    0 0 38px color-mix(in srgb, var(--co-tier) 32%, transparent);
+    0 24px 54px rgba(15, 23, 42, 0.36),
+    0 0 0 1px color-mix(in srgb, var(--co-tier) 64%, transparent),
+    0 12px 38px color-mix(in srgb, var(--co-tier) 34%, transparent);
   backdrop-filter: blur(10px);
-  animation: co-reward-float-in 0.44s cubic-bezier(0.18, 1.24, 0.32, 1) both;
+  transform-origin: 50% 100%;
 }
 
-@keyframes co-reward-float-in {
+.chest-reward-pop.is-emerging {
+  pointer-events: none;
+  animation: co-reward-breach 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.chest-reward-pop.is-settled {
+  animation:
+    co-reward-emerge-from-cavity 0.62s cubic-bezier(0.16, 1.22, 0.28, 1) both,
+    co-reward-hover 3.6s ease-in-out 0.68s infinite;
+}
+
+.chest-reward-beam {
+  position: absolute;
+  left: 50%;
+  bottom: -44px;
+  width: 72%;
+  height: 54px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    color-mix(in srgb, var(--co-tier) 62%, #fff 38%) 0%,
+    color-mix(in srgb, var(--co-tier) 24%, transparent) 55%,
+    transparent 80%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes co-reward-breach {
   0% {
     opacity: 0;
-    transform: translate(-50%, -22%) scale(0.76);
+    transform: translateY(118%) scale(0.54) rotateX(18deg);
+    filter: brightness(1.7) blur(2px);
+  }
+  55% {
+    opacity: 0.92;
+    filter: brightness(1.35) blur(0.5px);
+  }
+  100% {
+    opacity: 0.98;
+    transform: translateY(46%) scale(0.84) rotateX(6deg);
+    filter: brightness(1.12) blur(0);
+  }
+}
+
+@keyframes co-reward-emerge-from-cavity {
+  0% {
+    opacity: 0.92;
+    transform: translateY(58%) scale(0.8) rotateX(10deg);
+    filter: brightness(1.28);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.03) rotateX(0deg);
+    filter: brightness(1.04);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1) rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes co-reward-hover {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.008);
   }
 }
 
@@ -3430,6 +3641,133 @@
   flex-wrap: wrap;
 }
 
+.odds-inspector-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--text) 24%, var(--border));
+  background: color-mix(in srgb, var(--surface) 88%, var(--hover));
+}
+
+.odds-inspector-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.odds-inspector-copy strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.odds-inspector-copy span {
+  font-size: 11.5px;
+  color: var(--secondary);
+}
+
+.odds-inspector-clear {
+  font-size: 11.5px;
+  padding: 5px 10px;
+}
+
+.odds-chest-card.is-interactive {
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+.odds-chest-card.is-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.odds-chest-card.is-selected {
+  box-shadow:
+    0 0 0 2px var(--text),
+    0 8px 22px rgba(15, 23, 42, 0.12);
+}
+
+.odds-focus-chip {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.odds-focus-chip:hover {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.odds-focus-chip.is-active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+
+.odds-table.is-sticky-first th:first-child,
+.odds-table.is-sticky-first td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.odds-table.is-sticky-first td:first-child {
+  background: var(--surface);
+}
+
+.odds-table th.is-focused-col,
+.odds-table td.is-focused-col {
+  background: color-mix(in srgb, var(--text) 6%, var(--surface));
+}
+
+.odds-col-btn {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.odds-col-btn:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.odds-col-btn.is-active {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.odds-tier-card.is-below-floor {
+  opacity: 0.56;
+}
+
+.odds-pool-card {
+  border-top: 2px solid var(--tier-accent, var(--border));
+}
+
+.odds-table-chest span {
+  font-weight: 650;
+}
+
 .odds-chest-card.is-tier-common {
   border-color: color-mix(in srgb, #64748b 52%, var(--border));
 }
@@ -3454,7 +3792,13 @@
     height: clamp(64px, 12dvh, 96px);
   }
   .chest-vault-cavity {
-    top: calc(clamp(64px, 12dvh, 96px) - 18px);
+    top: calc(clamp(64px, 12dvh, 96px) - 28px);
+    height: 44px;
+  }
+  .chest-reward-well {
+    bottom: calc(100% - clamp(64px, 12dvh, 96px) - 8px);
+    height: clamp(240px, 50dvh, 340px);
+    padding-bottom: 12px;
   }
   .chest-digit-window {
     height: clamp(66px, 13dvh, 98px);

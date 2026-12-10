@@ -1144,7 +1144,8 @@ export function passMissionProgress(pass, mission, at) {
 // Missions live on the Tasks page, so their readiness lights that tab.
 export function passMissionReadyCount(pass, at) {
   if (!pass?.seasonId) return 0;
-  if (pass.seasonId !== battlePassSeason(at).id) return 0;
+  const season = battlePassSeason(at);
+  if (!season.active || pass.seasonId !== season.id) return 0;
   let ready = 0;
   for (const cadence of PASS_CADENCES) {
     for (const mission of activePassMissions(pass, cadence, at)) {

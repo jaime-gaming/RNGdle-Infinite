@@ -119,25 +119,31 @@ export default function Tasks({
   const pass = progress.battlePass ?? null;
   const passSeason = battlePassSeason(now);
   const passLive = passSeason.active;
-  const passLevel = passLevelForXp(pass?.xp ?? 0);
+  const passSynced = Boolean(pass?.seasonId && pass.seasonId === passSeason.id);
+  const effectivePass = passSynced ? pass : {};
+  const passLevel = passSynced ? passLevelForXp(pass?.xp ?? 0) : 0;
   const passSections = PASS_CADENCES.map((cadence) => {
-    const missions = activePassMissions(pass ?? {}, cadence, now);
+    const missions = activePassMissions(effectivePass, cadence, now);
     return {
       cadence,
       missions: missions.map((mission) => ({
         mission,
-        ...passMissionProgress(pass ?? {}, mission, now),
+        ...passMissionProgress(effectivePass, mission, now),
       })),
-      rerolls: pass?.missions?.[cadence]?.rerolls ?? 0,
+      rerolls: effectivePass?.missions?.[cadence]?.rerolls ?? 0,
       reset: passNextReset(cadence, now) - now,
     };
   });
-  const passReady = passSections.reduce(
-    (total, section) =>
-      total +
-      section.missions.filter((view) => view.state === "claimable").length,
-    0,
-  );
+  const passReady =
+    passLive && passSynced
+      ? passSections.reduce(
+          (total, section) =>
+            total +
+            section.missions.filter((view) => view.state === "claimable")
+              .length,
+          0,
+        )
+      : 0;
   const skips = skipStatus(progress.tasks, now);
   const skipWindowDays = SKIP_WINDOW_MS / 86400000;
   const skipsFull = skips.tokens >= skips.limit;

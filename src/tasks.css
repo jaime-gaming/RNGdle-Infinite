@@ -454,21 +454,6 @@
   }
 }
 
-.header nav button {
-  position: relative;
-}
-.nav-ready-dot {
-  position: absolute;
-  top: 7px;
-  right: -7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 2px var(--bg);
-  animation: tabbar-dot-pulse 2.2s ease-in-out infinite;
-}
-
 /* Pass missions live here now, in their own section under the tasks. They
    reuse the task card so both lists read the same; the section header and the
    BPEP chip are the only pass-specific pieces. */

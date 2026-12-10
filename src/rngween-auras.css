@@ -706,6 +706,44 @@
   border-radius: 50% 50% 40% 40%;
   animation: rngween-wisp 5.5s ease-in-out infinite;
 }
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box:is(
+    [data-cosmetic="jack-o-glow"],
+    [data-cosmetic="phantom-veil"],
+    [data-cosmetic="witchfire"],
+    [data-cosmetic="blood-moon"],
+    [data-cosmetic="hexbound"],
+    [data-cosmetic="hollow-lantern"]
+  ) {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--aura-a, #64748b) 48%, #334155),
+    0 4px 16px
+      color-mix(in srgb, var(--aura-a, #64748b) 24%, rgba(15, 23, 42, 0.14));
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .rngween-aura
+  .aura-seal {
+  opacity: 0.72;
+  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.28));
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .rngween-aura
+  .aura-motes
+  i,
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box:is(
+    [data-cosmetic="jack-o-glow"],
+    [data-cosmetic="phantom-veil"],
+    [data-cosmetic="witchfire"],
+    [data-cosmetic="blood-moon"],
+    [data-cosmetic="hexbound"],
+    [data-cosmetic="hollow-lantern"]
+  )
+  .box-particles
+  i {
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.42)) saturate(1.25);
+}
+
 @keyframes aura-hollow-turn {
   to {
     transform: rotate(360deg);

@@ -456,7 +456,8 @@
   background: var(--pass-tint);
 }
 :root[data-pass-theme] .mobile-tabbar-dot:not(.is-history-warning),
-:root[data-pass-theme] .mobile-more-ready {
+:root[data-pass-theme] .mobile-more-ready,
+:root[data-pass-theme] .nav-ready-dot {
   background: var(--pass-accent);
 }
 :root[data-pass-theme] .loading-screen {
@@ -623,6 +624,7 @@ svg .cut-line {
   gap: 23px;
 }
 .header nav button {
+  position: relative;
   display: flex;
   gap: 7px;
   align-items: center;
@@ -634,15 +636,27 @@ svg .cut-line {
 .header nav button.has-history-warning {
   position: relative;
 }
+.nav-ready-dot,
 .nav-history-warning-dot {
   position: absolute;
-  top: 7px;
-  right: -7px;
+  top: 4px;
+  right: 2px;
+  z-index: 2;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f97316;
   box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+}
+.nav-ready-dot {
+  background: var(--green);
+  animation: tabbar-dot-pulse 2.2s ease-in-out infinite;
+}
+.header nav button.is-pass-live .nav-ready-dot {
+  background: var(--pass-accent, var(--green));
+}
+.nav-history-warning-dot {
+  background: #f97316;
 }
 .header nav button:hover {
   color: var(--text);

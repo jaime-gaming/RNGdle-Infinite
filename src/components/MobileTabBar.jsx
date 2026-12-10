@@ -81,6 +81,14 @@ export default function MobileTabBar({
     },
   ];
   const moreActive = moreItems.some((item) => item.id === page);
+  const moreReady = passReady || rebirthReady;
+  const moreAriaParts = [];
+  if (historyLow) moreAriaParts.push("History storage is almost full");
+  if (passReady) moreAriaParts.push("Pass rewards ready to claim");
+  if (rebirthReady) moreAriaParts.push("a rebirth is ready");
+  const moreAriaLabel = moreAriaParts.length
+    ? `More, ${moreAriaParts.join(", and ")}`
+    : "More";
 
   function tab(id, label, Icon, go, ready = false) {
     return (
@@ -121,26 +129,18 @@ export default function MobileTabBar({
         <button
           ref={more}
           type="button"
-          className={`${moreActive || menuOpen ? "active" : ""} ${rebirthReady ? "is-ready" : ""}`}
+          className={`${moreActive || menuOpen ? "active" : ""} ${moreReady ? "is-ready" : ""}`}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-controls="mobile-more-menu"
-          aria-label={
-            historyLow
-              ? rebirthReady
-                ? "More, History storage is almost full, and a rebirth is ready"
-                : "More, History storage is almost full"
-              : rebirthReady
-                ? "More, a rebirth is ready"
-                : "More"
-          }
+          aria-label={moreAriaLabel}
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span className="mobile-tabbar-icon" aria-hidden="true">
             <Ellipsis size={20} />
-            {(rebirthReady || historyLow) && (
+            {(moreReady || historyLow) && (
               <i
-                className={`mobile-tabbar-dot ${historyLow ? "is-history-warning" : ""}`}
+                className={`mobile-tabbar-dot ${historyLow && !moreReady ? "is-history-warning" : ""}`}
                 aria-hidden="true"
               />
             )}

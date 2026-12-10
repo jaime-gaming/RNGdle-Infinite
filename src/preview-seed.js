@@ -10,6 +10,7 @@ import {
   emptyChestStats,
 } from "./chests.js";
 import { readCloudOwner } from "./cloud-save.js";
+import { stripEventBioTags } from "./event-badges.js";
 import { gameNow } from "./game-clock.js";
 import { allBadgeMetadata } from "./infinite-badges.js";
 import { LOCAL_PLAY_KEY } from "./local-play.js";
@@ -22,7 +23,7 @@ import { productById } from "./shop-data.js";
 import { SKILLS, skillSlots, skillTakesSlot } from "./skills.js";
 import { SKIP_HOLD_LIMIT, emptyTasks } from "./tasks.js";
 
-const PREVIEW_SEED_FLAG = "rng-preview-account-v07-9";
+const PREVIEW_SEED_FLAG = "rng-preview-account-v07-10";
 
 const TARGET_EP = 250_000_000;
 const TARGET_TOTAL_EARNED = 500_000_000;
@@ -67,12 +68,16 @@ function buildMaxEquippedSkills(existing = [], owned = [], unlocked = []) {
   return picked;
 }
 
-export function applyPreviewAccountResources() {
-  if (!import.meta.env?.DEV || import.meta.env?.MODE === "test") return;
+export function applyPreviewAccountResources(options = {}) {
+  if (
+    !options.force &&
+    (!import.meta.env?.DEV || import.meta.env?.MODE === "test")
+  )
+    return;
   if (typeof window === "undefined") return;
   let storage;
   try {
-    storage = window.localStorage;
+    storage = options.storage ?? window.localStorage;
     if (!storage) return;
     if (storage.getItem(PREVIEW_SEED_FLAG) === "1") return;
     const owner = readCloudOwner(storage);
@@ -189,14 +194,17 @@ export function applyPreviewAccountResources() {
         ? {
             ...base.profile,
             description:
-              !base.profile.description ||
-              base.profile.description.includes("@event:[")
-                ? "Vault collector"
-                : base.profile.description,
+              typeof base.profile.description === "string" &&
+              base.profile.description !== "Vault collector"
+                ? stripEventBioTags(base.profile.description)
+                : "",
             eventBadges:
               base.profile.eventBadges?.length > 0
                 ? base.profile.eventBadges.filter(
-                    (id) => id !== "Season1" && id !== "Season3",
+                    (id) =>
+                      id !== "Season1" &&
+                      id !== "Season3" &&
+                      id !== "BlackFriday2026",
                   )
                 : ["RNGween2026", "RNGmas2026"],
           }

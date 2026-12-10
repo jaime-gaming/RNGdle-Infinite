@@ -28,7 +28,6 @@ export default function ChestsShelf({
 }) {
   const formatEP = useFormatEP();
   const ownedChestAuras = CHEST_AURAS.filter((aura) => owned.includes(aura.id));
-  const totalOpened = chestStats?.opened ?? 0;
   const totalBanked = totalBankedChests(chestStats);
   const bankedSeasonal = [
     ...SEASONAL_UPGRADABLE_CHESTS,
@@ -56,11 +55,10 @@ export default function ChestsShelf({
         </div>
         <div className="chest-heading-actions">
           <span className="chest-heading-meta">
-            {totalOpened.toLocaleString("en-US")} opened
             {totalBanked > 0
-              ? ` · ${totalBanked.toLocaleString("en-US")} free`
+              ? `${totalBanked.toLocaleString("en-US")} free · `
               : ""}
-            {` · ${ownedChestAuras.length}/${CHEST_AURAS.length} auras`}
+            {`${ownedChestAuras.length}/${CHEST_AURAS.length} auras`}
           </span>
           <a
             href={oddsHref}
@@ -139,7 +137,6 @@ export default function ChestsShelf({
           const freeCount = bankedChestCount(chestStats, chest.id);
           const busy = busyId === chest.id;
           const anyBusy = Boolean(busyId);
-          const openedCount = chestStats?.byTier?.[chest.tier] ?? 0;
           const missing = Math.max(0, chest.price - balance);
           const auras = chestReachableAuras(chest);
           const ownedReachable = auras.filter((entry) =>
@@ -164,10 +161,6 @@ export default function ChestsShelf({
                     <span className="shop-state is-equipped">
                       {freeCount.toLocaleString("en-US")} free
                     </span>
-                  ) : openedCount > 0 ? (
-                    <span className="shop-state">
-                      {openedCount.toLocaleString("en-US")} opened
-                    </span>
                   ) : null}
                 </div>
 
@@ -181,11 +174,6 @@ export default function ChestsShelf({
                     <span className="shop-effect-chip">
                       {ownedReachable}/{auras.length}{" "}
                       {auras.length === 1 ? "aura" : "auras"}
-                    </span>
-                  )}
-                  {freeCount > 0 && openedCount > 0 && (
-                    <span className="shop-effect-chip">
-                      {openedCount.toLocaleString("en-US")} opened
                     </span>
                   )}
                 </p>

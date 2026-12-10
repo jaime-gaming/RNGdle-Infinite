@@ -529,10 +529,11 @@ button.number-box.number-box:hover {
   .number-box-content {
   --aura-ink-a: var(--box-ink);
   --aura-ink-b: var(--box-ink);
+  --aura-ink-sheen: color-mix(in srgb, var(--aura-ink-a) 78%, #fff);
   background: linear-gradient(
     110deg,
     var(--aura-ink-a) 0 32%,
-    color-mix(in srgb, var(--aura-ink-a) 60%, #fff) 46%,
+    var(--aura-ink-sheen) 46%,
     var(--aura-ink-b) 60% 100%
   );
   background-size: 260% 100%;
@@ -545,6 +546,18 @@ button.number-box.number-box:hover {
   );
   animation: box-ink-sheen 7s ease-in-out infinite;
 }
+:root[data-theme="dark"]
+  .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
+    [data-deja-vu="true"]
+  )
+  .number-box-content,
+:root[data-pass-theme]
+  .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
+    [data-deja-vu="true"]
+  )
+  .number-box-content {
+  --aura-ink-sheen: color-mix(in srgb, var(--aura-ink-a) 60%, #fff);
+}
 @supports (color: oklch(from red l c h)) {
   .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
       [data-deja-vu="true"]
@@ -552,12 +565,12 @@ button.number-box.number-box:hover {
     .number-box-content {
     --aura-ink-a: color-mix(
       in oklch,
-      oklch(from var(--aura-a, #fff) min(l, 0.48) c h) 70%,
+      oklch(from var(--aura-a, #0f172a) min(l, 0.36) c h) 68%,
       var(--box-ink)
     );
     --aura-ink-b: color-mix(
       in oklch,
-      oklch(from var(--aura-b, #fff) min(l, 0.48) c h) 70%,
+      oklch(from var(--aura-b, #0f172a) min(l, 0.36) c h) 68%,
       var(--box-ink)
     );
   }
@@ -567,33 +580,32 @@ button.number-box.number-box:hover {
       [data-deja-vu="true"]
     )
     .number-box-content,
+  :root[data-pass-theme]
+    .number-box[data-cosmetic]:not([data-cosmetic="none"]):not(.tier-godly):not(
+      [data-deja-vu="true"]
+    )
+    .number-box-content,
   .number-box:is(
       [data-cosmetic="singularity"],
       [data-cosmetic="inkblot"],
       [data-cosmetic="obsidian"],
-      [data-cosmetic="blackout-2026"],
-      [data-cosmetic="blood-moon"],
-      [data-cosmetic="hexbound"],
-      [data-cosmetic="hollow-lantern"],
-      [data-cosmetic="jack-o-glow"],
-      [data-cosmetic="phantom-veil"],
-      [data-cosmetic="witchfire"]
+      [data-cosmetic="blackout-2026"]
     ):not(.tier-godly):not([data-deja-vu="true"])
     .number-box-content {
     --aura-ink-a: color-mix(
       in oklch,
-      oklch(from var(--aura-a, #f8fafc) max(l, 0.84) c h) 76%,
+      oklch(from var(--aura-a, #f8fafc) max(l, 0.88) c h) 70%,
       #ffffff
     );
     --aura-ink-b: color-mix(
       in oklch,
-      oklch(from var(--aura-b, #e2e8f0) max(l, 0.84) c h) 76%,
+      oklch(from var(--aura-b, #e2e8f0) max(l, 0.88) c h) 70%,
       #ffffff
     );
   }
 }
 
-.number-box:is(
+.number-box.number-box:is(
     [data-cosmetic="pass-zero-mark"],
     [data-cosmetic="pass-silver-thread"],
     [data-cosmetic="chest-brass"],
@@ -613,27 +625,119 @@ button.number-box.number-box:hover {
     [data-cosmetic="pass-snowglobe"],
     [data-cosmetic="pass-carillon"],
     [data-cosmetic="pass-polar-crown"]
-  ):not(.tier-godly):not([data-deja-vu="true"])
-  .number-box-content {
+  ):not([data-deja-vu="true"]),
+.number-box.number-box[data-cosmetic][data-winter-exclusive="true"]:not(
+    [data-deja-vu="true"]
+  ) {
+  color: var(--box-ink);
+}
+
+.number-box.number-box.number-box.number-box:is(
+    [data-cosmetic="pass-zero-mark"],
+    [data-cosmetic="pass-silver-thread"],
+    [data-cosmetic="chest-brass"],
+    [data-cosmetic="chest-sapphire"],
+    [data-cosmetic="chest-amethyst"],
+    [data-cosmetic="chest-sunfire"],
+    [data-cosmetic="chest-sovereign"],
+    [data-cosmetic="blackout-2026"],
+    [data-cosmetic="rngmas-frost"],
+    [data-cosmetic="rngmas-ember"],
+    [data-cosmetic="rngmas-hollow"],
+    [data-cosmetic="rngmas-golem"],
+    [data-cosmetic="rngmas-newyear"],
+    [data-cosmetic="rngmas-gingerbread"],
+    [data-cosmetic="rngmas-star"],
+    [data-cosmetic="rngmas-golden-ticket"],
+    [data-cosmetic="pass-snowglobe"],
+    [data-cosmetic="pass-carillon"],
+    [data-cosmetic="pass-polar-crown"]
+  ):not([data-deja-vu="true"])
+  :is(.number-box-content, .artifact-digits, .artifact-digit, .draw-digit),
+.number-box.number-box.number-box.number-box[data-cosmetic][data-winter-exclusive="true"]:not(
+    [data-deja-vu="true"]
+  )
+  :is(.number-box-content, .artifact-digits, .artifact-digit, .draw-digit) {
   background: none;
   background-clip: border-box;
   -webkit-background-clip: border-box;
+  color: currentColor;
   -webkit-text-fill-color: currentColor;
+  filter: none;
   animation: none;
 }
 
 :root:not([data-theme="dark"]):not([data-pass-theme])
-  .number-box:is(
-    [data-cosmetic="singularity"],
-    [data-cosmetic="inkblot"],
+  .number-box.number-box:is(
     [data-cosmetic="obsidian"],
-    [data-cosmetic="blackout-2026"]
-  ) {
+    [data-cosmetic="singularity"],
+    [data-cosmetic="inkblot"]
+  ):not(.tier-godly):not([data-deja-vu="true"]) {
   --box-ink: #f8fafc;
   color: #f8fafc;
   box-shadow:
     0 6px 18px rgba(15, 23, 42, 0.24),
     0 0 0 1px rgba(15, 23, 42, 0.35);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box.number-box.number-box.number-box:is(
+    [data-cosmetic="obsidian"],
+    [data-cosmetic="singularity"],
+    [data-cosmetic="inkblot"]
+  ):not(.tier-godly):not([data-deja-vu="true"])
+  :is(.number-box-content, .artifact-digits, .artifact-digit, .draw-digit) {
+  background: none;
+  background-clip: border-box;
+  -webkit-background-clip: border-box;
+  color: #f8fafc;
+  -webkit-text-fill-color: #f8fafc;
+  text-shadow: 0 1px 6px rgba(15, 23, 42, 0.65);
+  filter: none;
+  animation: none;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box.number-box[data-cosmetic="obsidian"]:not(.tier-godly):not(
+    [data-deja-vu="true"]
+  ) {
+  --box-background: linear-gradient(
+    145deg,
+    #0f172a 0%,
+    #1e293b 52%,
+    #0b1120 100%
+  );
+  --box-border: #a21caf;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box.number-box[data-cosmetic="singularity"]:not(.tier-godly):not(
+    [data-deja-vu="true"]
+  ) {
+  --box-background: radial-gradient(
+    ellipse at 50% 50%,
+    #020617 34%,
+    #1e1b4b 78%,
+    #0f172a 100%
+  );
+  --box-border: #7c3aed;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box.number-box[data-cosmetic="inkblot"]:not(.tier-godly):not(
+    [data-deja-vu="true"]
+  ) {
+  --box-background:
+    radial-gradient(ellipse at 26% 32%, #334155 0%, transparent 56%),
+    radial-gradient(ellipse at 74% 68%, #1e293b 0%, transparent 56%),
+    linear-gradient(155deg, #0f172a 0%, #111827 100%);
+  --box-border: #475569;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
+  --box-background: #080809;
+  --box-border: #c52f39;
+  --box-ink: #fafafa;
+  color: #fafafa;
+  box-shadow:
+    0 6px 18px rgba(15, 23, 42, 0.28),
+    0 0 0 1px rgba(197, 47, 57, 0.45);
 }
 
 :root:not([data-theme="dark"]):not([data-pass-theme])
@@ -641,11 +745,21 @@ button.number-box.number-box:hover {
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
     [data-cosmetic="prism"],
+    [data-cosmetic="pass-prism"],
+    [data-cosmetic="pass-signal"],
     [data-cosmetic="aurora"],
     [data-cosmetic="orbit"],
     [data-cosmetic="pass-firstlight"],
     [data-cosmetic="tidepool"],
-    [data-cosmetic="eclipse"]
+    [data-cosmetic="eclipse"],
+    [data-cosmetic="lumen"],
+    [data-cosmetic="solstice"],
+    [data-cosmetic="halcyon"],
+    [data-cosmetic="chrono"],
+    [data-cosmetic="static"],
+    [data-cosmetic="bitstorm"],
+    [data-cosmetic="scramble"],
+    [data-cosmetic="hexdump"]
   ) {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--aura-a, #64748b) 44%, #334155),
@@ -658,14 +772,59 @@ button.number-box.number-box:hover {
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
     [data-cosmetic="prism"],
+    [data-cosmetic="pass-prism"],
+    [data-cosmetic="pass-signal"],
     [data-cosmetic="pass-firstlight"],
     [data-cosmetic="orbit"],
-    [data-cosmetic="aurora"]
+    [data-cosmetic="aurora"],
+    [data-cosmetic="lumen"],
+    [data-cosmetic="solstice"],
+    [data-cosmetic="halcyon"],
+    [data-cosmetic="chrono"],
+    [data-cosmetic="nebula"],
+    [data-cosmetic="glitch"],
+    [data-cosmetic="circuit"],
+    [data-cosmetic="blueprint"]
   )
   .box-particles
   i {
   filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.45)) saturate(1.35)
-    brightness(0.78);
+    brightness(0.76);
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box[data-cosmetic="bitstorm"]
+  .box-particles
+  i {
+  color: #15803d;
+  text-shadow: 0 0 3px rgba(22, 163, 74, 0.35);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box[data-cosmetic="scramble"]
+  .box-particles
+  i {
+  color: #b45309;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box[data-cosmetic="hexdump"]
+  .box-particles
+  i {
+  color: #0369a1;
+  text-shadow: none;
+  opacity: 0.85;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box[data-cosmetic="hexdump"]
+  .box-ornament::after {
+  color: #0284c7;
+  opacity: 0.88;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .number-box[data-cosmetic="static"]
+  .box-particles
+  i {
+  background: #475569;
 }
 
 :root:not([data-theme="dark"]):not([data-pass-theme])
@@ -673,11 +832,15 @@ button.number-box.number-box:hover {
     [data-cosmetic="frostglass"],
     [data-cosmetic="starfall"],
     [data-cosmetic="prism"],
-    [data-cosmetic="pass-firstlight"]
+    [data-cosmetic="pass-prism"],
+    [data-cosmetic="pass-signal"],
+    [data-cosmetic="pass-firstlight"],
+    [data-cosmetic="lumen"],
+    [data-cosmetic="chrono"]
   )
   .box-ornament {
   filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.22)) saturate(1.28)
-    brightness(0.84);
+    brightness(0.82);
 }
 
 :root:not([data-theme="dark"]):not([data-pass-theme])
@@ -706,19 +869,13 @@ button.number-box.number-box:hover {
       [data-cosmetic="rngmas-golden-ticket"],
       [data-cosmetic="pass-snowglobe"],
       [data-cosmetic="pass-carillon"],
-      [data-cosmetic="pass-polar-crown"],
-      [data-cosmetic="blood-moon"],
-      [data-cosmetic="hexbound"],
-      [data-cosmetic="hollow-lantern"],
-      [data-cosmetic="jack-o-glow"],
-      [data-cosmetic="phantom-veil"],
-      [data-cosmetic="witchfire"]
+      [data-cosmetic="pass-polar-crown"]
     )
-  )
+  ):not([data-winter-exclusive="true"])
   .number-box-content {
-  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.72))
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.78))
     drop-shadow(
-      0 0 6px color-mix(in srgb, var(--aura-a, #334155) 28%, transparent)
+      0 0 6px color-mix(in srgb, var(--aura-a, #334155) 26%, transparent)
     );
 }
 .number-box[data-cosmetic]:not([data-cosmetic="none"]) .artifact-digits,
@@ -791,6 +948,59 @@ button.number-box.number-box:hover {
   to {
     transform: rotate(2deg) scale(1.025);
   }
+}
+.number-box[data-cosmetic="pass-prism"] .box-ornament {
+  inset: -6px;
+  border-radius: 12px;
+  border: 1px solid #c084fc88;
+  box-shadow:
+    0 0 18px #6366f12e,
+    inset 0 0 12px #e879f922;
+}
+.number-box[data-cosmetic="pass-prism"] .box-ornament::before,
+.number-box[data-cosmetic="pass-prism"] .box-ornament::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #e879f9, #6366f1);
+  box-shadow: 0 0 8px #818cf8;
+}
+.number-box[data-cosmetic="pass-prism"] .box-ornament::before {
+  left: -3px;
+  top: -3px;
+}
+.number-box[data-cosmetic="pass-prism"] .box-ornament::after {
+  right: -3px;
+  bottom: -3px;
+}
+.number-box[data-cosmetic="pass-prism"] .aura-trace {
+  inset: -2px;
+  border-radius: 10px;
+  border: 1px dashed #818cf875;
+  animation: aura-drift 7.5s ease-in-out infinite alternate;
+}
+.number-box[data-cosmetic="pass-prism"] .box-particles i {
+  background: linear-gradient(135deg, #e879f9, #6366f1);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  filter: drop-shadow(0 0 4px #6366f1);
+}
+.number-box[data-cosmetic="pass-signal"] .box-ornament {
+  inset: -7px;
+  border-radius: 12px;
+  border: 1px solid #38bdf878;
+  box-shadow: 0 0 16px #0ea5e924;
+}
+.number-box[data-cosmetic="pass-signal"] .aura-trace {
+  inset: -2px;
+  border: 1px solid #22d3ee66;
+  border-inline-color: transparent;
+  animation: aura-drift 6.5s ease-in-out infinite alternate;
+}
+.number-box[data-cosmetic="pass-signal"] .box-particles i {
+  background: #38bdf8;
+  border-radius: 50%;
+  clip-path: none;
+  filter: drop-shadow(0 0 4px #0284c7);
 }
 .number-box[data-cosmetic="starfall"] .box-ornament {
   border: 1px dashed #eab30860;
@@ -2164,7 +2374,7 @@ button.number-box.number-box:hover {
 }
 
 /* RETIREMENT: the Blackout 2026 aura stays owned and keeps its finish. */
-.number-box[data-cosmetic="blackout-2026"] {
+.number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
   --box-background: #080809;
   --box-border: #c52f39;
   --box-shadow:
@@ -2174,7 +2384,8 @@ button.number-box.number-box:hover {
   border-width: 2px;
   border-radius: 12px;
 }
-:root[data-theme="dark"] .number-box[data-cosmetic="blackout-2026"] {
+:root[data-theme="dark"]
+  .number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
   --box-background: #080809;
   --box-border: #e3424d;
   --box-ink: #fafafa;
@@ -2246,10 +2457,11 @@ button.number-box.number-box:hover {
   font: 800 7px/1 var(--font-mono);
   box-shadow: 0 0 10px #ff425466;
 }
-.number-box[data-cosmetic="blackout-2026"] .number-box-content {
+.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"])
+  .number-box-content {
   --aura-ink-a: #fff !important;
   --aura-ink-b: #ffc4c4 !important;
-  filter: drop-shadow(0 0 6px #ff344b88);
+  text-shadow: 0 0 8px #ff344b88;
 }
 @media (prefers-reduced-motion: reduce) {
   .number-box[data-cosmetic="blackout-2026"] .box-finish::before,
