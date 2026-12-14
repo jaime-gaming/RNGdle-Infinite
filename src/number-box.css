@@ -730,7 +730,9 @@ button.number-box.number-box:hover {
   --box-border: #475569;
 }
 :root:not([data-theme="dark"]):not([data-pass-theme])
-  .number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
+  .number-box.number-box[data-cosmetic="blackout-2026"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #080809;
   --box-border: #c52f39;
   --box-ink: #fafafa;
@@ -2374,7 +2376,9 @@ button.number-box.number-box:hover {
 }
 
 /* RETIREMENT: the Blackout 2026 aura stays owned and keeps its finish. */
-.number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="blackout-2026"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #080809;
   --box-border: #c52f39;
   --box-shadow:
@@ -2385,7 +2389,9 @@ button.number-box.number-box:hover {
   border-radius: 12px;
 }
 :root[data-theme="dark"]
-  .number-box.number-box[data-cosmetic="blackout-2026"]:not([data-deja-vu="true"]) {
+  .number-box.number-box[data-cosmetic="blackout-2026"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #080809;
   --box-border: #e3424d;
   --box-ink: #fafafa;

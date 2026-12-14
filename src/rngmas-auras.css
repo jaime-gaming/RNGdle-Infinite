@@ -206,7 +206,9 @@
 }
 
 /* RNGmas aura finishes */
-.number-box.number-box[data-cosmetic="rngmas-frost"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="rngmas-frost"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: linear-gradient(150deg, #082f49, #0c4a6e 55%, #082f49);
   --box-border: #a5f3fc;
   --box-ink: #f0fdff;
@@ -234,7 +236,9 @@
   );
   filter: drop-shadow(0 0 3px #38bdf8);
 }
-.number-box.number-box[data-cosmetic="rngmas-ember"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="rngmas-ember"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: linear-gradient(150deg, #1c0a01, #431407 55%, #1c0a01);
   --box-border: #fb923c;
   --box-ink: #fff7ed;
@@ -255,7 +259,9 @@
   border-radius: 50%;
   filter: drop-shadow(0 0 4px #ea580c);
 }
-.number-box.number-box[data-cosmetic="rngmas-hollow"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="rngmas-hollow"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: radial-gradient(
     circle at 50% 50%,
     #022c22 0 30%,
@@ -283,7 +289,9 @@
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
   filter: drop-shadow(0 0 3px #14b8a6);
 }
-.number-box.number-box[data-cosmetic="rngmas-golem"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="rngmas-golem"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background:
     radial-gradient(circle at 50% 50%, #fbbf2440 0 18%, transparent 48%),
     linear-gradient(150deg, #1c1410, #292524 55%, #1c1410);
@@ -305,7 +313,9 @@
   );
   filter: drop-shadow(0 0 3px #f59e0b);
 }
-.number-box.number-box[data-cosmetic="rngmas-newyear"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="rngmas-newyear"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: linear-gradient(150deg, #1e1b4b, #312e81 55%, #1e1b4b);
   --box-border: #f0abfc;
   --box-ink: #fdf4ff;
@@ -418,7 +428,9 @@
   --aura-primary: #a7f3d0;
   --aura-secondary: #064e3b;
 }
-.number-box.number-box[data-cosmetic="pass-snowglobe"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="pass-snowglobe"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #083344;
   --box-ink: #ecfeff;
   --box-border: #67e8f9;
@@ -426,7 +438,9 @@
   color: #ecfeff;
   border-color: #67e8f9;
 }
-.number-box.number-box[data-cosmetic="pass-carillon"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="pass-carillon"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #1e1b4b;
   --box-ink: #ede9fe;
   --box-border: #a78bfa;
@@ -434,7 +448,9 @@
   color: #ede9fe;
   border-color: #a78bfa;
 }
-.number-box.number-box[data-cosmetic="pass-polar-crown"]:not([data-deja-vu="true"]) {
+.number-box.number-box[data-cosmetic="pass-polar-crown"]:not(
+    [data-deja-vu="true"]
+  ) {
   --box-background: #022c22;
   --box-ink: #ecfdf5;
   --box-border: #6ee7b7;

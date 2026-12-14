@@ -94,7 +94,8 @@ export async function run() {
           balance={500_000}
           owned={[]}
           chestStats={{
-            opened: 0,
+            opened: 14,
+            openedById: { "chest-common": 9, "chest-rare": 5 },
             spent: 0,
             byTier: {},
             banked: { "chest-s3-common": 2 },
@@ -122,8 +123,9 @@ export async function run() {
     "ChestsShelf surfaces banked seasonal pass chests without buy buttons or pity UI",
   );
   check(
-    !/\b6\s+rolls\b/i.test(shelfHost.textContent ?? ""),
-    "ChestsShelf omits '6 rolls' copy",
+    !/\b6\s+rolls\b/i.test(shelfHost.textContent ?? "") &&
+      !/\bopened\b/i.test(shelfHost.textContent ?? ""),
+    "ChestsShelf omits '6 rolls' and opened counters",
   );
   const oddsLink = shelfHost.querySelector(".chest-odds-link");
   act(() => oddsLink?.click());
@@ -153,6 +155,18 @@ export async function run() {
         CHEST_AURAS.length &&
       !shelfHost.querySelector("#odds-pity-title"),
     "ChestOddsPage lists all reward tiers and exclusive vault auras without pity UI",
+  );
+  const inspectButtons = [
+    ...shelfHost.querySelectorAll(".odds-chest-card .odds-focus-chip"),
+  ];
+  act(() => inspectButtons[3]?.click());
+  await settle();
+  check(
+    Boolean(shelfHost.querySelector('[data-testid="odds-inspector-banner"]')) &&
+      (
+        shelfHost.querySelector('[data-odds-tier="common"]')?.textContent ?? ""
+      ).includes("Below"),
+    "ChestOddsPage inspector highlights net per-open odds and floor lockouts",
   );
   act(() => shelfRoot.unmount());
 
@@ -318,11 +332,15 @@ export async function run() {
   );
 
   const collectBtn = openHost.querySelector(".chest-collect-button");
+  const rewardCard = openHost.querySelector(
+    '[data-testid="chest-reward-card"]',
+  );
   check(
     !!collectBtn &&
-      !!openHost.querySelector('[data-testid="chest-reward-card"]') &&
+      !!rewardCard &&
+      !!rewardCard.closest(".chest-vault .chest-reward-well") &&
       !openHost.querySelector(".chest-pity-badge"),
-    "chest opens after suspense sequence, displays reward card without pity badge, and shows Collect & close button",
+    "chest opens after suspense sequence, emerges reward card from inside .chest-vault, and shows Collect & close button",
   );
   act(() => collectBtn?.click());
   await settle();

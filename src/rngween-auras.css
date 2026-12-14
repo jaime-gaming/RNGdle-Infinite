@@ -720,9 +720,7 @@
     0 4px 16px
       color-mix(in srgb, var(--aura-a, #64748b) 24%, rgba(15, 23, 42, 0.14));
 }
-:root:not([data-theme="dark"]):not([data-pass-theme])
-  .rngween-aura
-  .aura-seal {
+:root:not([data-theme="dark"]):not([data-pass-theme]) .rngween-aura .aura-seal {
   opacity: 0.72;
   filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.28));
 }

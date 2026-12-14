@@ -209,7 +209,9 @@ test("Light Theme preserves readable digit ink and surfaces across all 63 auras 
 
   for (const tier of ["common", "mythic", "godly"]) {
     await page
-      .locator(".wardrobe-tiers button", { hasText: new RegExp(`^${tier}$`, "i") })
+      .locator(".wardrobe-tiers button", {
+        hasText: new RegExp(`^${tier}$`, "i"),
+      })
       .click();
     const audit = await page.evaluate(() => {
       const boxes = [

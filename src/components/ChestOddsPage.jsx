@@ -293,9 +293,7 @@ function TierMatrix({ chests, focusChestId, onSelectChest }) {
                     <button
                       type="button"
                       className={`odds-col-btn${isFocus ? " is-active" : ""}`}
-                      onClick={() =>
-                        onSelectChest(isFocus ? null : chest.id)
-                      }
+                      onClick={() => onSelectChest(isFocus ? null : chest.id)}
                     >
                       {chest.shortName}
                     </button>
@@ -376,7 +374,9 @@ function RewardTierGrid({
         const entries = tableMap[tier] ?? [];
         const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
         const accent = tierColor(tier);
-        const tierReachProb = chestTierProb ? (chestTierProb.get(tier) ?? 0) : null;
+        const tierReachProb = chestTierProb
+          ? (chestTierProb.get(tier) ?? 0)
+          : null;
         const isLockedOut = tierReachProb !== null && tierReachProb <= 0;
         return (
           <article
