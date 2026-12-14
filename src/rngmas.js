@@ -503,9 +503,10 @@ export function adventDoorAt(day, at = gameNow()) {
     day,
     open,
     closes,
-    openNow: now >= open && now < closes,
+    openNow: now >= open && now < closes + 7 * DAY_MS,
     upcoming: now < open,
-    missed: now >= closes,
+    missed: now >= closes + 7 * DAY_MS,
+    recovery: now >= closes && now < closes + 7 * DAY_MS,
   };
 }
 
@@ -516,9 +517,10 @@ export function adventFinaleAt(at = gameNow()) {
     day: ADVENT_FINALE.day,
     open,
     closes: open + DAY_MS,
-    openNow: now >= open && now < open + DAY_MS,
+    openNow: now >= open && now < open + 8 * DAY_MS,
     upcoming: now < open,
-    missed: now >= open + DAY_MS,
+    missed: now >= open + 8 * DAY_MS,
+    recovery: now >= open + DAY_MS && now < open + 8 * DAY_MS,
   };
 }
 
