@@ -52,20 +52,23 @@ test("RNGmas opens on December 1 and closes on January 2", () => {
   expect(rngmasWeekAt(AFTER)).toBeNull();
 });
 
-test("a door is only claimable on its UTC day", () => {
-  expect(adventDoorAt(8, SEASON).openNow).toBe(false);
-  expect(adventDoorAt(7, SEASON).openNow).toBe(false);
+test("advent doors remain claimable for seven days after their UTC day", () => {
+  expect(adventDoorAt(8, SEASON).openNow).toBe(true);
+  expect(adventDoorAt(7, SEASON).openNow).toBe(true);
   expect(adventDoorAt(10, SEASON).openNow).toBe(true);
   expect(adventDoorAt(11, SEASON).openNow).toBe(false);
   expect(adventDoorAt(8, Date.UTC(2026, 11, 8, 0)).openNow).toBe(true);
-  expect(adventDoorAt(8, Date.UTC(2026, 11, 11, 0)).openNow).toBe(false);
+  expect(adventDoorAt(8, Date.UTC(2026, 11, 11, 0)).openNow).toBe(true);
+  expect(adventDoorAt(8, Date.UTC(2026, 11, 16, 0)).openNow).toBe(false);
+  expect(adventDoorAt(8, Date.UTC(2026, 11, 11, 0)).recovery).toBe(true);
   expect(adventDoorAt(8, AFTER).missed).toBe(true);
 });
 
-test("the Christmas star is only claimable on December 25", () => {
+test("the Christmas star is claimable for seven days after December 25", () => {
   expect(adventFinaleAt(Date.UTC(2026, 11, 24, 23)).openNow).toBe(false);
   expect(adventFinaleAt(CHRISTMAS).openNow).toBe(true);
-  expect(adventFinaleAt(Date.UTC(2027, 0, 1, 23)).openNow).toBe(false);
+  expect(adventFinaleAt(Date.UTC(2027, 0, 1, 23)).openNow).toBe(true);
+  expect(adventFinaleAt(Date.UTC(2027, 0, 2, 0)).openNow).toBe(false);
   expect(adventFinaleAt(AFTER).openNow).toBe(false);
 });
 
@@ -102,7 +105,7 @@ test("an open advent door pays its EP exactly once", () => {
 test("a missed door and the Christmas star refuse to open early", () => {
   const start = { ...emptyProgress(), profile: testProfile };
   expect(() =>
-    applyProgress(start, { type: "claim-advent", day: 7, at: SEASON }),
+    applyProgress(start, { type: "claim-advent", day: 7, at: AFTER }),
   ).toThrow(/not open/);
   expect(() =>
     applyProgress(start, {

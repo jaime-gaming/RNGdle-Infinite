@@ -10,6 +10,7 @@ import {
   cloudAccountOwnsLocalSave,
   cloudProfileIdentity,
   cloudSaveWriteWaitMs,
+  cappedCloudWriteWaitMs,
   cloudConflictCloudChanged,
   cloudConflictVersionChanged,
   cloudSaveFingerprint,
@@ -945,4 +946,15 @@ test("sync trust needs this device's exact document and the same game profile", 
       cloudProfileId: "profile-a",
     }),
   ).toEqual({ trusted: false, localAuthoritative: true });
+});
+
+test("cloud account write cooldown tolerates server timestamps ahead of the device clock", () => {
+  const now = 1_700_000_000_000;
+  const ahead = { last_write_at: new Date(now + 3_600_000) };
+  expect(cloudSaveWriteWaitMs(ahead, now)).toBeGreaterThan(3_600_000);
+  expect(cappedCloudWriteWaitMs(ahead, { now, attempt: 0 })).toBe(2_000);
+  expect(cappedCloudWriteWaitMs(ahead, { now, attempt: 1 })).toBe(0);
+  expect(
+    cappedCloudWriteWaitMs({ last_write_at: new Date(now - 500) }, { now }),
+  ).toBe(1_500);
 });

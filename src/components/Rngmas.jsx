@@ -1146,13 +1146,14 @@ export function AdventTrail({ record, status, onClaim, pending }) {
           const state = adventDoorAt(door.day, now);
           const reward = adventRewardFor(door.day);
           const isMissed = state.missed && !isClaimed;
+          const isRecovery = state.recovery && !isClaimed;
           return (
             <button
               type="button"
               key={door.day}
               className={`advent-door-card ${
                 isClaimed ? "is-claimed" : ""
-              } ${canClaim ? "is-open" : ""} ${isMissed ? "is-missed" : ""} ${
+              } ${canClaim ? "is-open" : ""} ${isMissed ? "is-missed" : ""} ${isRecovery ? "is-recovery" : ""} ${
                 !isUnlocked ? "" : "is-unlocked"
               }`}
               disabled={!isUnlocked || !canClaim || pending}

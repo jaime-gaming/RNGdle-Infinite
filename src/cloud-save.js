@@ -1116,6 +1116,19 @@ export function cloudSaveWriteWaitMs(limitData, now = Date.now()) {
     : Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
 }
 
+// Firestore server timestamps can appear ahead of a device with a slow clock.
+// Cap the wait and let a transaction retry resolve skew rather than blocking an account.
+export function cappedCloudWriteWaitMs(
+  limitData,
+  { now = Date.now(), attempt = 0 } = {},
+) {
+  const lastWrite = timestampToMillis(limitData?.last_write_at);
+  if (lastWrite == null) return 0;
+  const raw = Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
+  if (raw === 0 || (attempt > 0 && lastWrite > now)) return 0;
+  return Math.min(CLOUD_SAVE_WRITE_INTERVAL_MS, raw);
+}
+
 // Lee el documento de límite de escritura sin iniciar transacción y devuelve
 // los milisegundos restantes de espera (0 si se puede escribir ahora).
 export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
@@ -1123,7 +1136,9 @@ export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
   const database = requireFirestore();
   const writeLimitReference = saveWriteLimitRef(database, userId);
   const snapshot = await getDoc(writeLimitReference);
-  return cloudSaveWriteWaitMs(snapshot.exists() ? snapshot.data() : null, now);
+  return cappedCloudWriteWaitMs(snapshot.exists() ? snapshot.data() : null, {
+    now,
+  });
 }
 
 function isCloudWriteCooldownError(error) {
@@ -1136,7 +1151,9 @@ async function runCloudTransaction(database, updateFunction) {
   let retries = 0;
   while (true) {
     try {
-      return await runTransaction(database, updateFunction);
+      return await runTransaction(database, (transaction) =>
+        updateFunction(transaction, retries),
+      );
     } catch (error) {
       if (!isCloudWriteCooldownError(error) || retries >= 2) throw error;
       retries += 1;
@@ -1174,7 +1191,7 @@ export async function createCloudProfile(userId, progress) {
   let savedProgress = null;
   let savedSaveData = null;
 
-  await runCloudTransaction(database, async (transaction) => {
+  await runCloudTransaction(database, async (transaction, attempt) => {
     const [saveSnapshot, settingsSnapshot, writeLimitSnapshot] =
       await Promise.all([
         transaction.get(saveReference),
@@ -1183,8 +1200,9 @@ export async function createCloudProfile(userId, progress) {
       ]);
     if (saveSnapshot.exists())
       throw new Error("This Cloud account already has a game profile.");
-    const waitMs = cloudSaveWriteWaitMs(
+    const waitMs = cappedCloudWriteWaitMs(
       writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+      { attempt },
     );
     if (waitMs > 0)
       throw new Error(
