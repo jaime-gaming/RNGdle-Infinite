@@ -952,6 +952,7 @@ test("cappedCloudWriteWaitMs clamps slow-clock server skew while keeping cloudSa
   const now = 1_700_000_000_000;
   const oneHourAhead = { last_write_at: new Date(now + 3_600_000) };
   expect(cloudSaveWriteWaitMs(oneHourAhead, now)).toBe(3_602_000);
+  expect(cloudSaveWriteWaitMs(oneHourAhead, now)).toBeGreaterThan(3_600_000);
   expect(cappedCloudWriteWaitMs(oneHourAhead, { now, attempt: 0 })).toBe(2_000);
   expect(cappedCloudWriteWaitMs(oneHourAhead, { now, attempt: 1 })).toBe(0);
   const recent = { last_write_at: new Date(now - 500) };

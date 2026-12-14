@@ -1147,6 +1147,8 @@ export function cloudSaveWriteWaitMs(limitData, now = Date.now()) {
     : Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
 }
 
+// Firestore server timestamps can appear ahead of a device with a slow clock.
+// Cap the wait and let a transaction retry resolve skew rather than blocking an account.
 export function cappedCloudWriteWaitMs(
   limitData,
   { now = Date.now(), attempt = 0 } = {},
@@ -1154,11 +1156,12 @@ export function cappedCloudWriteWaitMs(
   const lastWrite = timestampToMillis(limitData?.last_write_at);
   if (lastWrite == null) return 0;
   const raw = Math.max(0, lastWrite + CLOUD_SAVE_WRITE_INTERVAL_MS - now);
-  if (raw === 0) return 0;
-  if (attempt > 0 && lastWrite > now) return 0;
+  if (raw === 0 || (attempt > 0 && lastWrite > now)) return 0;
   return Math.min(CLOUD_SAVE_WRITE_INTERVAL_MS, raw);
 }
 
+// Lee el documento de límite de escritura sin iniciar transacción y devuelve
+// los milisegundos restantes de espera (0 si se puede escribir ahora).
 export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
   if (!userId) return 0;
   const localWait = localCloudWriteWaitMs(userId, "save", now);
