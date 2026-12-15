@@ -34,10 +34,15 @@ function pemToBytes(value) {
     throw new FirestoreServiceUnavailable(
       "the service-account private key is missing",
     );
-  const encoded = value
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
+  const normalized = value.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+  const encoded = normalized
+    .replace(/-----BEGIN (?:RSA )?PRIVATE KEY-----/g, "")
+    .replace(/-----END (?:RSA )?PRIVATE KEY-----/g, "")
     .replace(/\s/g, "");
+  if (!encoded)
+    throw new FirestoreServiceUnavailable(
+      "the service-account private key is missing",
+    );
   try {
     const binary = atob(encoded);
     return Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -48,7 +53,155 @@ function pemToBytes(value) {
   }
 }
 
-function readServiceAccount(value) {
+function decodeBase64JsonObject(text) {
+  const compact = text.replace(/\s/g, "");
+  if (
+    compact.length < 32 ||
+    compact.startsWith("{") ||
+    !/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact)
+  )
+    return null;
+  try {
+    const standard = compact.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = standard + "=".repeat((4 - (standard.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) =>
+      character.charCodeAt(0),
+    );
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const parsed = JSON.parse(decoded.trim().replace(/^\uFEFF/, ""));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function escapeRawNewlinesInJsonStrings(text) {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) {
+        out += ch;
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        out += ch;
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        out += ch;
+        inString = false;
+        continue;
+      }
+      if (ch === "\r") {
+        if (text[i + 1] === "\n") i += 1;
+        out += "\\n";
+        continue;
+      }
+      if (ch === "\n") {
+        out += "\\n";
+        continue;
+      }
+      out += ch;
+    } else {
+      if (ch === '"') inString = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function parseServiceAccountCandidate(raw) {
+  let text = raw.trim().replace(/^\uFEFF/, "");
+  for (let depth = 0; depth < 3; depth += 1) {
+    const trimmed = text.trim();
+    if (!(trimmed.startsWith('"') && trimmed.endsWith('"'))) break;
+    try {
+      const unwrapped = JSON.parse(trimmed);
+      if (typeof unwrapped !== "string") break;
+      text = unwrapped;
+    } catch {
+      break;
+    }
+  }
+  const attempts = [text];
+  if (
+    text.length > 1 &&
+    (text.startsWith('"') || text.startsWith("'") || text.startsWith("`")) &&
+    text.endsWith(text[0])
+  ) {
+    const inner = text.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+    attempts.push(inner);
+    if (inner.includes("\n") || inner.includes("\r")) {
+      attempts.push(escapeRawNewlinesInJsonStrings(inner));
+    }
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    attempts.push(escapeRawNewlinesInJsonStrings(text));
+  }
+  for (const attempt of attempts) {
+    let parsed;
+    try {
+      parsed = JSON.parse(attempt);
+    } catch {
+      continue;
+    }
+    for (let depth = 0; typeof parsed === "string" && depth < 2; depth += 1) {
+      const inner = parsed.trim().replace(/^\uFEFF/, "");
+      try {
+        parsed = JSON.parse(inner);
+      } catch {
+        try {
+          parsed = JSON.parse(escapeRawNewlinesInJsonStrings(inner));
+        } catch {
+          parsed = decodeBase64JsonObject(inner);
+          break;
+        }
+      }
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      return parsed;
+  }
+  return decodeBase64JsonObject(text);
+}
+
+export async function readServiceAccountValue(binding) {
+  if (!binding) return binding;
+  if (typeof binding === "string") return binding;
+  if (typeof binding.get === "function") {
+    try {
+      return await binding.get();
+    } catch {
+      return "";
+    }
+  }
+  return binding;
+}
+
+export function readServiceAccount(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const privateKey =
+      typeof value.private_key === "string"
+        ? value.private_key.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n")
+        : "";
+    if (
+      value.type !== "service_account" ||
+      typeof value.client_email !== "string" ||
+      !value.client_email.includes("@") ||
+      !privateKey.trim()
+    )
+      throw new FirestoreServiceUnavailable(
+        "FIREBASE_SERVICE_ACCOUNT_JSON is not a service-account key",
+      );
+    return { ...value, private_key: privateKey };
+  }
   if (typeof value !== "string" || !value.trim())
     throw new FirestoreServiceUnavailable(
       "FIREBASE_SERVICE_ACCOUNT_JSON is empty",
@@ -57,23 +210,25 @@ function readServiceAccount(value) {
     throw new FirestoreServiceUnavailable(
       "FIREBASE_SERVICE_ACCOUNT_JSON is longer than 32000 characters",
     );
-  let account;
-  try {
-    account = JSON.parse(value.trim().replace(/^\uFEFF/, ""));
-  } catch {
+  const account = parseServiceAccountCandidate(value);
+  if (!account)
     throw new FirestoreServiceUnavailable(
       "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON",
     );
-  }
+  const privateKey =
+    typeof account.private_key === "string"
+      ? account.private_key.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n")
+      : "";
   if (
-    account?.type !== "service_account" ||
+    account.type !== "service_account" ||
     typeof account.client_email !== "string" ||
-    typeof account.private_key !== "string"
+    !account.client_email.includes("@") ||
+    !privateKey.trim()
   )
     throw new FirestoreServiceUnavailable(
       "FIREBASE_SERVICE_ACCOUNT_JSON is not a service-account key",
     );
-  return account;
+  return { ...account, private_key: privateKey };
 }
 
 export function createFirebaseAdminTokenProvider({
@@ -82,15 +237,22 @@ export function createFirebaseAdminTokenProvider({
 } = {}) {
   let cached = null;
 
-  return async function getAdminAccessToken(serviceAccountJson) {
+  return async function getAdminAccessToken(serviceAccountBinding) {
+    const serviceAccountJson = await readServiceAccountValue(
+      serviceAccountBinding,
+    );
     const account = readServiceAccount(serviceAccountJson);
     // A key can be rotated without changing the service-account email. Do not
     // reuse the old credential's token after a secret update.
+    const fingerprintSource =
+      typeof serviceAccountJson === "string"
+        ? serviceAccountJson
+        : JSON.stringify(account);
     const fingerprint = bytesToBase64Url(
       new Uint8Array(
         await crypto.subtle.digest(
           "SHA-256",
-          new TextEncoder().encode(serviceAccountJson),
+          new TextEncoder().encode(fingerprintSource),
         ),
       ),
     );

@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 import { webcrypto } from "node:crypto";
 import { emptyProgress } from "../src/progress.js";
 import { packVaultSave } from "../src/save-codec.js";
-import { createFirebaseAdminTokenProvider } from "../src/firestore-admin.js";
+import {
+  createFirebaseAdminTokenProvider,
+  readServiceAccount,
+} from "../src/firestore-admin.js";
 import {
   GameSessionDurableObject,
   WARNING_RESET_AFTER_MS,
@@ -780,4 +783,64 @@ test("anonymous top-level status navigation is readable without enabling cross-s
     missing,
   );
   expect(roll.status).toBe(403);
+});
+
+test("service-account secrets pasted in quoted, multiline, base64, or object-bound formats sign tokens cleanly", async () => {
+  const pair = await webcrypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  const pkcs8Base64 = Buffer.from(
+    await webcrypto.subtle.exportKey("pkcs8", pair.privateKey),
+  ).toString("base64");
+  const pem = `-----BEGIN PRIVATE KEY-----\n${pkcs8Base64}\n-----END PRIVATE KEY-----\n`;
+  const account = {
+    type: "service_account",
+    project_id: PROJECT_ID,
+    client_email: "worker@rngdle-test-project.iam.gserviceaccount.com",
+    private_key: pem,
+  };
+  const rawJson = JSON.stringify(account);
+  const multilineJson = `{\n  "type": "service_account",\n  "project_id": "${PROJECT_ID}",\n  "client_email": "worker@rngdle-test-project.iam.gserviceaccount.com",\n  "private_key": "-----BEGIN PRIVATE KEY-----\r\n${pkcs8Base64}\r\n-----END PRIVATE KEY-----\r\n"\n}`;
+  const variants = [
+    rawJson,
+    JSON.stringify(rawJson),
+    `'${rawJson}'`,
+    `\`${multilineJson}\``,
+    multilineJson,
+    Buffer.from(rawJson, "utf8").toString("base64"),
+    Buffer.from(rawJson, "utf8").toString("base64url"),
+    JSON.stringify(Buffer.from(rawJson, "utf8").toString("base64")),
+    {
+      ...account,
+      private_key: pem.replace(/\n/g, "\\n"),
+    },
+    {
+      async get() {
+        return rawJson;
+      },
+    },
+  ];
+  let tokenIndex = 0;
+  for (const variant of variants) {
+    if (typeof variant?.get !== "function") {
+      const parsed = readServiceAccount(variant);
+      expect(parsed.client_email).toBe(account.client_email);
+      expect(parsed.private_key).toContain("-----BEGIN PRIVATE KEY-----");
+    }
+    const provider = createFirebaseAdminTokenProvider({
+      fetcher: async () =>
+        Response.json({
+          access_token: `signed-${++tokenIndex}`,
+          expires_in: 3600,
+        }),
+    });
+    expect(await provider(variant)).toBe(`signed-${tokenIndex}`);
+  }
 });

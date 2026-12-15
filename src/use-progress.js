@@ -368,7 +368,13 @@ export function useProgress({
         if (!checkSave && outageForAccount(userId, localStorage)) return;
         if (!recoverCloudStatus(userId, security)) setGameSecurity(security);
       },
-      { checkSave },
+      {
+        checkSave,
+        onFailure: ({ reference }) => {
+          if (!active) return;
+          syncOutageReference(userId, reference);
+        },
+      },
     );
     return () => {
       active = false;
@@ -386,6 +392,7 @@ export function useProgress({
       return;
     }
     outageSession.current = mark.sessionId;
+    outageBlocked.current = !canProbeCloudOutage(mark);
     cloudBlocked.current = false;
     setGameSecurity({
       status: "warning",
@@ -423,14 +430,19 @@ export function useProgress({
         nextProbeDelay(current.attempts ?? 0),
       );
     };
-    const record = (attempts) =>
+    const record = (attempts, nextReference) => {
+      const latest = outageForAccount(userId, localStorage) ?? mark;
       rememberCloudOutage({
         userId,
         sessionId,
         attempts,
-        profileId: mark.profileId,
-        reference: mark.reference,
+        at: latest.at,
+        profileId: latest.profileId,
+        reference: isErrorReference(nextReference)
+          ? nextReference
+          : latest.reference,
       });
+    };
     async function probe() {
       const mark = outageForAccount(userId, localStorage);
       if (
@@ -443,8 +455,12 @@ export function useProgress({
         schedule();
         return;
       }
+      let latestReference = "";
       const security = await requestGameStatus(userId, () => {}, {
         checkSave: true,
+        onFailure: ({ reference }) => {
+          latestReference = reference;
+        },
       });
       if (
         cancelled ||
@@ -456,10 +472,11 @@ export function useProgress({
         recoverCloudStatus(userId, security);
         return;
       }
+      if (latestReference) syncOutageReference(userId, latestReference);
       const attempts =
         (outageForAccount(userId, localStorage)?.attempts ?? 0) + 1;
       if (attempts >= CLOUD_RECOVERY_MAX_ATTEMPTS) outageBlocked.current = true;
-      record(attempts);
+      record(attempts, latestReference);
       schedule();
     }
     schedule();
@@ -476,7 +493,8 @@ export function useProgress({
     if (!(current.cloudEnabled && current.authReady && current.userId))
       return null;
     if (current.localPlay) return null;
-    const checkSave = Boolean(outageForAccount(current.userId, localStorage));
+    const existingMark = outageForAccount(current.userId, localStorage);
+    const checkSave = Boolean(existingMark);
     return requestGameStatus(
       current.userId,
       (security) => {
@@ -486,7 +504,33 @@ export function useProgress({
         if (!recoverCloudStatus(current.userId, security))
           setGameSecurity(security);
       },
-      { checkSave },
+      {
+        checkSave,
+        onFailure: ({ reference }) => {
+          if (authRef.current.userId !== current.userId) return;
+          const activeMark = outageForAccount(current.userId, localStorage);
+          if (!activeMark) return;
+          syncOutageReference(current.userId, reference);
+          if (!canProbeCloudOutage(activeMark)) {
+            rememberCloudOutage(
+              {
+                userId: current.userId,
+                sessionId: activeMark.sessionId,
+                attempts: 0,
+                at: activeMark.at,
+                profileId: activeMark.profileId,
+                reference: isErrorReference(reference)
+                  ? reference
+                  : activeMark.reference,
+              },
+              localStorage,
+            );
+            outageSession.current = activeMark.sessionId;
+            outageBlocked.current = false;
+            setOutageEpoch((epoch) => epoch + 1);
+          }
+        },
+      },
     );
   }, []);
   const cloudGate = useRef({
@@ -517,6 +561,35 @@ export function useProgress({
   // While Cloud cannot verify rolls, play continues on this device. The mark
   // keeps the player on local play across tabs and reloads, and lets the probe
   // resume after a reload without being asked anything.
+  function syncOutageReference(activeUserId, reference) {
+    if (!isErrorReference(reference)) return;
+    const mark = outageForAccount(activeUserId, localStorage);
+    if (!mark) return;
+    if (mark.reference !== reference) {
+      rememberCloudOutage(
+        {
+          userId: activeUserId,
+          sessionId: mark.sessionId,
+          attempts: mark.attempts,
+          at: mark.at,
+          profileId: mark.profileId,
+          reference,
+        },
+        localStorage,
+      );
+    }
+    if (
+      authRef.current.userId === activeUserId &&
+      gameSecurityRef.current?.status === "warning" &&
+      gameSecurityRef.current?.message === CLOUD_OUTAGE_WARNING &&
+      gameSecurityRef.current?.reference !== reference
+    ) {
+      setGameSecurity({
+        ...gameSecurityRef.current,
+        reference,
+      });
+    }
+  }
   function beginOutage(activeUserId, profileId, reference = "NT605") {
     const mark = beginCloudOutage(
       activeUserId,
@@ -1354,6 +1427,7 @@ export function useProgress({
       cloudWriteFailure.current = { snapshot: progress, userId, attempts: 0 };
       setCloudWriteRetry((retry) => retry + 1);
       setCloudRetry((retry) => retry + 1);
+      void refreshGameSecurity();
     }
   }
 

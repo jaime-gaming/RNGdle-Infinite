@@ -238,3 +238,33 @@ test("only actual HTTP outages qualify, not coerced or invalid status values", (
     ).toBe(false);
   }
 });
+
+test("an active outage mark updates its support reference instead of keeping a stale CL316 forever", () => {
+  const storage = memoryStorage();
+  const initial = beginCloudOutage(
+    "user-a",
+    { active: true, profileId: "profile-a", reference: "CL316" },
+    storage,
+  );
+  expect(initial?.reference).toBe("CL316");
+  rememberCloudOutage(
+    {
+      userId: "user-a",
+      sessionId: initial.sessionId,
+      attempts: 3,
+      at: initial.at,
+      profileId: "profile-a",
+      reference: "CL316",
+    },
+    storage,
+  );
+  const updated = beginCloudOutage(
+    "user-a",
+    { active: true, profileId: "profile-a", reference: "CL318" },
+    storage,
+  );
+  expect(updated?.sessionId).toBe(initial.sessionId);
+  expect(updated?.attempts).toBe(3);
+  expect(updated?.reference).toBe("CL318");
+  expect(readCloudOutage(storage)?.reference).toBe("CL318");
+});

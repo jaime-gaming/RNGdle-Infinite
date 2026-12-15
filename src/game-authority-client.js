@@ -170,7 +170,7 @@ function offline() {
 export async function requestGameStatus(
   userId,
   onSecurity,
-  { checkSave = false } = {},
+  { checkSave = false, onFailure } = {},
 ) {
   try {
     const token = await idTokenFor(userId);
@@ -186,12 +186,37 @@ export async function requestGameStatus(
       },
     );
     const body = await readJsonResponse(response);
-    if (!validSecurity(body?.security)) return null;
     const decision =
       response.status === 403 &&
       ["cloud-restricted", "restriction-pending"].includes(body?.code) &&
+      validSecurity(body?.security) &&
       ["restricted", "pending"].includes(body.security.status);
-    if (!(response.ok && body?.ok === true) && !decision) return null;
+    if (!(response.ok && body?.ok === true) && !decision) {
+      if (response.status >= 500 && response.status <= 599) {
+        const code =
+          typeof body?.code === "string"
+            ? body.code
+            : "game-security-unavailable";
+        const hint = typeof body?.hint === "string" ? body.hint : "";
+        const setupIssue =
+          typeof body?.setupIssue === "string" ? body.setupIssue : "";
+        const message = typeof body?.message === "string" ? body.message : "";
+        onFailure?.({
+          status: response.status,
+          code,
+          hint,
+          setupIssue,
+          reference: gameAuthorityErrorReference(
+            code,
+            message,
+            hint,
+            setupIssue,
+          ),
+        });
+      }
+      return null;
+    }
+    if (!validSecurity(body?.security)) return null;
     if (checkSave && !decision && body?.saveChecked !== true) return null;
     updateSecurity(onSecurity, body.security);
     return body.security;

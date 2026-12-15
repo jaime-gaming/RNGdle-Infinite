@@ -1603,7 +1603,9 @@ function App() {
                         )}
                   </small>
                 )}
-                {gameSecurity.status === "pending" &&
+                {(gameSecurity.status === "pending" ||
+                  (gameSecurity.status === "warning" &&
+                    isErrorReference(gameSecurity.reference))) &&
                   auth.user &&
                   !localPlay && (
                     <button
@@ -1612,7 +1614,9 @@ function App() {
                       data-testid="game-security-recheck"
                       onClick={() => void refreshGameSecurity()}
                     >
-                      Check Cloud access again
+                      {gameSecurity.status === "pending"
+                        ? "Check Cloud access again"
+                        : "Check Cloud again"}
                     </button>
                   )}
                 {gameSecurity.status === "restricted" &&

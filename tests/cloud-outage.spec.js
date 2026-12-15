@@ -518,3 +518,35 @@ test("a missing or rejected player token reads the player's own save instead of 
   });
   expect(missing).toBeNull();
 });
+
+test("a malformed service-account secret is classified as a deployment secret fault (CL316) while a token endpoint outage stays CL318", async () => {
+  const session = new GameSessionDurableObject({
+    storage: makeDurableStorage(),
+  });
+  const malformedEndpoint = createGameEndpoint({
+    verifyToken: async () => ({ sub: UID }),
+  });
+  let malformedResult;
+  const malformedLog = await captureWorkerLog(async () => {
+    malformedResult = await malformedEndpoint(statusRequest(), {
+      FIREBASE_PROJECT_ID: PROJECT_ID,
+      FIREBASE_SERVICE_ACCOUNT_JSON: "not-a-json-key",
+      GAME_SESSIONS: namespaceFor(session),
+    });
+  });
+  expect(malformedResult.status).toBe(503);
+  const malformedBody = await malformedResult.json();
+  expect(malformedBody.setupIssue).toBe("service-account-missing");
+  expect(
+    gameAuthorityErrorReference(
+      malformedBody.code,
+      malformedBody.message,
+      malformedBody.hint,
+      malformedBody.setupIssue,
+    ),
+  ).toBe("CL316");
+  expect(malformedLog).toContain(GAME_FAULTS.secret);
+  expect(malformedLog).toContain(
+    "npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON",
+  );
+});

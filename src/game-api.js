@@ -137,6 +137,14 @@ export function describeFailure(error) {
   return `${name}${message}`.slice(0, 300);
 }
 
+function isServiceAccountFormatError(error) {
+  const reason = String(error?.reason ?? error?.message ?? "");
+  return (
+    reason.includes("FIREBASE_SERVICE_ACCOUNT_JSON") ||
+    reason.includes("the service-account private key")
+  );
+}
+
 export function serviceUnavailable(fault, detail = "", setup = "") {
   logCloudFault(fault, detail, setup);
   const setupIssue = {
@@ -371,11 +379,23 @@ export function createGameEndpoint({
           fetcher,
           getAdminAccessToken,
         }).catch((error) => {
-          throw { fault: GAME_FAULTS.restriction, error };
+          throw {
+            fault: isServiceAccountFormatError(error)
+              ? GAME_FAULTS.secret
+              : GAME_FAULTS.restriction,
+            error,
+            setup: isServiceAccountFormatError(error)
+              ? "npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON"
+              : "",
+          };
         }),
       ]);
     } catch (failure) {
-      return serviceUnavailable(failure.fault, describeFailure(failure.error));
+      return serviceUnavailable(
+        failure.fault,
+        describeFailure(failure.error),
+        failure.setup ?? "",
+      );
     }
 
     if (

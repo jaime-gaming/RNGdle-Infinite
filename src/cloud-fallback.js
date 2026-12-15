@@ -130,7 +130,33 @@ export function beginCloudOutage(
 ) {
   if (!active || typeof userId !== "string" || !userId) return null;
   const existing = outageForAccount(userId, storage);
-  if (existing) return existing;
+  if (existing) {
+    const nextReference = isErrorReference(reference)
+      ? reference
+      : existing.reference;
+    const nextProfileId =
+      typeof profileId === "string" && profileId
+        ? profileId
+        : existing.profileId;
+    if (
+      nextReference !== existing.reference ||
+      nextProfileId !== existing.profileId
+    ) {
+      rememberCloudOutage(
+        {
+          userId,
+          sessionId: existing.sessionId,
+          attempts: existing.attempts,
+          at: existing.at,
+          profileId: nextProfileId,
+          reference: nextReference,
+        },
+        storage,
+      );
+      return outageForAccount(userId, storage);
+    }
+    return existing;
+  }
   const sessionId = `outage-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   rememberCloudOutage({ userId, sessionId, profileId, reference }, storage);
   return outageForAccount(userId, storage);
