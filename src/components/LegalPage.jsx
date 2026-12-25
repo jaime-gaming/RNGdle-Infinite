@@ -96,7 +96,7 @@ export default function LegalPage({ page, navigate }) {
             <p>
               A Cloud profile is shown publicly only when you choose to share
               it. Anyone with its name or link can then see your username and
-              logo, profile creation and update dates, best roll, up to ten
+              logo, profile creation and update dates, best roll, up to 25
               pinned rolls, roll and all-time EP totals, discovered badges,
               rebirth and prestige counts, favorite roll tier, aura and
               companion. A public summary does not include your Firebase UID,
@@ -161,10 +161,10 @@ export default function LegalPage({ page, navigate }) {
           <section>
             <h2>Chests, Battle Pass and virtual items</h2>
             <p>
-              Every currency and item in RNGdle Infinite — including EP, BPEP,
+              Every currency and item in RNGdle Infinite (including EP, BPEP,
               Shop chests, seasonal Battle Pass chests, optional Premium Battle
               Pass tracks, auras, companions, skins, skills, boosts and Task
-              Skips — is virtual and earned solely by playing. There are no
+              Skips) is virtual and earned solely by playing. There are no
               real-money purchases, paid loot boxes, trading markets, cash
               prizes or cash-out. Published chest draw weights, reward tables
               and normal online roll chest drop rates are visible on the{" "}

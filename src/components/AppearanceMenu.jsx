@@ -145,8 +145,8 @@ export default function AppearanceMenu({ theme, onTheme, passActive = false }) {
             </button>
           ))}
           {temporaryOptions.length > 0 && (
-            <div role="group" aria-label="TEMPORAL">
-              <p className="appearance-temporary">TEMPORAL</p>
+            <div role="group" aria-label="Seasonal">
+              <p className="appearance-temporary">SEASONAL</p>
               {temporaryOptions.map(([value, name, ThemeIcon]) => (
                 <button
                   key={value}

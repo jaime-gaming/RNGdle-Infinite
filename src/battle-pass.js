@@ -80,9 +80,6 @@ export function passTemporaryThemes(index) {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// No index means "the season running now", not season 1. An explicit but
-// unusable index (a malformed save) still clamps to the first live season so
-// old data resolves to something neutral rather than a retired name.
 const clampIndex = (index) => {
   if (index === undefined || index === null)
     return BATTLE_PASS_CURRENT_SEASON.index;
@@ -126,8 +123,6 @@ export function seasonEndFor(index) {
   );
 }
 
-// Only seasons explicitly listed above have a public identity. Unknown IDs
-// from old or malformed saves receive a neutral label rather than a forecast.
 export function passSeasonIdentity(index) {
   const number = clampIndex(index);
   const configured = BATTLE_PASS_SEASONS.find(
@@ -255,8 +250,6 @@ export const BATTLE_PASS_COSMETICS = [
   },
 ];
 
-// Consumable boosts. Each charge runs for its own window once activated and
-// multiplies banked EP from rolls; nothing else in the economy changes.
 export const PASS_BOOSTS = [
   {
     id: "boost-spark",
@@ -282,11 +275,7 @@ export const PASS_BOOSTS = [
 ];
 const BOOST_BY_ID = new Map(PASS_BOOSTS.map((boost) => [boost.id, boost]));
 
-// A charge can also be bought with EP, one per day, so a boost is never a
-// lottery only three levels can win.
 export const PASS_BOOST_PRICE = 250_000;
-// One window runs while the rest wait their turn; five is enough to plan a
-// session without turning the save into an unbounded list.
 export const BOOST_QUEUE_LIMIT = 5;
 export const PASS_BOOST_BUY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
@@ -311,8 +300,6 @@ export function passBoostById(id) {
   return BOOST_BY_ID.get(id) ?? null;
 }
 
-// Levels that hand out a boost charge on top of their EP. The boost is an extra
-// reward, never a replacement: every level keeps the EP it always paid.
 export const PASS_BOOST_GRANTS = {
   free: [
     { level: 5, id: "boost-spark", charges: 1 },
@@ -356,14 +343,10 @@ const PREMIUM_EP = [
   360000, 380000, 0, 420000, 440000, 460000, 480000, 500000, 520000, 540000, 0,
 ];
 
-// The live track. First Light's table is gone; this is what every live claim,
-// receipt repair and rollover delivery resolves to.
 export const BATTLE_PASS_REWARDS = Array.from(
   { length: BATTLE_PASS_LEVELS },
   (_, index) => {
     const level = index + 1;
-    // Level 10 free and level 30 premium are set per live season by the winter
-    // mapping below. The shared base only carries EP and the Axolotl variant.
     const free = { kind: "ep", ep: FREE_EP[index] };
     const premium =
       level === 20
@@ -374,7 +357,6 @@ export const BATTLE_PASS_REWARDS = Array.from(
             repeatEP: 150000,
           }
         : { kind: "ep", ep: PREMIUM_EP[index] };
-    // Boosts ride along with the EP, so a level never pays less than before.
     for (const [track, reward] of [
       ["free", free],
       ["premium", premium],
@@ -752,10 +734,6 @@ export function boostCharges(boosts, id) {
   return Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
-// A window stays listed until the client clock passes it; saves keep their own
-// copy so a slow or fast device never silently deletes a charge in progress.
-// Windows are kept back to back: one runs now, the rest open as each previous
-// window closes, so two boosts never multiply at the same moment.
 function cleanWindows(active, at) {
   return (Array.isArray(active) ? active : [])
     .filter(
@@ -783,7 +761,6 @@ export function boostWindows(boosts, at = gameNow()) {
   }));
 }
 
-// Only the window that is actually running multiplies rolled EP.
 export function activeBoosts(boosts, at = gameNow()) {
   return boostWindows(boosts, at)
     .filter((entry) => entry.running)
@@ -801,8 +778,6 @@ export function queuedBoosts(boosts, at = gameNow()) {
   return boostWindows(boosts, at).filter((entry) => !entry.running);
 }
 
-// Reading a save must never throw away a window just because it is measured
-// against another clock; only a window that clearly expired is dropped.
 function pruneBoosts(boosts, at, keepExpired = false) {
   const active = (Array.isArray(boosts?.active) ? boosts.active : []).filter(
     (entry) =>
@@ -844,8 +819,6 @@ export function activateBoost(boosts, id, at) {
   const live = windows.find((entry) => entry.startsAt <= at);
   const length = boost.minutes * 60 * 1000;
   if (live && live.id === id) {
-    // Spending another charge of the running boost grows its window; every
-    // window behind it keeps the same length and moves back by that amount.
     const grown = windows.map((entry) =>
       entry === live ? { ...entry, until: entry.until + length } : entry,
     );
@@ -907,7 +880,6 @@ export function parseBoosts(value, at = gameNow()) {
         repaired = true;
         continue;
       }
-      // An expired window is normal bookkeeping, not damage.
       if (active.length >= BOOST_QUEUE_LIMIT) {
         repaired = true;
         continue;
@@ -1141,7 +1113,6 @@ export function passMissionProgress(pass, mission, at) {
   };
 }
 
-// Missions live on the Tasks page, so their readiness lights that tab.
 export function passMissionReadyCount(pass, at) {
   if (!pass?.seasonId) return 0;
   const season = battlePassSeason(at);
@@ -1155,7 +1126,6 @@ export function passMissionReadyCount(pass, at) {
   return ready;
 }
 
-// Rewards stay on the Pass page, so only their readiness lights that tab.
 export function passReadyCount(pass, at) {
   if (!pass?.seasonId) return 0;
   let ready = 0;
@@ -1364,7 +1334,6 @@ export function parseBattlePass(value, at = gameNow()) {
   }
   const boostRead = parseBoosts(value.boosts, at);
   if (boostRead.repaired) repaired = true;
-  // Lifetime BPEP banked after the last level. Older saves simply start at 0.
   const overflow = validAmount(value.overflow)
     ? Math.min(value.overflow, 10_000_000)
     : 0;

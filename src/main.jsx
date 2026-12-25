@@ -235,8 +235,6 @@ function shopSectionFromLocation(target) {
 }
 
 const NO_BADGES = [];
-// How many times the season switch retries before it stops warning. The switch
-// is idempotent, so retrying is safe, but an unbounded loop only produces noise.
 const PASS_SWITCH_RETRIES = 4;
 const RARITY_NAME = {
   epic: "Epic",
@@ -479,8 +477,6 @@ function App() {
   const playGate = playGateCopy(playAccess);
   const [gateRequested, setGateRequested] = useState(false);
   useEffect(() => {
-    // Returning to browsing (or fixing the account) lowers the gate, so it never
-    // stays in front of a visitor who has moved on.
     if (!playGate || page !== "roll") setGateRequested(false);
   }, [playGate, page]);
   const localSessionAvailable = localPlay && !auth.user;
@@ -947,8 +943,6 @@ function App() {
       "cloud-account",
     );
   }
-  // Returns a promise so a caller that shows progress (the Cloud outage
-  // notice) can tell when the switch to local play has finished.
   async function continueLocally() {
     if (auth.user || !auth.ready) {
       const result = await auth.signOut();
@@ -1241,9 +1235,6 @@ function App() {
     <>
       <header className="header">
         <div className="header-left">
-          {/* The wordmark and its Discord mark share one group so the logo sits
-              against the title at every width instead of being nudged there
-              with negative margins. */}
           <div className="brand-lockup">
             <button
               className="wordmark"
@@ -1646,8 +1637,6 @@ function App() {
         {loading ? (
           <LoadingScreen />
         ) : playGate && gateRequested && page === "roll" ? (
-          // Raised by pressing Roll. Leaving the page or fixing the account
-          // lowers it again, so the visitor can go back to browsing.
           <section
             className="play-gate"
             aria-labelledby="play-gate-title"

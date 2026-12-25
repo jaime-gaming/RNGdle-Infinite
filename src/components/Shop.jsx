@@ -929,12 +929,14 @@ export default function Shop({
     if (!state.owned && !state.affordable)
       return `${formatEP(state.price - progress.balance)} more EP needed`;
     if (item.repeatable) {
+      const skipWindowDays = SKIP_WINDOW_MS / 86_400_000;
+      const skipHours = SKIP_INTERVAL_MS / 3_600_000;
       const waitNote =
         state.repeat.waitMs > 0
           ? state.repeat.waitReason === "window"
-            ? " · 5-day limit reached"
-            : " · 1 per day limit"
-          : ` · ${state.repeat.windowRemaining} of 2 left in 5-day window`;
+            ? ` · ${skipWindowDays}-day limit reached`
+            : ` · 1 per ${skipHours}h limit`
+          : ` · ${state.repeat.windowRemaining} of ${SKIP_WINDOW_LIMIT} left in ${skipWindowDays}-day window`;
       return `${state.repeat.tokens} of ${state.repeat.limit} held${waitNote}`;
     }
     if (state.owned) {
@@ -997,11 +999,9 @@ export default function Shop({
     if (section.id === "pace")
       return `${settings.rollMS / 1000}s · ${formatDuration(settings.cooldownMS / 1000)}`;
     if (section.id === "chests") {
-      const opened = progress.chests?.opened ?? 0;
       const freeTotal = totalBankedChests(progress.chests);
       const parts = [`${CHESTS.length} tiers`];
-      if (freeTotal > 0) parts.push(`${freeTotal} free`);
-      if (opened > 0) parts.push(`${opened} opened`);
+      if (freeTotal > 0) parts.push(`${freeTotal} banked`);
       return parts.join(" · ");
     }
     if (section.id === "companions") {
@@ -1559,9 +1559,9 @@ export default function Shop({
               {shelf.id === "chests"
                 ? (() => {
                     const freeTotal = totalBankedChests(progress.chests);
-                    const base = `${CHESTS.length} rarity chests · ${(progress.chests?.opened ?? 0).toLocaleString("en-US")} opened`;
+                    const base = `${CHESTS.length} rarity chests`;
                     return freeTotal > 0
-                      ? `${base} · ${freeTotal.toLocaleString("en-US")} free`
+                      ? `${base} · ${freeTotal.toLocaleString("en-US")} banked`
                       : base;
                   })()
                 : shelf.id === "companions"

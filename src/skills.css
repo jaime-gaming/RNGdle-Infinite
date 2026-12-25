@@ -193,7 +193,15 @@
   line-height: 1.5;
   text-align: left;
   color: var(--secondary);
-  pointer-events: none;
+  pointer-events: auto;
+}
+.skill-tooltip::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  bottom: 0;
+  right: 100%;
+  width: 14px;
 }
 .skill-slot:hover .skill-tooltip,
 .skill-slot:focus-visible .skill-tooltip,
@@ -223,6 +231,31 @@
   font-size: 10px;
   letter-spacing: 0.02em;
   color: var(--muted);
+}
+.skill-tooltip-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.skill-tooltip-group-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.skill-tooltip-group-btn:hover,
+.skill-tooltip-group-btn:focus-visible {
+  border-color: var(--green);
+  color: var(--text);
 }
 .skill-tooltip-state {
   font-size: 10px;
@@ -765,7 +798,8 @@
     touch-action: pan-x;
     z-index: 35;
   }
-  .skill-stack-members::before {
+  .skill-stack-members::before,
+  .skill-tooltip::before {
     display: none;
   }
   .skill-bar .skill-tooltip,

@@ -493,6 +493,11 @@ export default function ChestOddsPage({ owned = [], onBack }) {
     setFocusChestId(null);
   };
 
+  const handleInspectSeasonalFromOverview = (chestId) => {
+    setTableScope("season");
+    setFocusChestId(chestId);
+  };
+
   const activeLegend = useMemo(
     () =>
       REWARD_CATEGORIES.filter((cat) =>
@@ -579,9 +584,9 @@ export default function ChestOddsPage({ owned = [], onBack }) {
           </div>
         </div>
         <p className="odds-key-note">
-          <strong>Jackpot EP</strong> is an instant bonus EP payout — a much
-          larger lump sum of EP added straight to your balance than a standard
-          EP roll for that rarity.
+          <strong>Jackpot EP</strong> is an instant bonus payout: a much larger
+          lump sum of EP added straight to your balance than a standard EP roll
+          for that rarity.
         </p>
       </div>
 
@@ -593,10 +598,10 @@ export default function ChestOddsPage({ owned = [], onBack }) {
           <div className="odds-inspector-copy">
             <strong>Inspecting {focusChest.name}</strong>
             <span>
-              Reward tables below show net per-open drop odds for{" "}
+              Reward tables below show exact drop chances per open for{" "}
               {focusChest.shortName} (
               {focusChest.upgradable
-                ? "4-strike weighted Common → Epic"
+                ? "4-strike forge, Common → Epic"
                 : `${tierLabel(focusChest.minTier)}+ floor`}
               ).
             </span>
@@ -618,7 +623,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               <h2>Shop chests</h2>
               <span>
                 {CHESTS.length} tiers · purchased with EP · click a chest to
-                inspect net odds
+                inspect drop chances
               </span>
             </div>
             <ChestSummaryCards
@@ -656,11 +661,17 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.commonToRare * 100)}
               %/strike) and Rare &rarr; Epic (
               {Math.round(SEASONAL_CHEST_UPGRADE_CHANCES.rareToEpic * 100)}
-              %/strike) — a{" "}
+              %/strike), giving a{" "}
               <strong>{formatPercent(1 - upgradeDist.common)}</strong> chance to
-              upgrade at least once.
+              upgrade at least once. Click a chest to inspect its Season{" "}
+              {currentSeason.index} tables.
             </p>
-            <ChestSummaryCards chests={seasonalChests} formatEP={formatEP} />
+            <ChestSummaryCards
+              chests={seasonalChests}
+              formatEP={formatEP}
+              selectedId={focusChestId}
+              onSelectChest={handleInspectSeasonalFromOverview}
+            />
           </section>
 
           <section className="odds-section">
@@ -680,7 +691,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
               <h2>Reward tables</h2>
               <span>
                 {focusChest
-                  ? `Net per-open odds in ${focusChest.name}`
+                  ? `Drop chances per open in ${focusChest.name}`
                   : "By rolled number rarity"}
               </span>
             </div>
@@ -845,7 +856,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
             <p className="odds-section-note">
               Pass chests rotate with each season. Banked chests stay on your
               account until opened, including across Rebirth. Click any chest to
-              inspect net per-open odds.
+              inspect its drop chances per open.
             </p>
             <ChestSummaryCards
               chests={seasonalChests}
@@ -941,7 +952,7 @@ export default function ChestOddsPage({ owned = [], onBack }) {
                 <h2>Season {currentSeason.index} reward tables</h2>
                 <span>
                   {focusChest
-                    ? `Net per-open odds in ${focusChest.name}`
+                    ? `Drop chances per open in ${focusChest.name}`
                     : "By rolled number rarity"}
                 </span>
               </div>

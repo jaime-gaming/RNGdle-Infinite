@@ -127,7 +127,6 @@ const REDUCED_RUMBLING_MS = 110;
 const REDUCED_BURSTING_MS = 120;
 
 const SINGLE_SPIN_MS = 620;
-const ALL_STAGGER_MS = 105;
 const IDLE_NUDGE_MS = 2000;
 
 function buildDrumStrip(targetDigit, index) {
@@ -382,7 +381,6 @@ export default function ChestOpening({
   const [chestKick, setChestKick] = useState(0);
   const [idleNudge, setIdleNudge] = useState(false);
   const [lastInteraction, setLastInteraction] = useState(() => Date.now());
-  // Phases: "dialing" -> "primed" (waits for manual click) -> "charging" -> "rumbling" -> "bursting" -> "rewarded"
   const [phase, setPhase] = useState(() =>
     revealed.every(Boolean) && Boolean(pendingChest?.granted)
       ? "primed"
@@ -437,7 +435,6 @@ export default function ChestOpening({
     return () => window.clearTimeout(id);
   }, [phase, anySpinning, nextUnrevealedIndex, revealedCount, lastInteraction]);
 
-  // Once all 6 digits are revealed and settled, hold at "primed" until manual unlock click!
   useEffect(() => {
     if (!allRevealed || anySpinning || !pendingChest?.granted) return;
     setPhase((prev) => (prev === "dialing" ? "primed" : prev));
@@ -507,17 +504,6 @@ export default function ChestOpening({
     },
     [launchColumn],
   );
-
-  const handleSpinRemaining = useCallback(() => {
-    if (phase !== "dialing" || allRevealed) return;
-    let step = 0;
-    for (let idx = 0; idx < CHEST_DIGIT_COUNT; idx += 1) {
-      if (!revealed[idx] && !spinningMap[idx] && !queuedRef.current.has(idx)) {
-        launchColumn(idx, SINGLE_SPIN_MS, step * ALL_STAGGER_MS);
-        step += 1;
-      }
-    }
-  }, [allRevealed, launchColumn, phase, revealed, spinningMap]);
 
   if (!pendingChest) return null;
 

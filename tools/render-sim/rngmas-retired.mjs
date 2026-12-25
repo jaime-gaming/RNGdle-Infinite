@@ -161,6 +161,19 @@ export async function run() {
     !/Frostfall/i.test(menuText) && !/Frostfall mode/i.test(menuText),
     "AppearanceMenu omits retired Frostfall keepsake and Frostfall mode",
   );
+  act(() =>
+    menuRoot.render(
+      <SettingsProvider>
+        <AppearanceMenu theme="dark" onTheme={() => {}} passActive />
+      </SettingsProvider>,
+    ),
+  );
+  await settle();
+  const activeMenuText = menuHost.textContent ?? "";
+  check(
+    /SEASONAL/.test(activeMenuText) && !/TEMPORAL/i.test(activeMenuText),
+    "AppearanceMenu uses English SEASONAL heading when pass theme is active",
+  );
   act(() => menuRoot.unmount());
 
   const feedHost = document.createElement("div");

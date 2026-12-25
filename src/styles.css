@@ -60,10 +60,6 @@
   background: var(--bg);
   color: var(--text);
 }
-/* The active pass tints the whole page from its own season accent. Neutral
-   surfaces stay near-grey so scores, rarities and auras keep their contrast;
-   the seasonal hue arrives through --pass-accent mixes rather than a hand-picked
-   palette per season. */
 :root[data-pass-theme],
 :root[data-theme="dark"][data-pass-theme] {
   --pass-accent: var(--season-accent, #ff9f1c);
@@ -1250,11 +1246,6 @@ footer button:hover,
 .footer-discord:hover {
   color: var(--text);
 }
-/* Sits beside the wordmark, raised to the title line instead of centred on the
-   two-line block, so it reads as part of the logo rather than a stray icon. */
-/* The wordmark and its Discord mark are one unit, so the gap between the title
-   and the logo is owned by .brand-lockup instead of by negative margins that
-   drift at each breakpoint. */
 .brand-lockup {
   display: inline-flex;
   align-items: center;
@@ -2263,10 +2254,6 @@ footer button:hover,
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
-  /* On phones the title stays optically centred in the header. The lockup is
-     centred as a group, then the Discord mark is pulled back out of that
-     centring with a transform (not absolute positioning), so the wordmark
-     itself lands on the centre line and the mark sits just left of it. */
   .header-left {
     grid-column: 2;
     justify-content: center;

@@ -80,11 +80,13 @@ function SkillCircle({
   draggable = false,
   isDragging = false,
   isDropTarget = false,
+  groupTargets = [],
   onDragStartSkill,
   onDragEndSkill,
   onDragOverSkill,
   onDragLeaveSkill,
   onDropOnSkill,
+  onQuickGroup,
   onRemoveFromGroup,
 }) {
   const petName = skill.definition.petId
@@ -196,6 +198,24 @@ function SkillCircle({
         {draggable && (
           <span className="skill-tooltip-meta">
             Drag onto another skill to group
+          </span>
+        )}
+        {onQuickGroup && groupTargets.length > 0 && (
+          <span className="skill-tooltip-group-actions">
+            {groupTargets.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                className="skill-tooltip-group-btn"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onQuickGroup(skill.id, option.target);
+                }}
+              >
+                <Layers size={10} aria-hidden="true" />
+                <span>{option.label}</span>
+              </button>
+            ))}
           </span>
         )}
         <span className="skill-tooltip-state">
@@ -683,7 +703,6 @@ export default function SkillBar({
   );
   const looseSkillMap = new Map(allLooseSkills.map((s) => [s.id, s]));
 
-  // Active custom groups are groups that have >= 2 currently equipped loose skills
   const activeCustomGroups = [];
   const groupedSkillIds = new Set();
   for (const group of savedGroups) {
@@ -798,34 +817,53 @@ export default function SkillBar({
             }
           />
         ))}
-        {ungroupedLooseSkills.map((skill) => (
-          <SkillCircle
-            key={skill.id}
-            skill={skill}
-            active={firingSet.has(skill.id)}
-            draggable={allLooseSkills.length >= 2}
-            isDragging={draggedSkillId === skill.id}
-            isDropTarget={
-              dropTarget === `skill:${skill.id}` && draggedSkillId !== skill.id
-            }
-            onDragStartSkill={(id) => setDraggedSkillId(id)}
-            onDragEndSkill={() => {
-              setDraggedSkillId("");
-              setDropTarget("");
-            }}
-            onDragOverSkill={(tid) => {
-              if (draggedSkillId && draggedSkillId !== tid) {
-                setDropTarget(`skill:${tid}`);
+        {ungroupedLooseSkills.map((skill) => {
+          const groupTargets = [
+            ...activeCustomGroups.map((group) => ({
+              key: `group:${group.id}`,
+              label: `Add to ${group.name}`,
+              target: { kind: "group", groupId: group.id },
+            })),
+            ...ungroupedLooseSkills
+              .filter((other) => other.id !== skill.id)
+              .map((other) => ({
+                key: `skill:${other.id}`,
+                label: `Group with ${other.name}`,
+                target: { kind: "skill", skillId: other.id },
+              })),
+          ];
+          return (
+            <SkillCircle
+              key={skill.id}
+              skill={skill}
+              active={firingSet.has(skill.id)}
+              draggable={allLooseSkills.length >= 2}
+              isDragging={draggedSkillId === skill.id}
+              isDropTarget={
+                dropTarget === `skill:${skill.id}` &&
+                draggedSkillId !== skill.id
               }
-            }}
-            onDragLeaveSkill={(tid) => {
-              if (dropTarget === `skill:${tid}`) setDropTarget("");
-            }}
-            onDropOnSkill={(incomingId, tid) =>
-              handleDropAction(incomingId, { kind: "skill", skillId: tid })
-            }
-          />
-        ))}
+              groupTargets={groupTargets}
+              onDragStartSkill={(id) => setDraggedSkillId(id)}
+              onDragEndSkill={() => {
+                setDraggedSkillId("");
+                setDropTarget("");
+              }}
+              onDragOverSkill={(tid) => {
+                if (draggedSkillId && draggedSkillId !== tid) {
+                  setDropTarget(`skill:${tid}`);
+                }
+              }}
+              onDragLeaveSkill={(tid) => {
+                if (dropTarget === `skill:${tid}`) setDropTarget("");
+              }}
+              onDropOnSkill={(incomingId, tid) =>
+                handleDropAction(incomingId, { kind: "skill", skillId: tid })
+              }
+              onQuickGroup={(srcId, target) => handleDropAction(srcId, target)}
+            />
+          );
+        })}
         <GroupCircles
           stackId="pet"
           label="Pet"

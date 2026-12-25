@@ -25,8 +25,6 @@ export const defaultSettings = {
   confirmPurchases: true,
 
   autoRollDefault: false,
-  // Offline rewards can arrive as a full-screen summary or as a quiet toast.
-  // Both credit exactly the same rolls; only the presentation differs.
   offlineSummary: "full",
   skillGroups: [],
 };

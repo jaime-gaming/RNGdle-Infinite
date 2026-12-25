@@ -454,9 +454,6 @@
   }
 }
 
-/* Pass missions live here now, in their own section under the tasks. They
-   reuse the task card so both lists read the same; the section header and the
-   BPEP chip are the only pass-specific pieces. */
 .task-pass {
   display: flex;
   flex-direction: column;
@@ -507,7 +504,6 @@
 .task-group-pass .task-group-head {
   margin-bottom: 10px;
 }
-/* A pass card says BPEP next to its own chip, in the same voice as EP. */
 .task-reward-pass {
   color: var(--secondary);
   border-color: color-mix(in srgb, var(--secondary) 35%, var(--border));
@@ -558,7 +554,6 @@
   }
 }
 
-/* A pass milestone can carry a consumable boost next to its BPEP. */
 .task-reward-pass:has(.task-reward-boost) {
   display: inline-flex;
   flex-direction: column;

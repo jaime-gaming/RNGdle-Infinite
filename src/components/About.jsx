@@ -54,8 +54,9 @@ export default function About({ navigate, progress }) {
       points: [
         "Daily and weekly tasks reward EP. Claim them before they reset; calendar tasks use UTC.",
         "The Battle Pass runs in named seasons with individually scheduled end dates. Missions pay BPEP, rewards are visible, and the optional premium track is bought with EP. Rebirth never resets it.",
+        "Shop → Chests lets you spend EP or open banked pass and drop chests for one 6-digit number at or above the chest's floor and one reward, with full odds published in-game.",
         "Set a shop goal to track a purchase without spending EP. Skills charge through play; equip the ones you want for the next draw.",
-        "Bookmark up to ten rolls in History to display them on your profile. Déjà Vu marks a repeated number, not a higher rarity or an extra reward.",
+        "Bookmark up to 25 rolls in History to display them on your profile (ten shown at first, expandable to all 25). Déjà Vu marks a repeated number, not a higher rarity or an extra reward.",
         `${PETS.length} companions boost the EP you bank. Auras are cosmetic, and upgrades never change the odds.`,
         showsRebirth
           ? "Rebirth starts a new run for permanent bonuses; your auras, pass rewards and Battle Pass season stay."

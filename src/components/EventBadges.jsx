@@ -119,7 +119,7 @@ export function EventBadgePill({ badge, compact = false }) {
     <span
       className={`event-badge-pill is-crest-${badge.key}${compact ? " is-compact" : ""}`}
       data-event-badge={badge.id}
-      title={`${badge.label} — verified participant`}
+      title={`${badge.label} · verified participant`}
       style={{
         "--ev-accent": badge.accent,
         "--ev-tint": badge.tint,

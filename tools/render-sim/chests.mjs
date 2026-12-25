@@ -6,6 +6,7 @@ import ChestOddsPage from "../../src/components/ChestOddsPage.jsx";
 import ChestsShelf from "../../src/components/ChestsShelf.jsx";
 import ChestOpening from "../../src/components/ChestOpening.jsx";
 import ChestUpgrade from "../../src/components/ChestUpgrade.jsx";
+import SkillBar from "../../src/components/SkillBar.jsx";
 import {
   CHESTS,
   CHEST_AURAS,
@@ -166,7 +167,20 @@ export async function run() {
       (
         shelfHost.querySelector('[data-odds-tier="common"]')?.textContent ?? ""
       ).includes("Below"),
-    "ChestOddsPage inspector highlights net per-open odds and floor lockouts",
+    "ChestOddsPage inspector highlights drop chances per open and floor lockouts",
+  );
+  const seasonalOverviewChip = shelfHost.querySelector(
+    '[data-testid="odds-seasonal-overview"] .odds-focus-chip',
+  );
+  act(() => seasonalOverviewChip?.click());
+  await settle();
+  check(
+    Boolean(shelfHost.querySelector('[data-testid="odds-inspector-banner"]')) &&
+      (
+        shelfHost.querySelector('[data-testid="odds-inspector-banner"]')
+          ?.textContent ?? ""
+      ).includes("Upgradable Season 3 Chest"),
+    "clicking a Season 3 chest card on the Shop tab switches to the Season 3 tables and inspects it",
   );
   act(() => shelfRoot.unmount());
 
@@ -467,5 +481,41 @@ export async function run() {
 
   act(() => upgRoot.unmount());
   act(() => openRoot.unmount());
+
+  const skillHost = document.createElement("div");
+  document.body.append(skillHost);
+  const skillRoot = createRoot(skillHost);
+  act(() =>
+    skillRoot.render(
+      <SettingsProvider>
+        <SkillBar
+          progress={{
+            ...emptyProgress(),
+            profile: { id: "p-skill", username: "grouptester", createdAt: 1 },
+            owned: ["skill-bay-1", "surge", "trail"],
+            skills: ["surge", "trail"],
+            equippedSkills: ["surge", "trail"],
+          }}
+        />
+      </SettingsProvider>,
+    ),
+  );
+  await settle();
+  const quickGroupBtn = skillHost.querySelector(
+    '[data-skill="surge"] .skill-tooltip-group-btn',
+  );
+  check(
+    Boolean(quickGroupBtn) &&
+      /Group with/i.test(quickGroupBtn?.textContent ?? ""),
+    "SkillBar renders accessible touch/keyboard quick-group buttons",
+  );
+  act(() => quickGroupBtn?.click());
+  await settle();
+  check(
+    skillHost.querySelectorAll(".skill-stack.is-custom-group").length === 1,
+    "clicking a quick-group button creates a custom skill group without drag-and-drop",
+  );
+  act(() => skillRoot.unmount());
+
   return results;
 }

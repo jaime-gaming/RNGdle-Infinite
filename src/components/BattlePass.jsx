@@ -154,8 +154,6 @@ export default function BattlePass({
   const claimedCount = (pass.claimed ?? []).length;
   const trackSlots = BATTLE_PASS_LEVELS * (pass.premium ? 2 : 1);
   const archive = [...(pass.archive ?? [])].reverse();
-  // A boost window is short, so it needs its own second-by-second clock: the
-  // shared page clock only ticks every thirty seconds.
   const [tick, setTick] = useState(now);
   const running = activeBoosts(pass.boosts, Math.max(now, tick));
   useEffect(() => {
@@ -207,7 +205,9 @@ export default function BattlePass({
         }`
       : inspectedDefinition.kind === "chest"
         ? inspectedChest?.seasonal
-          ? `Banks a pass-exclusive ${inspectedChest.name}. Cannot be bought with EP. Draws a ${tierLabel(inspectedChest.minTier)}+ 6-digit number with Season ${inspectedChest.seasonNumber} rewards and a chance at this season's pass auras. Stays banked across Rebirth.`
+          ? inspectedChest.upgradable
+            ? `Banks a pass-exclusive ${inspectedChest.name}. Cannot be bought with EP. Enters a 4-strike forge (Common to Rare or Epic) before drawing one 6-digit number with Season ${inspectedChest.seasonNumber} rewards and a chance at this season's pass auras. Stays banked across Rebirth.`
+            : `Banks a pass-exclusive ${inspectedChest.name}. Cannot be bought with EP. Draws a ${tierLabel(inspectedChest.minTier)}+ 6-digit number with Season ${inspectedChest.seasonNumber} rewards and a chance at this season's pass auras. Stays banked across Rebirth.`
           : `Banks a free ${inspectedChest?.name ?? inspectedDefinition.name}. Open it anytime; free chests stay banked across Rebirth.`
         : (inspectedCosmetic?.description ?? "A permanent cosmetic reward.")
     : "";
@@ -433,10 +433,10 @@ export default function BattlePass({
             <Crown size={16} aria-hidden="true" /> Premium track
           </h3>
           <p>
-            Optional, purchased in Shop with EP. Earn extra EP, double boost
+            Optional, unlocked in Shop with EP. Adds extra EP, double boost
             charges at levels 5, 8, 15, 18, 25 and 28,{" "}
-            {rewards[19].premium.name} at level 20 and{" "}
-            {rewards[29].premium.name} at level 30. Claimed cosmetics stay
+            {rewards[19].premium.name} at level 20, and six bonus{" "}
+            {rewards[29].premium.name}s across the track. Claimed cosmetics stay
             yours.
           </p>
         </div>
@@ -459,9 +459,9 @@ export default function BattlePass({
         <div className="pass-track-head">
           <h3>Reward track</h3>
           <span>
-            Inspect any reward for details. Claim each one once; levels 10 and
-            20 carry the season auras, and pass chests stay exclusive to this
-            season.
+            Inspect any reward for details. Claim each stop once; levels 10 and
+            20 grant the season auras directly, and pass chests can also drop
+            them.
           </span>
         </div>
         <div className="pass-track-legend" aria-hidden="true">
@@ -713,7 +713,7 @@ export default function BattlePass({
                       ended
                         ? "The season is closed."
                         : charges < 1
-                          ? "Earn a charge at level 5, 15, 25 or 28."
+                          ? "Earn charges at levels 5, 8, 15, 18, 25 and 28, from chests, or buy one below."
                           : queueFull
                             ? "The queue is full. Let a window finish first."
                             : windows.length

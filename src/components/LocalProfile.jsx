@@ -69,7 +69,7 @@ const NAME_PARTS = [
   ["Comet", "Otter", "Pigeon", "Cipher", "Marble", "Falcon", "Ember", "Badger"],
 ];
 const PUBLIC_PROFILE_FIELDS =
-  "your username, description and avatar; profile creation and update dates; your best roll (number, tier, EP and date); up to ten pinned rolls (number, tier and EP); total rolls and all-time EP; badges discovered (out of the total); rebirth and prestige counts; your favorite roll tier, aura and companion.";
+  "your username, description and avatar; profile creation and update dates; your best roll (number, tier, EP and date); up to 25 pinned rolls (number, tier and EP); total rolls and all-time EP; badges discovered (out of the total); rebirth and prestige counts; your favorite roll tier, aura and companion.";
 function suggestName() {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   return `${pick(NAME_PARTS[0])}${pick(NAME_PARTS[1])}${Math.floor(
@@ -872,8 +872,8 @@ export default function LocalProfile({
                 </label>
                 <p className="profile-event-hint">
                   New personal-best rolls share automatically with your Cloud
-                  Account using your RNGdle profile name — adding a Discord
-                  username badge is completely optional.
+                  Account using your RNGdle profile name. Adding a Discord
+                  username badge is optional.
                 </p>
                 {discordNote && (
                   <p className="profile-description-note" role="status">

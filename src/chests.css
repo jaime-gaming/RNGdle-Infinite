@@ -2708,7 +2708,6 @@
   opacity: 0.98;
 }
 
-/* Clipping well anchored along the open chest mouth so the reward visibly rises out from INSIDE the chest cavity */
 .chest-reward-well {
   position: absolute;
   left: -40px;

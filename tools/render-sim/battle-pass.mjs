@@ -76,6 +76,11 @@ export async function run() {
   );
   check(!/First Light/i.test(text), "retired Season 1 name is absent");
   check(!/RNGmas 2026/i.test(text), "retired Season 2 name is absent");
+  check(
+    /six bonus Upgradable Season 3 Chests/i.test(text) &&
+      /pass chests can also drop them/i.test(text),
+    "Premium card and reward track header describe Season 3 bonus chests and aura drops",
+  );
 
   const claim = [...host.querySelectorAll("button")].find((button) =>
     /^Claim( |$)/i.test(button.textContent?.trim() ?? ""),

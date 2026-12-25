@@ -309,7 +309,6 @@
 .pass-level + .pass-level {
   margin-top: 8px;
 }
-/* The track reads top to bottom: level 1 at the top, level 30 at the bottom. */
 .pass-track-grid {
   display: grid;
   gap: 8px;
@@ -623,7 +622,6 @@
   font-weight: 600;
   color: color-mix(in srgb, var(--pass-accent) 75%, var(--secondary));
 }
-/* A long reward line (EP plus a boost) wraps instead of widening the row. */
 .pass-reward-ep,
 .pass-reward-name {
   flex-wrap: wrap;
@@ -672,7 +670,6 @@
 }
 .pass-boost-mult.is-on {
   border-color: color-mix(in srgb, var(--pass-accent) 55%, var(--border));
-  /* The month accent is pale, so the text keeps the ink colour. */
   color: var(--text);
   background: color-mix(in srgb, var(--pass-accent) 16%, var(--surface));
   font-weight: 700;
@@ -865,8 +862,6 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  /* On a phone the level number sits on the top-left corner and both track
-     halves share the column to its right, so nothing hangs outside the card. */
   .pass-level {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 2px 10px;
@@ -923,10 +918,6 @@
   }
 }
 
-/* The pass theme follows the live season: every colour here is mixed from
-   --season-accent (set from the season record in main.jsx), so a new season
-   looks like itself without editing this file. Percentages are the contrast
-   budget that keeps light and dark both readable. */
 :root[data-pass-theme] {
   --pass-accent: var(--season-accent, #ff9f1c);
   --pass-accent-ink: color-mix(in srgb, var(--pass-accent) 68%, #fff6e5);

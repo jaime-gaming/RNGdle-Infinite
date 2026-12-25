@@ -220,7 +220,6 @@ export default function ChestArt({
         fill={`url(#${uid}-trim)`}
       />
 
-      {/* Body lock socket so the clasp overlaps cleanly and separates when the lid lifts */}
       <rect
         x="97"
         y="86"
