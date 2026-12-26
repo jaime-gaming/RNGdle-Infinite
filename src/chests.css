@@ -3604,20 +3604,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 8px 18px;
+  gap: 12px;
+  padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(12, 8, 4, 0.72);
-  border: 1px solid rgba(255, 209, 102, 0.25);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  background: color-mix(in srgb, var(--surface) 84%, #0f0a06);
+  border: 1.5px solid color-mix(in srgb, var(--co-tier) 42%, var(--border));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
 }
 
 .chest-upgrade-dot {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid
+    color-mix(in srgb, var(--text) 32%, rgba(255, 255, 255, 0.42));
+  background: rgba(255, 255, 255, 0.14);
   transition:
     transform 0.25s cubic-bezier(0.2, 1.4, 0.35, 1),
     background 0.25s ease,
@@ -3626,13 +3627,14 @@
 }
 
 .chest-upgrade-dot.is-next {
-  border-color: #ffd166;
-  box-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.22);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.65);
 }
 
 .chest-upgrade-dot.is-hit {
-  transform: scale(1.2);
-  border-color: #fff;
+  transform: scale(1.18);
+  border-color: #f8fafc;
   background: #cbd5e1;
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
 }
@@ -3647,6 +3649,18 @@
   background: #a855f7;
   border-color: #d8b4fe;
   box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
+}
+
+.chest-upgrade-dot.is-hit.is-upgraded.is-tier-mythic {
+  background: #f59e0b;
+  border-color: #fde68a;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.9);
+}
+
+.chest-upgrade-dot.is-hit.is-upgraded.is-tier-godly {
+  background: #ef4444;
+  border-color: #fecaca;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.92);
 }
 
 .chest-upgrade-actions {
@@ -3818,6 +3832,20 @@
   }
   .chest-digit-window {
     height: clamp(66px, 13dvh, 98px);
+  }
+  .chest-upgrade-center {
+    gap: 8px;
+  }
+  .chest-upgrade-vault .chest-vault-lid {
+    height: clamp(58px, 10.5dvh, 84px);
+  }
+  .chest-upgrade-vault .chest-vault-cavity {
+    top: calc(clamp(58px, 10.5dvh, 84px) - 18px);
+    height: 26px;
+  }
+  .chest-upgrade-anvil-plate {
+    min-height: 52px;
+    padding: 8px 14px;
   }
 }
 

@@ -9,7 +9,7 @@ export const CHANGELOG = [
       "online rolls can drop rare banked Shop and active-season chests (0.65% combined in season); offline rolls never drop chests.",
       "active RNGmas 2026 and NYE 2026 retire; earned cosmetics, companion skins, Frostbound aura and past history remain intact.",
       "daily and weekly task pools expand to 25 metrics with new icons, rebalanced payouts, fairer heavy targets and updated Rebirth steps.",
-      "history holds 20,000 entries (rngvault4) with collapsible offline roll batches, slim task/shop rows and category cleanup tools.",
+      "history holds 25,000 entries (rngvault4) with collapsible offline roll batches, slim task/shop rows, event filters and category cleanup tools.",
       "profiles add verified event crests next to your name, optional Discord badges and auto Cloud personal-best Discord shares.",
     ],
   },

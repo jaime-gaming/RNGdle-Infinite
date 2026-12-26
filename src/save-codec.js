@@ -17,6 +17,17 @@ const BASE85_VALUES = new Int16Array(128).fill(-1);
 for (let index = 0; index < BASE85_ALPHABET.length; index++)
   BASE85_VALUES[BASE85_ALPHABET.charCodeAt(index)] = index;
 
+let BASE92_ALPHABET = "";
+for (let code = 33; code <= 126; code++) {
+  if (code === 34 || code === 92) continue;
+  BASE92_ALPHABET += String.fromCharCode(code);
+}
+const BASE92_BASE = BASE92_ALPHABET.length;
+const BASE92_THRESHOLD = BASE92_BASE * BASE92_BASE - 8192;
+const BASE92_VALUES = new Int16Array(128).fill(-1);
+for (let index = 0; index < BASE92_BASE; index++)
+  BASE92_VALUES[BASE92_ALPHABET.charCodeAt(index)] = index;
+
 const SAVE_KEYS = [
   "id",
   "type",
@@ -66,6 +77,18 @@ const V4_EXTRA_KEYS = [
   "bpep",
   "passEP",
   "flywheel",
+  "taskId",
+  "cadence",
+  "missionId",
+  "price",
+  "pity",
+  "pendingChestUpgrade",
+  "finalChestId",
+  "finalTier",
+  "removedTotals",
+  "overflow",
+  "overflowChests",
+  "rngweenAt",
 ];
 
 function buildKeyMaps(list) {
@@ -115,9 +138,14 @@ const ROLL_ALLOWED_KEYS = new Set([
   "draws",
   "with",
   "source",
+  "flywheel",
+  "rngweenAt",
+  "offline",
 ]);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID_V4_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const DATA_URI_RE =
   /^(data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,)([A-Za-z0-9+/=]+)$/;
 const HEX = Array.from({ length: 256 }, (_, value) =>
@@ -134,6 +162,9 @@ const OPT_SKILLS = 1 << 6;
 const OPT_DRAWS = 1 << 7;
 const OPT_WITH = 1 << 8;
 const OPT_SOURCE = 1 << 9;
+const OPT_FLYWHEEL = 1 << 10;
+const OPT_RNGWEEN_AT = 1 << 11;
+const OPT_OFFLINE = 1 << 12;
 
 const FORBIDDEN_SAVE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_REMAP_DEPTH = 32;
@@ -201,6 +232,89 @@ function fromBase85(text) {
     output[target + 3] = value & 0xff;
   }
   return output.subarray(0, byteLength);
+}
+
+function toBase92(bytes) {
+  let bitBuf = 0;
+  let bitCount = 0;
+  let data = "";
+  for (let i = 0; i < bytes.length; i++) {
+    bitBuf |= bytes[i] << bitCount;
+    bitCount += 8;
+    if (bitCount > 13) {
+      let value = bitBuf & 8191;
+      if (value < BASE92_THRESHOLD) {
+        value = bitBuf & 16383;
+        bitBuf >>>= 14;
+        bitCount -= 14;
+      } else {
+        bitBuf >>>= 13;
+        bitCount -= 13;
+      }
+      data +=
+        BASE92_ALPHABET[value % BASE92_BASE] +
+        BASE92_ALPHABET[(value / BASE92_BASE) | 0];
+    }
+  }
+  if (bitCount > 0) {
+    data += BASE92_ALPHABET[bitBuf % BASE92_BASE];
+    if (bitCount > 6 || bitBuf >= BASE92_BASE) {
+      data += BASE92_ALPHABET[(bitBuf / BASE92_BASE) | 0];
+    }
+  }
+  return `${bytes.length.toString(36)};${data}`;
+}
+
+function fromBase92(text) {
+  const separator = text.indexOf(";");
+  if (separator < 1) return null;
+  const lengthText = text.slice(0, separator);
+  if (!/^[0-9a-z]+$/.test(lengthText)) return null;
+  const byteLength = Number.parseInt(lengthText, 36);
+  if (
+    !Number.isSafeInteger(byteLength) ||
+    byteLength < 1 ||
+    byteLength > MAX_PACKED_SAVE_CHARS
+  )
+    return null;
+  const data = text.slice(separator + 1);
+  const output = new Uint8Array(byteLength);
+  let pos = 0;
+  let bitBuf = 0;
+  let bitCount = 0;
+  let pairVal = -1;
+  for (let i = 0; i < data.length; i++) {
+    const code = data.charCodeAt(i);
+    if (code >= 128 || BASE92_VALUES[code] < 0) return null;
+    const digit = BASE92_VALUES[code];
+    if (pairVal < 0) {
+      pairVal = digit;
+    } else {
+      pairVal += digit * BASE92_BASE;
+      bitBuf |= pairVal << bitCount;
+      bitCount += (pairVal & 8191) < BASE92_THRESHOLD ? 14 : 13;
+      while (bitCount >= 8) {
+        if (pos >= byteLength) return null;
+        output[pos++] = bitBuf & 0xff;
+        bitBuf >>>= 8;
+        bitCount -= 8;
+      }
+      pairVal = -1;
+    }
+  }
+  if (pairVal > -1) {
+    if (pos >= byteLength) return null;
+    output[pos++] = (bitBuf | (pairVal << bitCount)) & 0xff;
+  }
+  if (pos !== byteLength) return null;
+  return output;
+}
+
+function decodeV4Transport(text) {
+  const colon = text.indexOf(":");
+  const semi = text.indexOf(";");
+  if (semi > 0 && (colon < 0 || semi < colon)) return fromBase92(text);
+  return fromBase85(text);
 }
 
 function remapSaveKeys(value, direction, maps = legacyKeys, depth = 0) {
@@ -393,6 +507,36 @@ function bytesToUuid(buf, offset) {
   );
 }
 
+function writeUuidV4Bits(uuid, bitBuf, bitPos) {
+  const bytes = new Uint8Array(16);
+  uuidToBytes(uuid, bytes, 0);
+  for (let b = 0; b < 6; b++) bitPos = writeBits(bitBuf, bitPos, bytes[b], 8);
+  bitPos = writeBits(bitBuf, bitPos, bytes[6] & 0x0f, 4);
+  bitPos = writeBits(bitBuf, bitPos, bytes[7], 8);
+  bitPos = writeBits(bitBuf, bitPos, bytes[8] & 0x3f, 6);
+  for (let b = 9; b < 16; b++) bitPos = writeBits(bitBuf, bitPos, bytes[b], 8);
+  return bitPos;
+}
+
+function readUuidV4Bits(bitBuf, bitPos) {
+  const bytes = new Uint8Array(16);
+  for (let b = 0; b < 6; b++) {
+    bytes[b] = readBits(bitBuf, bitPos, 8);
+    bitPos += 8;
+  }
+  bytes[6] = 0x40 | readBits(bitBuf, bitPos, 4);
+  bitPos += 4;
+  bytes[7] = readBits(bitBuf, bitPos, 8);
+  bitPos += 8;
+  bytes[8] = 0x80 | readBits(bitBuf, bitPos, 6);
+  bitPos += 6;
+  for (let b = 9; b < 16; b++) {
+    bytes[b] = readBits(bitBuf, bitPos, 8);
+    bitPos += 8;
+  }
+  return { uuid: bytesToUuid(bytes, 0), bitPos };
+}
+
 function isNonNegSafeInt(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
@@ -440,6 +584,9 @@ function isPackableRoll(entry) {
   if ("draws" in entry && !isNonNegSafeInt(entry.draws)) return false;
   if ("with" in entry && typeof entry.with !== "string") return false;
   if ("source" in entry && typeof entry.source !== "string") return false;
+  if ("flywheel" in entry && typeof entry.flywheel !== "string") return false;
+  if ("rngweenAt" in entry && !isNonNegSafeInt(entry.rngweenAt)) return false;
+  if ("offline" in entry && typeof entry.offline !== "boolean") return false;
   return true;
 }
 
@@ -589,6 +736,18 @@ function encodeHistoryColumnar(writer, history) {
     if ("source" in e) {
       mask |= OPT_SOURCE;
       optDataWriter.varuint(internStr(e.source));
+    }
+    if ("flywheel" in e) {
+      mask |= OPT_FLYWHEEL;
+      optDataWriter.varuint(internStr(e.flywheel));
+    }
+    if ("rngweenAt" in e) {
+      mask |= OPT_RNGWEEN_AT;
+      optDataWriter.varuint(e.rngweenAt);
+    }
+    if ("offline" in e) {
+      mask |= OPT_OFFLINE;
+      optDataWriter.u8(e.offline ? 1 : 0);
     }
     optMaskWriter.varuint(mask);
   }
@@ -748,6 +907,379 @@ function decodeHistoryColumnar(reader) {
           : optDataReader.str(1024);
     }
     if (mask & OPT_SOURCE) vals.source = getStr(optDataReader.varuint());
+    if (mask & OPT_FLYWHEEL) vals.flywheel = getStr(optDataReader.varuint());
+    if (mask & OPT_RNGWEEN_AT) vals.rngweenAt = optDataReader.varuint();
+    if (mask & OPT_OFFLINE) vals.offline = optDataReader.u8() === 1;
+
+    const row = Object.create(null);
+    for (let k = 0; k < order.length; k++) {
+      const key = order[k];
+      if (key in vals) row[key] = vals[key];
+    }
+    history[i] = row;
+    rollIdx++;
+  }
+  return history;
+}
+
+function encodeHistoryColumnarV2(writer, history) {
+  const rowCount = history.length;
+  writer.varuint(rowCount);
+
+  const kindBits = new Uint8Array(Math.ceil(rowCount / 8));
+  const rolls = [];
+  const fallbacks = [];
+  for (let i = 0; i < rowCount; i++) {
+    const entry = history[i];
+    if (isPackableRoll(entry)) {
+      kindBits[i >> 3] |= 1 << (i & 7);
+      rolls.push(entry);
+    } else {
+      fallbacks.push(entry);
+    }
+  }
+
+  const keyOrders = [];
+  const keyOrderMap = new Map();
+  const strDict = [];
+  const strMap = new Map();
+  const internStr = (text) => {
+    const existing = strMap.get(text);
+    if (existing !== undefined) return existing;
+    const next = strDict.length;
+    strDict.push(text);
+    strMap.set(text, next);
+    return next;
+  };
+  const internOrder = (keys) => {
+    const sig = keys.join(",");
+    const existing = keyOrderMap.get(sig);
+    if (existing !== undefined) return existing;
+    const next = keyOrders.length;
+    keyOrders.push(keys);
+    keyOrderMap.set(sig, next);
+    return next;
+  };
+
+  // Pre-seed strDict with the most frequent badge strings across rolls so
+  // common badge combinations fit in a compact 1-byte bitmask.
+  const badgeFreq = new Map();
+  for (let i = 0; i < rolls.length; i++) {
+    const list = rolls[i].badges;
+    for (let b = 0; b < list.length; b++) {
+      const id = list[b];
+      badgeFreq.set(id, (badgeFreq.get(id) ?? 0) + 1);
+    }
+  }
+  const topBadges = [...badgeFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 7)
+    .map(([id]) => id);
+  for (const id of topBadges) internStr(id);
+
+  const rollCount = rolls.length;
+  const idKindBits = new Uint8Array(Math.ceil(rollCount / 8));
+  const uuidV4List = [];
+  const otherIdWriter = new ByteWriter(64);
+  const orderWriter = new ByteWriter(Math.max(16, rollCount));
+  const atWriter = new ByteWriter(Math.max(16, rollCount * 2));
+  const numBits = new Uint8Array(Math.ceil((rollCount * 20) / 8));
+  const tierBits = new Uint8Array(Math.ceil((rollCount * 3) / 8));
+  const epWriter = new ByteWriter(Math.max(16, rollCount * 2));
+  const badgeWriter = new ByteWriter(Math.max(16, rollCount));
+  const optMaskWriter = new ByteWriter(Math.max(16, rollCount));
+  const optDataWriter = new ByteWriter(64);
+
+  let prevAt = 0;
+  let numBitPos = 0;
+  let tierBitPos = 0;
+  for (let i = 0; i < rollCount; i++) {
+    const e = rolls[i];
+    if (UUID_V4_RE.test(e.id)) {
+      idKindBits[i >> 3] |= 1 << (i & 7);
+      uuidV4List.push(e.id);
+    } else {
+      otherIdWriter.str(e.id);
+    }
+    orderWriter.varuint(internOrder(Object.keys(e)));
+    atWriter.varsint(e.at - prevAt);
+    prevAt = e.at;
+    numBitPos = writeBits(numBits, numBitPos, e.number, 20);
+    tierBitPos = writeBits(tierBits, tierBitPos, TIER_INDEX.get(e.tier), 3);
+    epWriter.varuint(e.ep);
+
+    // Compact badge encoding: if all badges are distinct, ordered, and within
+    // strDict[0..6], store 1 byte `(mask << 1) | 1`. Otherwise `(len << 1)` + varuints.
+    let canBitmask = e.badges.length <= 7;
+    let bmask = 0;
+    let prevIdx = -1;
+    if (canBitmask) {
+      for (let b = 0; b < e.badges.length; b++) {
+        const idx = internStr(e.badges[b]);
+        if (idx >= 7 || idx <= prevIdx) {
+          canBitmask = false;
+          break;
+        }
+        bmask |= 1 << idx;
+        prevIdx = idx;
+      }
+    }
+    if (canBitmask) {
+      badgeWriter.u8((bmask << 1) | 1);
+    } else {
+      badgeWriter.varuint(e.badges.length * 2);
+      for (let b = 0; b < e.badges.length; b++)
+        badgeWriter.varuint(internStr(e.badges[b]));
+    }
+
+    let mask = 0;
+    if ("bpep" in e) {
+      mask |= OPT_BPEP;
+      optDataWriter.varuint(e.bpep);
+    }
+    if ("passEP" in e) {
+      mask |= OPT_PASS_EP;
+      optDataWriter.varuint(e.passEP);
+    }
+    if ("petBonus" in e) {
+      mask |= OPT_PET_BONUS;
+      optDataWriter.varuint(e.petBonus);
+    }
+    if ("pet" in e) {
+      mask |= OPT_PET;
+      optDataWriter.varuint(internStr(e.pet));
+    }
+    if ("walletBonus" in e) {
+      mask |= OPT_WALLET_BONUS;
+      optDataWriter.varuint(e.walletBonus);
+    }
+    if ("walletMultiplier" in e) {
+      mask |= OPT_WALLET_MULT;
+      optDataWriter.varuint(internStr(JSON.stringify(e.walletMultiplier)));
+    }
+    if ("skills" in e) {
+      mask |= OPT_SKILLS;
+      optDataWriter.varuint(e.skills.length);
+      for (let s = 0; s < e.skills.length; s++)
+        optDataWriter.varuint(internStr(e.skills[s]));
+    }
+    if ("draws" in e) {
+      mask |= OPT_DRAWS;
+      optDataWriter.varuint(e.draws);
+    }
+    if ("with" in e) {
+      mask |= OPT_WITH;
+      if (UUID_V4_RE.test(e.with)) {
+        optDataWriter.u8(2);
+        const uBits = new Uint8Array(16);
+        writeUuidV4Bits(e.with, uBits, 0);
+        optDataWriter.bytes(uBits);
+      } else if (UUID_RE.test(e.with)) {
+        optDataWriter.u8(1);
+        const u = new Uint8Array(16);
+        uuidToBytes(e.with, u, 0);
+        optDataWriter.bytes(u);
+      } else {
+        optDataWriter.u8(0);
+        optDataWriter.str(e.with);
+      }
+    }
+    if ("source" in e) {
+      mask |= OPT_SOURCE;
+      optDataWriter.varuint(internStr(e.source));
+    }
+    if ("flywheel" in e) {
+      mask |= OPT_FLYWHEEL;
+      optDataWriter.varuint(internStr(e.flywheel));
+    }
+    if ("rngweenAt" in e) {
+      mask |= OPT_RNGWEEN_AT;
+      optDataWriter.varuint(e.rngweenAt);
+    }
+    if ("offline" in e) {
+      mask |= OPT_OFFLINE;
+      optDataWriter.u8(e.offline ? 1 : 0);
+    }
+    optMaskWriter.varuint(mask);
+  }
+
+  const uuidBitBytes = new Uint8Array(Math.ceil((uuidV4List.length * 122) / 8));
+  let uuidBitPos = 0;
+  for (let i = 0; i < uuidV4List.length; i++)
+    uuidBitPos = writeUuidV4Bits(uuidV4List[i], uuidBitBytes, uuidBitPos);
+
+  writer.varuint(keyOrders.length);
+  for (const order of keyOrders) writer.str(order.join(","));
+
+  writer.varuint(strDict.length);
+  for (const text of strDict) writer.str(text);
+
+  writer.bytes(kindBits);
+  writer.varuint(rollCount);
+  writer.bytes(idKindBits);
+  writer.varuint(uuidV4List.length);
+  writer.bytes(uuidBitBytes);
+  writer.blob(otherIdWriter.finish());
+  writer.blob(orderWriter.finish());
+  writer.blob(atWriter.finish());
+  writer.bytes(numBits);
+  writer.bytes(tierBits);
+  writer.blob(epWriter.finish());
+  writer.blob(badgeWriter.finish());
+  writer.blob(optMaskWriter.finish());
+  writer.blob(optDataWriter.finish());
+
+  const fallbackJson = fallbacks.length
+    ? strToU8(JSON.stringify(remapSaveKeys(fallbacks, "compact", v4Keys)))
+    : new Uint8Array(0);
+  writer.blob(fallbackJson);
+}
+
+function decodeHistoryColumnarV2(reader) {
+  const rowCount = reader.varuint();
+  if (rowCount > MAX_HISTORY_ROWS)
+    throw new Error("History entry count exceeds limit.");
+
+  const keyOrderCount = reader.varuint();
+  if (keyOrderCount > MAX_DICT_ENTRIES)
+    throw new Error("Key order dictionary exceeds limit.");
+  const keyOrders = new Array(keyOrderCount);
+  for (let i = 0; i < keyOrderCount; i++) {
+    const keys = reader.str(512).split(",");
+    for (const key of keys) {
+      if (!ROLL_ALLOWED_KEYS.has(key)) throw new Error("Invalid roll key.");
+    }
+    keyOrders[i] = keys;
+  }
+
+  const strCount = reader.varuint();
+  if (strCount > MAX_DICT_ENTRIES)
+    throw new Error("String dictionary exceeds limit.");
+  const strDict = new Array(strCount);
+  for (let i = 0; i < strCount; i++) strDict[i] = reader.str(4096);
+  const getStr = (index) => {
+    if (index >= strDict.length)
+      throw new Error("Invalid dictionary reference.");
+    return strDict[index];
+  };
+
+  const kindBits = reader.slice(Math.ceil(rowCount / 8));
+  const rollCount = reader.varuint();
+  if (rollCount > rowCount) throw new Error("Invalid roll count.");
+  const idKindBits = reader.slice(Math.ceil(rollCount / 8));
+  const uuidCount = reader.varuint();
+  if (uuidCount > rollCount) throw new Error("Invalid UUID count.");
+  const uuidBitBytes = reader.slice(Math.ceil((uuidCount * 122) / 8));
+  const otherIds = new ByteReader(reader.blob());
+  const orders = new ByteReader(reader.blob());
+  const atReader = new ByteReader(reader.blob());
+  const numBits = reader.slice(Math.ceil((rollCount * 20) / 8));
+  const tierBits = reader.slice(Math.ceil((rollCount * 3) / 8));
+  const epReader = new ByteReader(reader.blob());
+  const badgeReader = new ByteReader(reader.blob());
+  const optMaskReader = new ByteReader(reader.blob());
+  const optDataReader = new ByteReader(reader.blob());
+  const fallbackBytes = reader.blob();
+  const fallbacks = fallbackBytes.length
+    ? remapSaveKeys(JSON.parse(strFromU8(fallbackBytes)), "expand", v4Keys)
+    : [];
+  if (!Array.isArray(fallbacks) || fallbacks.length !== rowCount - rollCount)
+    throw new Error("Fallback row count mismatch.");
+
+  const history = new Array(rowCount);
+  let rollIdx = 0;
+  let uuidIdx = 0;
+  let uuidBitPos = 0;
+  let fbIdx = 0;
+  let prevAt = 0;
+  let numBitPos = 0;
+  let tierBitPos = 0;
+
+  for (let i = 0; i < rowCount; i++) {
+    const isRoll = (kindBits[i >> 3] >>> (i & 7)) & 1;
+    if (!isRoll) {
+      history[i] = fallbacks[fbIdx++];
+      continue;
+    }
+    const isUuid = (idKindBits[rollIdx >> 3] >>> (rollIdx & 7)) & 1;
+    let id;
+    if (isUuid) {
+      if (uuidIdx >= uuidCount) throw new Error("UUID index overflow.");
+      const parsedUuid = readUuidV4Bits(uuidBitBytes, uuidBitPos);
+      id = parsedUuid.uuid;
+      uuidBitPos = parsedUuid.bitPos;
+      uuidIdx++;
+    } else {
+      id = otherIds.str(1024);
+    }
+    const orderIdx = orders.varuint();
+    if (orderIdx >= keyOrders.length) throw new Error("Invalid key order.");
+    const order = keyOrders[orderIdx];
+    const at = prevAt + atReader.varsint();
+    prevAt = at;
+    const number = readBits(numBits, numBitPos, 20);
+    numBitPos += 20;
+    const tierIndex = readBits(tierBits, tierBitPos, 3);
+    tierBitPos += 3;
+    const tier = TIERS[tierIndex];
+    const ep = epReader.varuint();
+
+    const firstBadgeByte = badgeReader.buf[badgeReader.pos];
+    let badges;
+    if (firstBadgeByte !== undefined && (firstBadgeByte & 1) === 1) {
+      badgeReader.u8();
+      const bmask = firstBadgeByte >>> 1;
+      badges = [];
+      for (let bit = 0; bit < 7; bit++) {
+        if ((bmask >>> bit) & 1) badges.push(getStr(bit));
+      }
+    } else {
+      const header = badgeReader.varuint();
+      const badgeCount = header >>> 1;
+      if (badgeCount > 512) throw new Error("Badge list exceeds limit.");
+      badges = new Array(badgeCount);
+      for (let b = 0; b < badgeCount; b++)
+        badges[b] = getStr(badgeReader.varuint());
+    }
+
+    const mask = optMaskReader.varuint();
+    const vals = Object.create(null);
+    vals.id = id;
+    vals.type = "roll";
+    vals.at = at;
+    vals.number = number;
+    vals.tier = tier;
+    vals.ep = ep;
+    vals.badges = badges;
+    if (mask & OPT_BPEP) vals.bpep = optDataReader.varuint();
+    if (mask & OPT_PASS_EP) vals.passEP = optDataReader.varuint();
+    if (mask & OPT_PET_BONUS) vals.petBonus = optDataReader.varuint();
+    if (mask & OPT_PET) vals.pet = getStr(optDataReader.varuint());
+    if (mask & OPT_WALLET_BONUS) vals.walletBonus = optDataReader.varuint();
+    if (mask & OPT_WALLET_MULT)
+      vals.walletMultiplier = Number(getStr(optDataReader.varuint()));
+    if (mask & OPT_SKILLS) {
+      const skillCount = optDataReader.varuint();
+      if (skillCount > 64) throw new Error("Skills list exceeds limit.");
+      const skills = new Array(skillCount);
+      for (let s = 0; s < skillCount; s++)
+        skills[s] = getStr(optDataReader.varuint());
+      vals.skills = skills;
+    }
+    if (mask & OPT_DRAWS) vals.draws = optDataReader.varuint();
+    if (mask & OPT_WITH) {
+      const kind = optDataReader.u8();
+      vals.with =
+        kind === 2
+          ? readUuidV4Bits(optDataReader.slice(16), 0).uuid
+          : kind === 1
+            ? bytesToUuid(optDataReader.slice(16), 0)
+            : optDataReader.str(1024);
+    }
+    if (mask & OPT_SOURCE) vals.source = getStr(optDataReader.varuint());
+    if (mask & OPT_FLYWHEEL) vals.flywheel = getStr(optDataReader.varuint());
+    if (mask & OPT_RNGWEEN_AT) vals.rngweenAt = optDataReader.varuint();
+    if (mask & OPT_OFFLINE) vals.offline = optDataReader.u8() === 1;
 
     const row = Object.create(null);
     for (let k = 0; k < order.length; k++) {
@@ -826,10 +1358,10 @@ function buildV4Payload(raw) {
     const writer = new ByteWriter(
       Math.max(
         1024,
-        (avatarInfo?.raw.length ?? 0) + (parsed.history?.length ?? 0) * 28,
+        (avatarInfo?.raw.length ?? 0) + (parsed.history?.length ?? 0) * 26,
       ),
     );
-    writer.u8(0x42);
+    writer.u8(0x43);
     const flags = (avatarInfo ? 1 : 0) | (hasHistory ? 2 : 0);
     writer.u8(flags);
     writer.blob(
@@ -841,7 +1373,7 @@ function buildV4Payload(raw) {
       writer.blob(avatarInfo.raw);
     }
     if (hasHistory) {
-      encodeHistoryColumnar(writer, parsed.history);
+      encodeHistoryColumnarV2(writer, parsed.history);
     }
     return writer.finish();
   } catch {
@@ -850,7 +1382,7 @@ function buildV4Payload(raw) {
 }
 
 function unpackV4Save(encoded) {
-  const compressed = fromBase85(encoded);
+  const compressed = decodeV4Transport(encoded);
   if (!compressed) return "";
   const bytes = inflateBounded(compressed);
   if (!bytes || !bytes.length) return "";
@@ -865,7 +1397,7 @@ function unpackV4Save(encoded) {
     );
     return raw.length <= MAX_SAVE_OUTPUT_BYTES ? raw : "";
   }
-  if (mode !== 0x42) return "";
+  if (mode !== 0x42 && mode !== 0x43) return "";
   const reader = new ByteReader(bytes);
   reader.u8();
   const flags = reader.u8();
@@ -884,7 +1416,10 @@ function unpackV4Save(encoded) {
     head.profile.avatar = `${prefix}${toBase64(rawAvatar)}${tail}`;
   }
   if (flags & 2) {
-    head.history = decodeHistoryColumnar(reader);
+    head.history =
+      mode === 0x43
+        ? decodeHistoryColumnarV2(reader)
+        : decodeHistoryColumnar(reader);
   }
   const raw = JSON.stringify(head);
   return raw.length <= MAX_SAVE_OUTPUT_BYTES ? raw : "";
@@ -928,13 +1463,9 @@ export function packVaultSave(raw, { level: requestedLevel } = {}) {
       : input.length >= FAST_COMPRESSION_BYTES
         ? 4
         : 6;
-    let packed = `${SAVE_VAULT_TAG}${toBase85(deflateSync(input, { level }))}`;
-    if (
-      !explicitLevel &&
-      level < 9 &&
-      packed.length > HIGH_COMPRESSION_THRESHOLD_CHARS
-    ) {
-      const tighter = `${SAVE_VAULT_TAG}${toBase85(deflateSync(input, { level: 9 }))}`;
+    let packed = `${SAVE_VAULT_TAG}${toBase92(deflateSync(input, { level }))}`;
+    if (level < 9 && packed.length > HIGH_COMPRESSION_THRESHOLD_CHARS) {
+      const tighter = `${SAVE_VAULT_TAG}${toBase92(deflateSync(input, { level: 9 }))}`;
       if (tighter.length < packed.length) packed = tighter;
     }
     return packed;

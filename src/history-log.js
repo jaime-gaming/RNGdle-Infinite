@@ -1,9 +1,9 @@
-export const HISTORY_LIMIT = 20_000;
+export const HISTORY_LIMIT = 25_000;
 
 export const BOOKMARK_LIMIT = 25;
 export const PROFILE_PIN_PREVIEW_LIMIT = 10;
 
-export const HISTORY_WARNING = 17_500;
+export const HISTORY_WARNING = 22_000;
 
 export function isCycleMarker(entry) {
   return (
@@ -21,15 +21,32 @@ const EVENT_HISTORY_TYPES = new Set([
   "sale-reward",
 ]);
 
+function isSeasonalChestRecord(entry) {
+  const chestId = entry?.chestId;
+  return (
+    typeof chestId === "string" &&
+    (chestId.startsWith("chest-s") || chestId.includes("-s3-"))
+  );
+}
+
 export function isEventRecord(entry) {
   const type = entry?.type;
-  return (
-    typeof type === "string" &&
-    (type.startsWith("rngween-") ||
-      type.startsWith("winter-") ||
-      type.startsWith("pass-") ||
-      EVENT_HISTORY_TYPES.has(type))
-  );
+  if (typeof type !== "string") return false;
+  if (
+    type.startsWith("rngween-") ||
+    type.startsWith("winter-") ||
+    type.startsWith("pass-") ||
+    EVENT_HISTORY_TYPES.has(type)
+  ) {
+    return true;
+  }
+  if (
+    (type === "chest-open" || type === "chest-drop") &&
+    isSeasonalChestRecord(entry)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function isKeptEntry(entry, bookmarks = []) {
@@ -152,14 +169,17 @@ const COMPACT_LOG_TYPES = new Set([
   "offline-summary",
 ]);
 
+export function isOfflineRollEntry(entry) {
+  return (
+    entry?.type === "roll" &&
+    (entry.source === "offline" || entry.offline === true)
+  );
+}
+
 export function pruneOfflineRolls(history, bookmarks) {
   const doomed = new Set();
   history.forEach((entry, index) => {
-    if (
-      entry?.type === "roll" &&
-      entry.offline === true &&
-      !isKeptEntry(entry, bookmarks)
-    ) {
+    if (isOfflineRollEntry(entry) && !isKeptEntry(entry, bookmarks)) {
       doomed.add(index);
     }
   });

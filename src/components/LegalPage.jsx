@@ -46,7 +46,7 @@ export default function LegalPage({ page, navigate }) {
             <h2>What is stored</h2>
             <p>
               A local profile, game progress (compressed under the{" "}
-              <code>rngvault4</code> format with up to 20,000 activity history
+              <code>rngvault4</code> format with up to 25,000 activity history
               entries, banked chests, task progress, Battle Pass progress,
               earned cosmetics and keepsakes), appearance choices, settings and
               earlier save copies are stored in this browser. The selected

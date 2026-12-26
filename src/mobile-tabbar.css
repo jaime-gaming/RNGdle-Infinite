@@ -71,9 +71,24 @@
     box-shadow: 0 0 0 2px var(--surface);
     animation: tabbar-dot-pulse 2.2s ease-in-out infinite;
   }
+  :root[data-pass-theme] .mobile-tabbar-dot:not(.is-history-warning) {
+    background: #34d399;
+  }
+  :root[data-pass-theme]
+    .mobile-tabbar-more
+    button.is-ready
+    .mobile-tabbar-dot:not(.is-history-warning) {
+    background: var(--pass-accent, #ff9f1c);
+  }
+  .mobile-tabbar-dot.has-pair {
+    right: 2px;
+  }
   .mobile-tabbar-dot.is-history-warning {
     background: #f97316;
     animation: none;
+  }
+  .mobile-tabbar-dot.is-pair-warning {
+    right: -7px;
   }
   .mobile-tabbar-label {
     max-width: 100%;

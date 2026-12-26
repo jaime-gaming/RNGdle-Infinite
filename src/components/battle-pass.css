@@ -1310,6 +1310,67 @@
   border-color: color-mix(in srgb, var(--pass-accent) 48%, var(--border));
   background: color-mix(in srgb, var(--pass-accent) 8%, var(--bg));
 }
+.pass-level.is-reached:has(.pass-reward.is-claimable) .pass-level-number {
+  position: relative;
+  border-color: var(--pass-accent);
+  color: var(--pass-accent);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pass-accent) 20%, transparent);
+}
+.pass-level.is-reached:has(.pass-reward.is-claimable)
+  .pass-level-number::after {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pass-accent);
+  box-shadow: 0 0 0 2px var(--surface);
+  content: "";
+}
+.pass-reward.is-claimable::before {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pass-accent, var(--green));
+  box-shadow: 0 0 8px
+    color-mix(in srgb, var(--pass-accent, var(--green)) 55%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.pass-reward.is-claimable .pass-reward-label {
+  padding-right: 14px;
+}
+@media (max-width: 960px) and (min-width: 761px) {
+  .pass-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pass-hero-stats {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 380px) {
+  .pass-hero {
+    padding: 13px;
+  }
+  .pass-hero-mark {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .pass-hero-copy h2 {
+    font-size: 20px;
+  }
+  .pass-overflow-facts {
+    grid-template-columns: 1fr;
+  }
+}
 .pass-reward {
   position: relative;
   overflow: hidden;

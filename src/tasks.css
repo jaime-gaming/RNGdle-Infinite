@@ -90,6 +90,13 @@
   background: var(--green);
   color: var(--bg);
   font: 700 10px/1 var(--font-mono);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 24%, transparent);
+}
+.tasks-view-switch button:nth-child(2) .tasks-view-ready {
+  background: var(--pass-accent, var(--green));
+  color: #130f0a;
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--pass-accent, var(--green)) 28%, transparent);
 }
 .tasks-summary {
   display: grid;
@@ -166,24 +173,57 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
+  max-width: 100%;
 }
 .task-segments {
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
 }
 .task-seg {
-  width: 28px;
-  height: 6px;
+  width: 24px;
+  height: 7px;
   border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
   background: var(--hover);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 .task-seg.is-claimed {
-  background: color-mix(in srgb, var(--green) 45%, var(--hover));
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border));
+  background: color-mix(in srgb, var(--green) 55%, var(--hover));
 }
 .task-seg.is-claimable {
+  border-color: var(--green);
   background: var(--green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 45%, transparent);
   animation: task-seg-pulse 2.2s ease-in-out infinite;
+}
+.task-group-pass .task-seg {
+  width: 18px;
+}
+.task-group-pass .task-seg.is-claimed {
+  border-color: color-mix(
+    in srgb,
+    var(--pass-accent, var(--green)) 55%,
+    var(--border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--pass-accent, var(--green)) 55%,
+    var(--hover)
+  );
+}
+.task-group-pass .task-seg.is-claimable {
+  border-color: var(--pass-accent, var(--green));
+  background: var(--pass-accent, var(--green));
+  box-shadow: 0 0 8px
+    color-mix(in srgb, var(--pass-accent, var(--green)) 45%, transparent);
 }
 .task-reset {
   display: inline-flex;

@@ -160,12 +160,20 @@ test("header nav ready dots render with visible size on Home before /tasks loads
   const tasksNavBtn = page
     .locator(".header nav button")
     .filter({ hasText: "Tasks" });
+  const passTextBox = await passNavBtn.locator("span").boundingBox();
+  const tasksTextBox = await tasksNavBtn.locator("span").boundingBox();
   const passDotBox = await passNavBtn.locator(".nav-ready-dot").boundingBox();
   const tasksDotBox = await tasksNavBtn.locator(".nav-ready-dot").boundingBox();
   expect(passDotBox?.width).toBeGreaterThanOrEqual(6);
   expect(passDotBox?.height).toBeGreaterThanOrEqual(6);
   expect(tasksDotBox?.width).toBeGreaterThanOrEqual(6);
   expect(tasksDotBox?.height).toBeGreaterThanOrEqual(6);
+  expect(passDotBox.x).toBeGreaterThanOrEqual(
+    passTextBox.x + passTextBox.width - 1,
+  );
+  expect(tasksDotBox.x).toBeGreaterThanOrEqual(
+    tasksTextBox.x + tasksTextBox.width - 1,
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   const moreTab = page.locator(
@@ -291,4 +299,75 @@ test("Chest odds & rewards inspector toggles net per-open odds and has zero hori
     );
     expect(overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0);
   }
+});
+
+test("History keeps 25,000 entries, batches source:offline rolls, filters Events, and protects seasonal chest records", async ({
+  page,
+}) => {
+  await page.clock.install({ time: Date.UTC(2027, 0, 3, 0, 0, 0) });
+  const baseAt = Date.UTC(2027, 0, 3, 0, 0, 0);
+  await seedProgress(page, {
+    profile: testProfile,
+    balance: 50_000,
+    totalEarned: 50_000,
+    history: [
+      {
+        id: "off-1",
+        type: "roll",
+        source: "offline",
+        at: baseAt + 1000,
+        number: 111111,
+        tier: "common",
+        ep: 1200,
+        badges: [],
+      },
+      {
+        id: "off-2",
+        type: "roll",
+        source: "offline",
+        at: baseAt + 2000,
+        number: 777777,
+        tier: "rare",
+        ep: 24000,
+        badges: [],
+      },
+      {
+        id: "s3-drop",
+        type: "chest-drop",
+        at: baseAt + 3000,
+        chestId: "chest-s3-common",
+        name: "Season 3 Common Chest",
+      },
+      {
+        id: "shop-drop",
+        type: "chest-drop",
+        at: baseAt + 4000,
+        chestId: "chest-common",
+        name: "Common Chest",
+      },
+    ],
+  });
+
+  await page.goto("/history");
+  await waitForApp(page);
+
+  await expect(page.locator(".activity-summary")).toContainText(
+    "4 of 25,000 entries kept",
+  );
+  await expect(page.locator(".activity-offline-group")).toContainText(
+    "2 offline rolls",
+  );
+
+  await page.getByRole("button", { name: "Events", exact: true }).click();
+  await expect(page.locator(".activity-event")).toHaveCount(1);
+  await expect(page.locator(".activity-event")).toContainText("Season 3");
+
+  await page.getByRole("button", { name: "All activity", exact: true }).click();
+  await page.getByRole("button", { name: "Clean up", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Offline rolls (2)", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Task & shop logs (1)", exact: true }),
+  ).toBeEnabled();
 });

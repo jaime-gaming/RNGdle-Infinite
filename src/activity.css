@@ -504,11 +504,17 @@
   border-color: var(--text);
   color: var(--text);
 }
-.activity-feed.is-compact > li:not(.activity-divider) {
-  padding-top: 7px;
-  padding-bottom: 7px;
+.activity-feed.is-compact {
   gap: 8px;
+}
+.activity-feed.is-compact > li:not(.activity-divider) {
+  padding: 10px 14px;
+  gap: 10px;
   font-size: 12px;
+}
+.activity-feed.is-compact .activity-roll {
+  gap: 14px;
+  margin: 10px 0 6px;
 }
 .activity-feed.is-compact .activity-sub,
 .activity-feed.is-compact .activity-meta {
@@ -540,19 +546,25 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 12px;
+  gap: 3px 14px;
   min-width: 0;
   flex: 1;
 }
 .activity-event.is-slim-row header,
-.activity-event.is-slim-row .activity-head {
+.activity-event.is-slim-row .activity-head,
+.activity-event.is-slim-row .activity-event-heading {
   margin: 0;
-  flex: 1 1 220px;
+  flex: 1 1 240px;
   font-size: 13px;
+}
+.activity-event.is-slim-row h2 {
+  font-size: 13px;
+  line-height: 1.4;
 }
 .activity-event.is-slim-row p {
   margin: 0;
   font-size: 12px;
+  line-height: 1.45;
   color: var(--muted);
 }
 .activity-offline-group {

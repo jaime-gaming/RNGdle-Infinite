@@ -95,7 +95,8 @@ export function tallyEntries(entries = []) {
     tally.last = latest(tally.last, entry.at);
     if (entry.type === "roll") {
       tally.rolls++;
-      if (entry.source === "offline") tally.offlineRolls++;
+      if (entry.source === "offline" || entry.offline === true)
+        tally.offlineRolls++;
       const row = tally.tiers[entry.tier];
       if (row) {
         row.count++;

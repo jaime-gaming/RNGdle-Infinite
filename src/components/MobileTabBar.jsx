@@ -138,9 +138,15 @@ export default function MobileTabBar({
         >
           <span className="mobile-tabbar-icon" aria-hidden="true">
             <Ellipsis size={20} />
-            {(moreReady || historyLow) && (
+            {moreReady && (
               <i
-                className={`mobile-tabbar-dot ${historyLow && !moreReady ? "is-history-warning" : ""}`}
+                className={`mobile-tabbar-dot ${historyLow ? "has-pair" : ""}`}
+                aria-hidden="true"
+              />
+            )}
+            {historyLow && (
+              <i
+                className={`mobile-tabbar-dot is-history-warning ${moreReady ? "is-pair-warning" : ""}`}
                 aria-hidden="true"
               />
             )}

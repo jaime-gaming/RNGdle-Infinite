@@ -290,7 +290,8 @@ function App() {
 
   const [pickingGoal, setPickingGoal] = useState(false);
   const taskNow = useGameClock();
-  const passSeason = battlePassSeason(taskNow);
+  const liveTaskNow = Math.max(taskNow, gameNow());
+  const passSeason = battlePassSeason(liveTaskNow);
   const [openingChestId, setOpeningChestId] = useState(null);
   const [completingChest, setCompletingChest] = useState(false);
   const [modal, setModal] = useState(null);
@@ -629,7 +630,6 @@ function App() {
       });
   }, [historySize]);
 
-  const liveTaskNow = Math.max(taskNow, gameNow());
   const readyTasks =
     taskSummary(session.tasks, liveTaskNow).ready +
     passMissionReadyCount(session.battlePass, liveTaskNow);

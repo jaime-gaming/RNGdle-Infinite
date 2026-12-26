@@ -29,6 +29,8 @@ import {
   HISTORY_LIMIT,
   HISTORY_WARNING,
   historyCycles,
+  isEventRecord,
+  isOfflineRollEntry,
   removableCount,
 } from "../history-log.js";
 import { CADENCE_NAME } from "../tasks.js";
@@ -47,6 +49,7 @@ import "../chests.css";
 
 const SLIM_EVENT_TYPES = new Set([
   "task",
+  "task-bonus",
   "purchase",
   "equip",
   "boost",
@@ -56,6 +59,15 @@ const SLIM_EVENT_TYPES = new Set([
   "chest-drop",
   "pet",
   "sale-reward",
+  "advent-claim",
+  "winter-daily",
+  "winter-ornament",
+  "winter-cabin",
+  "winter-exchange",
+  "winter-market",
+  "rngween-hourly",
+  "rngween-exchange",
+  "rngween-world-exchange",
 ]);
 
 const TIER_ORDER = {
@@ -69,19 +81,33 @@ const TIER_ORDER = {
   godly: 7,
 };
 
-function groupDisplayEvents(list, allowGrouping) {
+const ROUTINE_BATCH_TYPES = new Set([
+  "task",
+  "task-bonus",
+  "purchase",
+  "equip",
+  "boost",
+  "pass-mission",
+]);
+
+const ROUTINE_BATCH_LABELS = {
+  task: "tasks claimed",
+  "task-bonus": "task bonuses claimed",
+  purchase: "shop purchases",
+  equip: "equipment changes",
+  boost: "boost activations",
+  "pass-mission": "Pass missions completed",
+};
+
+function groupDisplayEvents(list, allowGrouping, allowRoutineGrouping = false) {
   if (!allowGrouping) return list.map((event) => ({ kind: "single", event }));
   const items = [];
   let i = 0;
   while (i < list.length) {
     const first = list[i];
-    if (first?.type === "roll" && first.offline === true) {
+    if (isOfflineRollEntry(first)) {
       let j = i + 1;
-      while (
-        j < list.length &&
-        list[j]?.type === "roll" &&
-        list[j].offline === true
-      ) {
+      while (j < list.length && isOfflineRollEntry(list[j])) {
         j += 1;
       }
       const batch = list.slice(i, j);
@@ -116,6 +142,42 @@ function groupDisplayEvents(list, allowGrouping) {
         continue;
       }
     }
+    if (
+      allowRoutineGrouping &&
+      ROUTINE_BATCH_TYPES.has(first?.type) &&
+      !isEventRecord(first)
+    ) {
+      let j = i + 1;
+      while (
+        j < list.length &&
+        list[j]?.type === first.type &&
+        !isEventRecord(list[j])
+      ) {
+        j += 1;
+      }
+      const batch = list.slice(i, j);
+      if (batch.length >= 2) {
+        let totalEP = 0;
+        let totalXP = 0;
+        for (const row of batch) {
+          totalEP += Number(row.ep) || 0;
+          totalXP += Number(row.xp) || 0;
+        }
+        items.push({
+          kind: "routine-group",
+          id: `rtgrp:${batch[0].id}:${batch.length}`,
+          eventType: first.type,
+          label: ROUTINE_BATCH_LABELS[first.type] ?? "routine actions",
+          entries: batch,
+          totalEP,
+          totalXP,
+          newestAt: batch[0].at,
+          oldestAt: batch[batch.length - 1].at,
+        });
+        i = j;
+        continue;
+      }
+    }
     items.push({ kind: "single", event: first });
     i += 1;
   }
@@ -127,6 +189,7 @@ const filters = [
   "Rolls",
   "Badge unlocks",
   "Pass",
+  "Events",
   "Shop",
   "Tasks",
   "Offline",
@@ -229,7 +292,8 @@ export default function ActivityFeed({
             filter === "All activity" ||
             (filter === "Rolls" && e.type === "roll") ||
             (filter === "Déjà Vu" && e.type === "roll" && repeats.has(e.id)) ||
-            (filter === "Offline" && e.source === "offline") ||
+            (filter === "Offline" && isOfflineRollEntry(e)) ||
+            (filter === "Events" && isEventRecord(e)) ||
             (filter === "Rebirths" &&
               ["rebirth", "ultra-rebirth", "rollback", "fresh-start"].includes(
                 e.type,
@@ -250,14 +314,18 @@ export default function ActivityFeed({
                 "rngween-world-exchange",
                 "rngween-forged-key",
                 "rngween-farewell",
+                "winter-exchange",
+                "winter-market",
                 "pass-upgrade",
               ].includes(e.type)) ||
             (filter === "Tasks" &&
               [
                 "task",
+                "task-bonus",
                 "rngween-mission",
                 "rngween-hourly",
                 "rngween-finale",
+                "winter-daily",
               ].includes(e.type)) ||
             (filter === "Pass" &&
               ([
@@ -289,32 +357,32 @@ export default function ActivityFeed({
       notify?.({ kind: "error", text: result.message });
   }
 
+  const allowBatching = !query.trim() && tier === "all" && filter !== "Offline";
+  const allowRoutineBatching = allowBatching && filter === "All activity";
   const groupedEvents = useMemo(
-    () => groupDisplayEvents(events, !query.trim() && tier === "all"),
-    [events, query, tier],
+    () => groupDisplayEvents(events, allowBatching, allowRoutineBatching),
+    [events, allowBatching, allowRoutineBatching],
   );
   const offlineRemovable = useMemo(
     () =>
       history.filter(
-        (entry) =>
-          entry?.type === "roll" &&
-          entry.offline === true &&
-          !bookmarks.includes(entry.id),
+        (entry) => isOfflineRollEntry(entry) && !bookmarks.includes(entry.id),
       ).length,
     [history, bookmarks],
   );
   const compactLogRemovable = useMemo(
     () =>
-      history.filter((entry) =>
-        [
-          "task",
-          "task-bonus",
-          "purchase",
-          "equip",
-          "boost",
-          "chest-drop",
-          "offline-summary",
-        ].includes(entry?.type),
+      history.filter(
+        (entry) =>
+          [
+            "task",
+            "task-bonus",
+            "purchase",
+            "equip",
+            "boost",
+            "chest-drop",
+            "offline-summary",
+          ].includes(entry?.type) && !isEventRecord(entry),
       ).length,
     [history],
   );
@@ -819,6 +887,87 @@ export default function ActivityFeed({
                 </li>
               );
             }
+            if (item.kind === "routine-group") {
+              const open = Boolean(expandedGroups[item.id]);
+              return (
+                <li
+                  key={item.id}
+                  className={`activity-offline-group activity-routine-group${open ? " is-open" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="activity-offline-head"
+                    aria-expanded={open}
+                    onClick={() =>
+                      setExpandedGroups((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }))
+                    }
+                  >
+                    <span
+                      className="activity-offline-chevron"
+                      aria-hidden="true"
+                    >
+                      {open ? (
+                        <ChevronDown size={15} />
+                      ) : (
+                        <ChevronRight size={15} />
+                      )}
+                    </span>
+                    <span className="activity-offline-copy">
+                      <strong>
+                        {count(item.entries.length)} {item.label}
+                      </strong>
+                      <span className="activity-offline-meta">
+                        {item.totalEP > 0 ? (
+                          <>
+                            <strong>
+                              {item.eventType === "purchase" ? "−" : "+"}
+                              {formatEP(item.totalEP)} EP
+                            </strong>{" "}
+                            ·{" "}
+                          </>
+                        ) : null}
+                        {item.totalXP > 0 ? (
+                          <>
+                            <strong>+{count(item.totalXP)} BPEP</strong> ·{" "}
+                          </>
+                        ) : null}
+                        {shortDate(item.newestAt)}
+                      </span>
+                    </span>
+                    <span className="activity-offline-action">
+                      {open ? "Collapse" : "Expand"}
+                    </span>
+                  </button>
+                  {open && (
+                    <ol className="activity-offline-list">
+                      {item.entries.map((entry) => (
+                        <li key={entry.id} className="activity-offline-row">
+                          <strong className="activity-offline-num">
+                            {entry.name ?? item.eventType}
+                          </strong>
+                          {entry.ep ? (
+                            <span className="activity-credit">
+                              {item.eventType === "purchase" ? "−" : "+"}
+                              {formatEP(entry.ep)} EP
+                            </span>
+                          ) : entry.xp ? (
+                            <span className="activity-credit">
+                              +{count(entry.xp)} BPEP
+                            </span>
+                          ) : null}
+                          <span className="activity-offline-badges">
+                            {shortDate(entry.at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </li>
+              );
+            }
             const event = item.event;
             const isSlim = SLIM_EVENT_TYPES.has(event.type);
             return (
@@ -907,7 +1056,7 @@ export default function ActivityFeed({
                     <div className="activity-event-heading">
                       <h2>
                         {event.type === "roll"
-                          ? event.source === "offline"
+                          ? isOfflineRollEntry(event)
                             ? "Offline roll completed"
                             : event.flywheel === "boost"
                               ? "Flywheel roll completed"
@@ -1164,6 +1313,12 @@ export default function ActivityFeed({
                       <p className="activity-transaction">
                         {event.ep ? (
                           <strong>+{formatEP(event.ep)} EP</strong>
+                        ) : event.chestId ? (
+                          <strong>
+                            {chestById.get(event.chestId)?.name ??
+                              event.name ??
+                              "Seasonal chest"}
+                          </strong>
                         ) : (
                           <strong>
                             {productById.get(event.productId)?.kind ===
@@ -1351,10 +1506,10 @@ export default function ActivityFeed({
                             exchange
                           </>
                         ) : event.type === "rngween-hourly" ? (
-                          <div className="activity-summary">
-                            {event.name} · +{event.pumpkoins} Pumpkoins · hourly
-                            commission
-                          </div>
+                          <>
+                            <strong>+{count(event.pumpkoins)} Pumpkoins</strong>{" "}
+                            · {event.name} · hourly commission
+                          </>
                         ) : event.type === "rngween-mission" ? (
                           <>
                             <strong>+{count(event.pumpkoins)} Pumpkoins</strong>{" "}
