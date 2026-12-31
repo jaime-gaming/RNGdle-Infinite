@@ -285,6 +285,24 @@ service cloud.firestore {
       return value == null || (value is string && value.size() <= 40);
     }
 
+    function validEventBadgeId(value) {
+      return value in ['RNGween2026', 'RNGmas2026'];
+    }
+
+    function validEventBadgeList(items) {
+      return items is list
+        && items.size() <= 2
+        && (items.size() < 1 || validEventBadgeId(items[0]))
+        && (items.size() < 2 || (validEventBadgeId(items[1]) && items[1] != items[0]));
+    }
+
+    function validDiscordHandle(value) {
+      return value is string
+        && value.size() >= 2
+        && value.size() <= 32
+        && value.matches('^[a-z0-9._]{2,32}$');
+    }
+
     function validProfileRecord(record, username) {
       return record is map
         && record.keys().hasAll([
@@ -295,7 +313,8 @@ service cloud.firestore {
         && record.keys().hasOnly([
           'v', 'name', 'at', 'since', 'best', 'rolls', 'earned', 'badges',
           'badgesTotal', 'rebirths', 'prestiges', 'pins', 'favoriteTier',
-          'aura', 'companion', 'avatar', 'description'
+          'aura', 'companion', 'avatar', 'description',
+          'events', 'eventBadges', 'discordHandle', 'discordVerified'
         ])
         && record.v is int
         && record.v in [3, 4]
@@ -319,10 +338,19 @@ service cloud.firestore {
         && validOptionalText(record.aura)
         && validOptionalText(record.companion)
         && validAvatar(record.avatar)
-        && ((record.v == 3 && !record.keys().hasAny(['description']))
+        && ((record.v == 3
+            && !record.keys().hasAny([
+              'description', 'events', 'eventBadges', 'discordHandle', 'discordVerified'
+            ]))
           || (record.v == 4
             && record.description is string
-            && record.description.size() <= 200));
+            && record.description.size() <= 200
+            && (!('events' in record) || validEventBadgeList(record.events))
+            && (!('eventBadges' in record) || validEventBadgeList(record.eventBadges))
+            && (!('discordHandle' in record) || validDiscordHandle(record.discordHandle))
+            && (!('discordVerified' in record)
+              || (record.discordVerified is bool
+                && ('discordHandle' in record || record.discordVerified == false)))));
     }
 
     function validPublicProfile(profileId) {

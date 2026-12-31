@@ -18,10 +18,13 @@ import { publicProfileId, publicProfileUrl } from "../public-profile.js";
 import {
   EVENT_BADGE_CATALOG,
   sanitizeDiscordHandle,
-  stripEventBioTags,
   verifiedEventBadgeIds,
 } from "../event-badges.js";
-import { NameEventBadges } from "./EventBadges.jsx";
+import {
+  fetchDiscordLinkStatus,
+  startDiscordOAuthPopup,
+} from "../discord-webhook.js";
+import { DiscordCrest, NameEventBadges } from "./EventBadges.jsx";
 import ProfileRecord from "./ProfileRecord.jsx";
 import "../profile.css";
 
@@ -283,11 +286,28 @@ export default function LocalProfile({
   );
   const [discordBusy, setDiscordBusy] = useState(false);
   const [discordNote, setDiscordNote] = useState("");
+  const [discordOAuthAvailable, setDiscordOAuthAvailable] = useState(false);
 
   useEffect(() => {
     setDiscordDraft(profile?.discordHandle ?? "");
     setDiscordShowDraft(Boolean(profile?.showDiscordBadge));
   }, [profile?.discordHandle, profile?.showDiscordBadge]);
+
+  useEffect(() => {
+    if (!cloudAccount) {
+      setDiscordOAuthAvailable(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    fetchDiscordLinkStatus(controller.signal)
+      .then((status) => {
+        if (!controller.signal.aborted) {
+          setDiscordOAuthAvailable(Boolean(status?.oauthConfigured));
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [cloudAccount]);
 
   async function toggleNameBadge(badgeId) {
     if (badgeBusy || !profile || !verifiedSet.has(badgeId)) return;
@@ -331,6 +351,65 @@ export default function LocalProfile({
       );
     } catch {
       setDiscordNote("Could not save Discord settings.");
+    } finally {
+      setDiscordBusy(false);
+    }
+  }
+
+  async function verifyDiscordWithOAuth() {
+    if (discordBusy || !profile || !cloudAccount || !getIdToken) return;
+    setDiscordBusy(true);
+    setDiscordNote("");
+    try {
+      const idToken = await getIdToken().catch(() => null);
+      const oauthResult = await startDiscordOAuthPopup({ idToken });
+      if (!oauthResult.ok) {
+        setDiscordNote(
+          oauthResult.error || "Discord verification did not finish.",
+        );
+        return;
+      }
+      const nextShow = discordShowDraft || !profile.discordHandle;
+      const saved = await onAction({
+        type: "profile-discord",
+        handle: oauthResult.handle,
+        showBadge: nextShow,
+        verified: true,
+      });
+      if (saved?.ok) {
+        setDiscordDraft(oauthResult.handle);
+        setDiscordShowDraft(nextShow);
+        setDiscordNote(`Verified Discord @${oauthResult.handle}.`);
+      } else {
+        setDiscordNote(saved?.message ?? "Could not save verified Discord.");
+      }
+    } catch {
+      setDiscordNote("Could not complete Discord verification.");
+    } finally {
+      setDiscordBusy(false);
+    }
+  }
+
+  async function unlinkDiscordAccount() {
+    if (discordBusy || !profile || !cloudAccount) return;
+    setDiscordBusy(true);
+    setDiscordNote("");
+    try {
+      const saved = await onAction({
+        type: "profile-discord",
+        handle: "",
+        showBadge: false,
+        verified: false,
+      });
+      if (saved?.ok) {
+        setDiscordDraft("");
+        setDiscordShowDraft(false);
+        setDiscordNote("Discord username removed.");
+      } else {
+        setDiscordNote(saved?.message ?? "Could not remove Discord username.");
+      }
+    } catch {
+      setDiscordNote("Could not remove Discord username.");
     } finally {
       setDiscordBusy(false);
     }
@@ -578,6 +657,9 @@ export default function LocalProfile({
               selectedIds={selectedNameBadges}
               verifiedIds={verifiedEvents}
               discordHandle={cloudAccount ? (profile.discordHandle ?? "") : ""}
+              discordVerified={
+                Boolean(cloudAccount) && Boolean(profile.discordVerified)
+              }
               showDiscordBadge={
                 Boolean(cloudAccount) && Boolean(profile.showDiscordBadge)
               }
@@ -832,9 +914,46 @@ export default function LocalProfile({
                 className="profile-discord-editor"
                 onSubmit={saveDiscordSettings}
               >
-                <label htmlFor="profile-discord-handle">
-                  Discord badge (optional · Cloud Account)
-                </label>
+                <div className="profile-discord-head">
+                  <label htmlFor="profile-discord-handle">
+                    Discord badge (optional · Cloud Account)
+                  </label>
+                  {profile.discordHandle && profile.discordVerified && (
+                    <span
+                      className="profile-discord-verified-pill"
+                      data-testid="discord-verified-status"
+                    >
+                      <DiscordCrest size={11} /> Verified @
+                      {profile.discordHandle}
+                    </span>
+                  )}
+                </div>
+                {discordOAuthAvailable && (
+                  <div className="profile-discord-oauth-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      data-testid="discord-oauth-button"
+                      disabled={discordBusy}
+                      onClick={verifyDiscordWithOAuth}
+                    >
+                      <DiscordCrest size={13} />{" "}
+                      {profile.discordVerified
+                        ? "Re-verify with Discord"
+                        : "Verify with Discord"}
+                    </button>
+                    {profile.discordHandle && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={discordBusy}
+                        onClick={unlinkDiscordAccount}
+                      >
+                        Unlink
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="profile-discord-row">
                   <input
                     id="profile-discord-handle"
@@ -866,14 +985,16 @@ export default function LocalProfile({
                     }}
                   />
                   <span>
-                    Show my Discord username badge on my profile &amp; best-roll
+                    Show my Discord username badge on my profile &amp; roll
                     highlights
                   </span>
                 </label>
                 <p className="profile-event-hint">
                   New personal-best rolls share automatically with your Cloud
-                  Account using your RNGdle profile name. Adding a Discord
-                  username badge is optional.
+                  Account, and you can share any settled roll manually.{" "}
+                  {discordOAuthAvailable
+                    ? "Verify via Discord OAuth for a verified checkmark, or type a username manually."
+                    : "Adding a Discord username badge is optional."}
                 </p>
                 {discordNote && (
                   <p className="profile-description-note" role="status">

@@ -1,8 +1,5 @@
 import React, { useState } from "react";
 
-// A Cloud verification outage leaves the player with a support reference and no
-// obvious next step. These reasons name the action that actually helps, so the
-// same failure no longer reads as a dead end.
 export const CLOUD_UNAVAILABLE_COPY = Object.freeze({
   offline: {
     lead: "Cloud rolls need a connection. Your saved progress is safe on this device.",
@@ -37,9 +34,6 @@ const ACTION_LABELS = Object.freeze({
   retry: "Try again",
 });
 
-// Only the reasons this device can actually fix get the local switch. A
-// signed-out session or a refused sign-in is repaired in the Cloud Account
-// page, not by leaving the account.
 const LOCAL_PLAY_REASONS = new Set([
   "server",
   "browser-settings",

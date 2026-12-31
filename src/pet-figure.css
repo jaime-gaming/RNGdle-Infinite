@@ -1,4 +1,5 @@
 .pet-figure {
+  --pet-ink: var(--pet-accent, var(--pet-grade, var(--border)));
   position: relative;
   isolation: isolate;
   display: grid;
@@ -6,7 +7,7 @@
   flex: 0 0 auto;
   width: var(--pet-size, 42px);
   height: var(--pet-size, 42px);
-  border: 1px solid var(--pet-accent, var(--pet-grade, var(--border)));
+  border: 1px solid var(--pet-ink);
   border-radius: 38% 44% 40% 46%;
   color: var(--pet-grade, var(--secondary));
   background:
@@ -25,13 +26,19 @@
     border-color 0.2s ease,
     color 0.2s ease;
 }
+:root:not([data-theme="dark"]):not([data-pass-theme]) .pet-figure {
+  --pet-ink: color-mix(
+    in srgb,
+    var(--pet-accent, var(--pet-grade, var(--border))) 76%,
+    #1d1d22
+  );
+}
 .pet-figure::before {
   content: "";
   position: absolute;
   inset: 7%;
   z-index: 0;
-  border: 1px solid
-    color-mix(in srgb, var(--pet-accent, var(--pet-grade)) 58%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pet-ink) 62%, transparent);
   border-radius: 46%;
   opacity: 0.72;
   pointer-events: none;
@@ -261,8 +268,12 @@
   filter: saturate(0.2) brightness(1.7);
 }
 .pet-figure[data-winter-skin="holly"] {
+  --icon-cut: #102c20;
   background: #102c20;
+  color: #a7f3d0;
 }
 .pet-figure[data-winter-skin="snow"] {
+  --icon-cut: #172f50;
   background: #172f50;
+  color: #e0f2fe;
 }

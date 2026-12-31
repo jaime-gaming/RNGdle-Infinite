@@ -5,11 +5,8 @@ export {
   SAVE_VAULT_TAG,
   MAX_SAVE_OUTPUT_BYTES,
 } from "./save-codec.js";
-import {
-  packDeviceSave,
-  writeDeviceSave,
-  writePackedDeviceSave,
-} from "./local-save.js";
+import { writeDeviceSave, writePackedDeviceSave } from "./local-save.js";
+import { APP_UPDATE_SAVE_KEY } from "./app-update.js";
 import { PRE_REPAIR_BACKUP_KEY, PROGRESS_KEY } from "./progress.js";
 import {
   UNKNOWN_CLOUD_OWNER,
@@ -224,15 +221,17 @@ export function archiveSavedCopy(raw, options = {}) {
   }
 
   const id = historyId(source, now, raw, copyOwner, profileId);
+  const trimmedReason = String(reason).slice(0, 500);
+  const trimmedSource = String(source).slice(0, 40);
   const record = {
     id,
     at: now,
-    profileId,
     owner: encodeOwnerMetadata(copyOwner),
-    reason: String(reason).slice(0, 500),
-    source: String(source).slice(0, 40),
     raw: packVaultSave(raw),
   };
+  if (trimmedReason) record.reason = trimmedReason;
+  if (trimmedSource && trimmedSource !== "archive")
+    record.source = trimmedSource;
   return writeHistoryEnvelope(
     store,
     [record, ...retained].slice(0, MAX_SAVE_HISTORY_ENTRIES),
@@ -385,28 +384,50 @@ export function trimSavedCopyHistoryForQuota(storage, keep = 1) {
   const store = vaultStore(storage);
   if (!store) return false;
   const { records, corrupt } = historyEnvelope(store);
-  if (corrupt || records.length <= keep) return false;
-  const retained = recentHistoryRecords(records).slice(0, Math.max(1, keep));
+  const limit = Math.max(0, Math.trunc(Number(keep)) || 0);
+  if (corrupt || records.length <= limit) return false;
+  const retained = recentHistoryRecords(records).slice(0, limit);
   return (
     retained.length < records.length && writeHistoryEnvelope(store, retained)
   );
 }
 
+function isQuotaExceededError(error) {
+  return (
+    error?.name === "QuotaExceededError" ||
+    error?.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+    error?.code === 22 ||
+    error?.code === 1014
+  );
+}
+
 export function writeDeviceSaveWithRecovery(storage, key, raw, packed = null) {
+  const attempt = () => {
+    if (packed) writePackedDeviceSave(storage, key, { packed });
+    else writeDeviceSave(storage, key, raw);
+    return true;
+  };
   try {
-    if (packed) writePackedDeviceSave(storage, key, { packed });
-    else writeDeviceSave(storage, key, raw);
-    return true;
+    return attempt();
   } catch (error) {
-    const quotaError =
-      error?.name === "QuotaExceededError" ||
-      error?.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-      error?.code === 22 ||
-      error?.code === 1014;
-    if (!quotaError || !trimSavedCopyHistoryForQuota(storage, 1)) throw error;
-    if (packed) writePackedDeviceSave(storage, key, { packed });
-    else writeDeviceSave(storage, key, raw);
-    return true;
+    if (!isQuotaExceededError(error)) throw error;
+    let freed = trimSavedCopyHistoryForQuota(storage, 1);
+    if (freed) {
+      try {
+        return attempt();
+      } catch (retryError) {
+        if (!isQuotaExceededError(retryError)) throw retryError;
+      }
+    }
+    let clearedMore = trimSavedCopyHistoryForQuota(storage, 0);
+    try {
+      if (storage?.getItem?.(APP_UPDATE_SAVE_KEY) != null) {
+        storage.removeItem(APP_UPDATE_SAVE_KEY);
+        clearedMore = true;
+      }
+    } catch {}
+    if (!freed && !clearedMore) throw error;
+    return attempt();
   }
 }
 

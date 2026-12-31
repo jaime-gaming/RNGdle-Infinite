@@ -1,7 +1,3 @@
-// RETIREMENT: RNGmas 2026 is over. This module keeps only what players already
-// earned (permanent auras including "rngmas-frost" and companion skins),
-// legacy history parsers, and the internal-only participant flag for future
-// rewards. The Frostfall keepsake theme has been permanently removed.
 import { WINTER_COMPANION_SKINS } from "./winter-companions.js";
 
 export const RNGMAS_ID = "rngmas-2026";

@@ -1,4 +1,4 @@
-import { unpackVaultSave } from "./save-codec.js";
+import { packVaultSave, unpackVaultSave } from "./save-codec.js";
 import { writeDeviceSave } from "./local-save.js";
 import { PROGRESS_KEY } from "./progress.js";
 
@@ -179,7 +179,11 @@ export function snapshotSaveForUpdate({
   try {
     const raw = storage?.getItem(PROGRESS_KEY);
     if (!raw || !scratch) return false;
-    scratch.setItem(APP_UPDATE_SAVE_KEY, JSON.stringify({ at: now, raw }));
+    const packed = packVaultSave(unpackVaultSave(raw));
+    scratch.setItem(
+      APP_UPDATE_SAVE_KEY,
+      JSON.stringify({ at: now, raw: packed }),
+    );
     return true;
   } catch {
     return false;

@@ -19,6 +19,141 @@ let cachedStatusAt = 0;
 export function resetDiscordWebhookStatusCache() {
   cachedStatus = null;
   cachedStatusAt = 0;
+  cachedLinkStatus = null;
+  cachedLinkStatusAt = 0;
+}
+
+let cachedLinkStatus = null;
+let cachedLinkStatusAt = 0;
+
+export async function fetchDiscordLinkStatus(signal, { force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedLinkStatus && now - cachedLinkStatusAt < STATUS_TTL_MS) {
+    return cachedLinkStatus;
+  }
+  try {
+    const response = await fetch("/api/discord/oauth/status", {
+      method: "GET",
+      credentials: "same-origin",
+      signal,
+    });
+    const contentType = response.headers?.get?.("content-type") ?? "";
+    if (!response.ok || !contentType.includes("application/json")) {
+      const result = { configured: false, oauthConfigured: false };
+      cachedLinkStatus = result;
+      cachedLinkStatusAt = now;
+      return result;
+    }
+    const data = await response.json();
+    const result = {
+      configured: Boolean(data?.configured),
+      oauthConfigured: Boolean(data?.oauthConfigured),
+    };
+    cachedLinkStatus = result;
+    cachedLinkStatusAt = now;
+    return result;
+  } catch {
+    if (signal?.aborted) return { configured: false, oauthConfigured: false };
+    const result = { configured: false, oauthConfigured: false };
+    cachedLinkStatus = result;
+    cachedLinkStatusAt = now;
+    return result;
+  }
+}
+
+export async function startDiscordOAuthPopup({ idToken }) {
+  if (!idToken) {
+    return {
+      ok: false,
+      code: "sign-in-required",
+      error: "Sign in to link your Discord account.",
+    };
+  }
+  let response;
+  try {
+    response = await fetch("/api/discord/oauth/start", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: "{}",
+    });
+  } catch {
+    return {
+      ok: false,
+      code: "network-error",
+      error: "Could not reach the Discord link service.",
+    };
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || typeof body?.authorizeUrl !== "string") {
+    return {
+      ok: false,
+      code: body?.code || "oauth-unavailable",
+      error:
+        body?.error || "Verified Discord linking is not configured right now.",
+    };
+  }
+  if (typeof window === "undefined" || typeof window.open !== "function") {
+    return {
+      ok: false,
+      code: "popup-blocked",
+      error: "Popups are unavailable in this browser.",
+    };
+  }
+  const popup = window.open(
+    body.authorizeUrl,
+    "rngdle-discord-oauth",
+    "popup=yes,width=520,height=680",
+  );
+  if (!popup) {
+    return {
+      ok: false,
+      code: "popup-blocked",
+      error: "Allow popups for this site to verify with Discord.",
+    };
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (outcome) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("message", onMessage);
+      clearInterval(poll);
+      resolve(outcome);
+    };
+    const onMessage = (event) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || data.type !== "rngdle-discord-oauth") return;
+      if (data.ok && data.handle) {
+        finish({
+          ok: true,
+          handle: sanitizeDiscordHandle(data.handle),
+          uid: typeof data.uid === "string" ? data.uid : "",
+          verified: true,
+        });
+      } else {
+        finish({
+          ok: false,
+          code: "oauth-failed",
+          error: data.error || "Discord authorization was cancelled.",
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    const poll = setInterval(() => {
+      if (popup.closed) {
+        finish({
+          ok: false,
+          code: "popup-closed",
+          error: "Discord authorization window was closed before finishing.",
+        });
+      }
+    }, 450);
+  });
 }
 
 export function formatDiscordRollText({

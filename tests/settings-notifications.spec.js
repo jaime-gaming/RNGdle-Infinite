@@ -30,22 +30,9 @@ const rich = (extra = {}) => ({
 });
 const buy = (p, id, at = 1000) => applyProgress(p, { type: "buy", id, at });
 
-test("the v0.2 Flywheel-meter preference migrates to the skill bar", () => {
-  expect(
-    parseSettings(JSON.stringify({ showFlywheelMeter: false })).showSkillBar,
-  ).toBe(false);
-
-  expect(
-    parseSettings(
-      JSON.stringify({ showFlywheelMeter: false, showSkillBar: true }),
-    ).showSkillBar,
-  ).toBe(true);
-});
-
 test("settings default to a quiet, unchanged game and are keyed separately from progress", () => {
   expect(SETTINGS_KEY).not.toBe("rng-infinite-progress-v1");
   expect(defaultSettings).toEqual({
-    christmasMode: true,
     notifyReady: false,
     notifySound: false,
     notifyRankEnabled: false,
@@ -62,6 +49,9 @@ test("settings default to a quiet, unchanged game and are keyed separately from 
   expect(parseSettings(null)).toEqual(defaultSettings);
 
   expect(parseSettings(JSON.stringify({ halloweenMode: false }))).toEqual(
+    defaultSettings,
+  );
+  expect(parseSettings(JSON.stringify({ christmasMode: false }))).toEqual(
     defaultSettings,
   );
 

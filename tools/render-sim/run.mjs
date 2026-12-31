@@ -15,6 +15,7 @@ const suites = [
   new URL("./cloud-fallback.mjs", import.meta.url).pathname,
   new URL("./cloud-fallback-integrity.mjs", import.meta.url).pathname,
   new URL("./history-and-dots.mjs", import.meta.url).pathname,
+  new URL("./discord-and-compaction.mjs", import.meta.url).pathname,
 ];
 
 let failed = false;

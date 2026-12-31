@@ -1,7 +1,3 @@
-/* RNGmas 2026 auras: the permanent winter looks and their number-box finishes.
-   The ornament layer reuses the shared .aura-* rules from rngween-auras.css. */
-/* RNGmas aura art: the RNGween ornament layer with a winter seal, crest,
-   guardians and rising snow motes. */
 .rngmas-aura {
   --aura-primary: #7dd3fc;
   --aura-secondary: #0c4a6e;
@@ -75,6 +71,22 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--aura-primary) 60%, transparent);
   animation-name: rngmas-mote-fall;
   animation-duration: 6s;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .aura-winter
+  .aura-orbit-dot,
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .aura-winter
+  .aura-motes
+  i {
+  background: color-mix(in srgb, var(--aura-primary) 68%, #0c4a6e);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--aura-secondary) 48%, transparent);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme]) .aura-winter .aura-seal,
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .aura-winter
+  .aura-filigree {
+  color: color-mix(in srgb, var(--aura-primary) 66%, #1e293b);
 }
 
 .aura-frost {

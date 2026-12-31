@@ -58,6 +58,7 @@
   transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.3, 1);
 }
 .pet-slide {
+  --pet-ink: var(--pet-accent, var(--primary));
   flex: 0 0 100%;
   min-width: 0;
   display: grid;
@@ -161,7 +162,11 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   text-align: center;
-  color: color-mix(in srgb, var(--pet-accent, var(--muted)) 72%, var(--text));
+  color: color-mix(in srgb, var(--pet-ink, var(--muted)) 72%, var(--text));
+}
+
+:root:not([data-theme="dark"]):not([data-pass-theme]) .pet-slide {
+  --pet-ink: color-mix(in srgb, var(--pet-accent, var(--primary)) 76%, #1d1d22);
 }
 
 .pet-slide:not(.is-owned) .pet-cage .pet-figure {
@@ -172,11 +177,11 @@
   border-style: solid;
   border-color: color-mix(
     in srgb,
-    var(--pet-accent, var(--border)) 62%,
+    var(--pet-ink, var(--border)) 62%,
     var(--border)
   );
   box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--pet-accent, transparent) 14%, transparent);
+    color-mix(in srgb, var(--pet-ink, transparent) 14%, transparent);
 }
 
 .pet-slide.is-active .pet-cage-door {

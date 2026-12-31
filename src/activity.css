@@ -672,9 +672,25 @@
 .activity-tier-tag.tier-godly {
   color: #ef4444;
 }
-.activity-discord-share:hover {
-  color: #5865f2;
-  border-color: color-mix(in srgb, #5865f2 45%, var(--border));
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .activity-tier-tag.tier-rare {
+  color: #1d4ed8;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .activity-tier-tag.tier-epic {
+  color: #7e22ce;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .activity-tier-tag.tier-anomaly {
+  color: #be185d;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .activity-tier-tag.tier-mythic {
+  color: #b45309;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .activity-tier-tag.tier-godly {
+  color: #b91c1c;
 }
 @media (max-width: 600px) {
   .activity-offline-row {

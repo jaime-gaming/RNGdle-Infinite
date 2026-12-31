@@ -33,7 +33,6 @@ import {
   boostBuyStatus,
   boostCharges,
   boostMultiplier,
-  passBoostById,
   passDateLabel,
   passLevelForXp,
   passRewardState,

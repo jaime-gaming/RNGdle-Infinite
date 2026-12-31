@@ -1716,6 +1716,55 @@ function App() {
                 key={epoch}
                 {...{ openBadge, notify, session }}
                 cloudSaved={cloudSaved}
+                onShareDiscord={
+                  auth.user && !auth.user.passwordRequired
+                    ? async (shared) => {
+                        const idToken = await firebaseAuth?.currentUser
+                          ?.getIdToken()
+                          .catch(() => null);
+                        const outcome = await shareRollToDiscord({
+                          idToken,
+                          username: session.profile?.username || "Player",
+                          discordHandle: session.profile?.discordHandle || "",
+                          showDiscordBadge: Boolean(
+                            session.profile?.showDiscordBadge,
+                          ),
+                          number: Number(shared?.number ?? 0),
+                          tier: shared?.tier || "common",
+                          totalEP: shared?.totalEP ?? 0,
+                          badges: shared?.badges ?? [],
+                          rolledAt: gameNow(),
+                          allowClipboardFallback: true,
+                        });
+                        if (outcome.mode === "webhook") {
+                          notify({
+                            kind: "done",
+                            title: "Shared to Discord",
+                            text: "Your roll was posted to the Discord highlights feed.",
+                          });
+                        } else if (outcome.mode === "rate-limited") {
+                          notify({
+                            kind: "warning",
+                            text:
+                              outcome.error ||
+                              "Wait a moment before sharing another roll to Discord.",
+                          });
+                        } else if (outcome.ok && outcome.mode === "copied") {
+                          notify({
+                            kind: "info",
+                            title: "Copied for Discord",
+                            text: "Discord text copied to your clipboard.",
+                          });
+                        } else {
+                          notify({
+                            kind: "error",
+                            text: "Could not share this roll to Discord right now.",
+                          });
+                        }
+                        return outcome;
+                      }
+                    : null
+                }
                 active={
                   playAccess.allowed &&
                   (isAuthReadyForCloud(auth) || localSessionAvailable) &&

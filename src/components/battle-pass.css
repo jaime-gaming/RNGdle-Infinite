@@ -4,6 +4,13 @@
   flex-direction: column;
   gap: 22px;
 }
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .battle-pass[data-season="season-3"],
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .battle-pass[data-season="season-3"]
+  .pass-hero {
+  --pass-accent: #c96a00;
+}
 .pass-season-status {
   display: flex;
   align-items: center;
@@ -430,9 +437,6 @@
   flex-shrink: 0;
   color: var(--muted);
 }
-.pass-reward.is-premium-locked {
-  opacity: 0.65;
-}
 .pass-reward-label {
   display: flex;
   align-items: flex-start;
@@ -566,9 +570,17 @@
       transparent
     );
 }
-.pass-inspection-icon.is-pet-variant {
-  border-radius: 36px;
-  color: var(--reward-swatch-b, var(--pass-accent));
+:root:not([data-theme="dark"]):not([data-pass-theme]) .pass-inspection-icon {
+  color: color-mix(
+    in srgb,
+    var(--reward-swatch-a, var(--pass-accent)) 74%,
+    #1c1917
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--reward-swatch-a, var(--pass-accent)) 55%,
+    var(--border)
+  );
 }
 .pass-inspection-icon.is-aura {
   width: auto;
@@ -693,10 +705,8 @@
   background: var(--bg);
 }
 .pass-boost.is-held {
-  background: color-mix(in srgb, var(--pass-accent) 6%, var(--bg));
-}
-.pass-boost.is-held {
   border-color: color-mix(in srgb, var(--pass-accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--pass-accent) 6%, var(--bg));
 }
 .pass-boost.is-active {
   border-color: color-mix(in srgb, var(--pass-accent) 60%, var(--border));
@@ -981,9 +991,6 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.pass-overflow-actions {
-  margin-top: 12px;
-}
 .pass-inspection-icon.is-chest .chest-art {
   width: 78px;
   height: auto;
@@ -1246,9 +1253,6 @@
   .pass-hero {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 13px;
-  }
-  .pass-hero .winter-countdown {
-    grid-column: 1 / -1;
   }
   .pass-hero-stats {
     justify-content: flex-start;

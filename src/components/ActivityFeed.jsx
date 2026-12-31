@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   History,
@@ -8,14 +8,12 @@ import {
   ShoppingBag,
   Check,
   RotateCcw,
-  Share2,
   Bookmark,
   ChevronDown,
   ChevronRight,
   Gift,
   Hammer,
   ListChecks,
-  Send,
   Star,
   Tag,
   TriangleAlert,
@@ -24,7 +22,7 @@ import {
 import NumberBox from "./NumberBox";
 import { skillById, skillEffectChips } from "../skills.js";
 import { badges } from "../badges";
-import { formatEP, buildShareTextFromHistory } from "../roll-data";
+import { formatEP } from "../roll-data";
 import {
   HISTORY_LIMIT,
   HISTORY_WARNING,

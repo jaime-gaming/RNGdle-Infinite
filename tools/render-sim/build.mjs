@@ -32,7 +32,7 @@ export function buildAndRun(entry, { cwd = process.cwd() } = {}) {
       new URL("./boot.mjs", import.meta.url).href,
     )};\ninstallDom();\nconst { run } = await import(${JSON.stringify(
       `file://${outfile}`,
-    )});\nawait run();\nprocess.exit(0);\n`,
+    )});\nawait run();\nprocess.exit(process.exitCode || 0);\n`,
   );
   const run = spawnSync(process.execPath, [boot], { cwd, stdio: "inherit" });
   rmSync(dir, { recursive: true, force: true });

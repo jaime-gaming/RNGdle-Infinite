@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   ChevronRight,
   Coins,
   Eye,
-  Gift,
   LayoutGrid,
   MoreHorizontal,
   Repeat,

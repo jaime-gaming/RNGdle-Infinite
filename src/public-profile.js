@@ -31,7 +31,7 @@ export function publicProfileDocument(
   userId,
   progress,
   now = new Date(),
-  { avatar = progress?.profile?.avatar } = {},
+  { avatar = progress?.profile?.avatar, includeBadgeMetadata = true } = {},
 ) {
   const usernameKey = publicProfileId(progress?.profile?.username);
   if (!userId || !usernameKey)
@@ -45,9 +45,19 @@ export function publicProfileDocument(
       ...(avatar ? { avatar } : { avatar: "" }),
     },
   };
-  const record = sanitizeShareCard(shareCardData(publicProgress, now));
-  if (!record || record.name !== usernameKey)
+  const fullRecord = sanitizeShareCard(shareCardData(publicProgress, now));
+  if (!fullRecord || fullRecord.name !== usernameKey)
     throw new Error("This profile could not be prepared for public viewing.");
+  const record = includeBadgeMetadata
+    ? fullRecord
+    : (() => {
+        const clone = { ...fullRecord };
+        delete clone.events;
+        delete clone.eventBadges;
+        delete clone.discordHandle;
+        delete clone.discordVerified;
+        return clone;
+      })();
   return {
     username: usernameKey,
     username_key: usernameKey,

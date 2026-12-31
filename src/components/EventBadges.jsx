@@ -89,7 +89,7 @@ function EventCrest({ id, size = 13 }) {
   );
 }
 
-function DiscordCrest({ size = 13 }) {
+export function DiscordCrest({ size = 13 }) {
   return (
     <svg
       className="event-badge-crest"
@@ -140,6 +140,7 @@ export function NameEventBadges({
   selectedIds = [],
   verifiedIds = [],
   discordHandle = "",
+  discordVerified = false,
   showDiscordBadge = false,
 }) {
   const badges = visibleNameEventBadges(selectedIds, verifiedIds);
@@ -154,13 +155,23 @@ export function NameEventBadges({
       ))}
       {cleanDiscord && (
         <span
-          className="event-badge-pill is-compact is-discord"
-          title={`Discord: @${cleanDiscord}`}
+          className={`event-badge-pill is-compact is-discord${discordVerified ? " is-verified" : ""}`}
+          data-discord-verified={discordVerified ? "true" : undefined}
+          title={
+            discordVerified
+              ? `Verified Discord: @${cleanDiscord}`
+              : `Discord: @${cleanDiscord}`
+          }
         >
           <span className="event-badge-emblem" aria-hidden="true">
             <DiscordCrest size={11} />
           </span>
           <span className="event-badge-text">@{cleanDiscord}</span>
+          {discordVerified && (
+            <span className="event-badge-verified" aria-hidden="true">
+              ✓
+            </span>
+          )}
         </span>
       )}
     </span>

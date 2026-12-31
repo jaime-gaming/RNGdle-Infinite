@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import {
   PETS,
-  petById,
   petBonusLabel,
   formatMultiplier,
   PET_DROP_CHANCE,

@@ -4,8 +4,6 @@
   padding-top: 2px;
 }
 
-/* The selected look on a sample roll. This is the point of the panel: see the
-   number box wearing a look before changing anything. */
 .wardrobe-stage {
   display: grid;
   grid-template-columns: minmax(0, 168px) minmax(0, 1fr);
@@ -64,7 +62,6 @@
   opacity: 0.5;
 }
 
-/* Rarity chips reuse the shop's preview control. */
 .wardrobe-tiers {
   display: flex;
   flex-wrap: wrap;
@@ -110,7 +107,6 @@
   list-style: none;
 }
 
-/* Same language as the shop cards: hairline border, lift on hover. */
 .wardrobe-look {
   display: flex;
   flex-direction: column;

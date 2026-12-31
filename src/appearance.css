@@ -25,6 +25,10 @@
   );
   color: color-mix(in srgb, var(--season-accent, #ff9f1c) 76%, var(--text));
 }
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .appearance-trigger[data-temporary-theme-option] {
+  color: color-mix(in srgb, var(--season-accent, #ff9f1c) 68%, #1d1408);
+}
 .appearance-trigger .tone,
 .appearance-option .tone {
   fill: color-mix(in srgb, currentColor 18%, transparent);

@@ -310,7 +310,9 @@ function makeCommit(staged) {
     if (data.username !== key || data.username_key !== key) return false;
     if (!isStamp(data.updated_at)) return false;
     const record = data.record;
-    const recordKeys = [
+    if (!record || typeof record !== "object" || Array.isArray(record))
+      return false;
+    const baseRecordKeys = [
       "v",
       "name",
       "at",
@@ -327,9 +329,34 @@ function makeCommit(staged) {
       "aura",
       "companion",
       "avatar",
-      ...(record?.v === 4 ? ["description"] : []),
     ];
-    if (!sameKeys(record, recordKeys)) return false;
+    const optionalV4Keys = [
+      "events",
+      "eventBadges",
+      "discordHandle",
+      "discordVerified",
+    ];
+    if (record.v === 3) {
+      if (!sameKeys(record, baseRecordKeys)) return false;
+    } else if (record.v === 4) {
+      const requiredV4 = [...baseRecordKeys, "description"];
+      const allowedV4 = new Set([...requiredV4, ...optionalV4Keys]);
+      const actual = Object.keys(record);
+      if (
+        !requiredV4.every((field) => field in record) ||
+        !actual.every((field) => allowedV4.has(field))
+      )
+        return false;
+    } else {
+      return false;
+    }
+    const validEventBadgeList = (items) =>
+      Array.isArray(items) &&
+      items.length <= 2 &&
+      items.every((id) => ["RNGween2026", "RNGmas2026"].includes(id)) &&
+      new Set(items).size === items.length;
+    const validDiscordHandle = (value) =>
+      typeof value === "string" && /^[a-z0-9._]{2,32}$/.test(value);
     const validDate = (value, max = 40) =>
       typeof value === "string" && value.length >= 20 && value.length <= max;
     const validCount = (value) =>
@@ -399,9 +426,23 @@ function makeCommit(staged) {
       ) &&
       validAvatar &&
       (record.v === 3
-        ? !("description" in record)
+        ? ![
+            "description",
+            "events",
+            "eventBadges",
+            "discordHandle",
+            "discordVerified",
+          ].some((field) => field in record)
         : typeof record.description === "string" &&
-          record.description.length <= 200)
+          record.description.length <= 200 &&
+          (!("events" in record) || validEventBadgeList(record.events)) &&
+          (!("eventBadges" in record) ||
+            validEventBadgeList(record.eventBadges)) &&
+          (!("discordHandle" in record) ||
+            validDiscordHandle(record.discordHandle)) &&
+          (!("discordVerified" in record) ||
+            (typeof record.discordVerified === "boolean" &&
+              ("discordHandle" in record || record.discordVerified === false))))
     );
   }
 

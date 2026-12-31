@@ -1190,8 +1190,7 @@
 .guest-purchase-note {
   font-size: 12px !important;
 }
-.header nav button:disabled,
-.demo-best-footer button:disabled {
+.header nav button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
 }
@@ -1265,9 +1264,6 @@
   .guest-save-notice {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .shop-filter-count {
-    margin-left: 0;
   }
   .shop-jump {
     grid-template-columns: minmax(0, 1fr);

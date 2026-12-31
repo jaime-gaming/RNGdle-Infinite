@@ -52,6 +52,10 @@
   border: 1px solid color-mix(in srgb, #ff9f1c 38%, var(--border));
   background: color-mix(in srgb, var(--surface) 92%, #ff9f1c);
 }
+:root:not([data-theme="dark"]):not([data-pass-theme]) .chest-seasonal-banked {
+  border-color: color-mix(in srgb, #c96a00 42%, var(--border));
+  background: color-mix(in srgb, var(--surface) 94%, #ff9f1c);
+}
 
 .chest-seasonal-banked-head {
   display: flex;
@@ -127,6 +131,7 @@
   --co-highlight: #f1f5f9;
   --co-accent: #94a3b8;
   --co-tier: #94a3b8;
+  --co-ink: var(--co-tier);
   --vault-tension: 0;
 
   position: relative;
@@ -359,8 +364,12 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   background: color-mix(in srgb, var(--co-tier) 20%, transparent);
-  color: var(--co-tier);
-  border: 1px solid color-mix(in srgb, var(--co-tier) 50%, transparent);
+  color: var(--co-ink);
+  border: 1px solid color-mix(in srgb, var(--co-ink) 50%, transparent);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .chest-opening:not(.is-seasonal) {
+  --co-ink: color-mix(in srgb, var(--co-tier) 74%, #18181b);
 }
 
 .chest-rarity-pill.is-pending {
@@ -860,7 +869,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--co-tier);
+  color: var(--co-ink);
 }
 
 .chest-reward-glyph {
@@ -870,8 +879,8 @@
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--co-tier) 14%, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--co-tier) 38%, var(--border));
-  color: var(--co-tier);
+  border: 1px solid color-mix(in srgb, var(--co-ink) 38%, var(--border));
+  color: var(--co-ink);
 }
 
 .chest-reward-glyph.is-chest {
@@ -1350,7 +1359,6 @@
   gap: 8px;
 }
 
-.chest-spin-all-button,
 .chest-collect-button {
   min-width: 210px;
   justify-content: center;
@@ -2132,13 +2140,6 @@
   border-color: rgba(234, 179, 8, 0.75);
 }
 
-.pass-overflow-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-
 @keyframes co-kick-a {
   0% {
     transform: translateY(0);
@@ -2373,15 +2374,9 @@
     height: 22px;
   }
 
-  .chest-spin-all-button,
-  .chest-unlock-button,
   .chest-collect-button {
     width: min(100%, 300px);
     min-height: 44px;
-  }
-
-  .chest-upgrade-seals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .chest-safe-note {
@@ -2832,18 +2827,6 @@
   justify-content: center;
 }
 
-.chest-Lock-counter.is-armed {
-  color: color-mix(in srgb, var(--co-tier) 75%, #fff);
-  border-color: color-mix(in srgb, var(--co-tier) 65%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--co-tier) 30%, transparent);
-}
-
-.chest-Lock-counter.is-unlocking {
-  color: #fff;
-  border-color: color-mix(in srgb, var(--co-tier) 85%, #fff);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--co-tier) 45%, transparent);
-}
-
 .chest-vault.is-primed-interactive {
   cursor: pointer;
 }
@@ -2858,16 +2841,6 @@
   background: color-mix(in srgb, var(--co-tier) 82%, #fff);
   box-shadow: 0 0 14px color-mix(in srgb, var(--co-tier) 85%, #fff);
   animation: co-pulse-soft 0.7s ease-in-out infinite;
-}
-
-.chest-unlock-button {
-  min-width: min(260px, 84vw);
-  min-height: 46px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.35),
-    0 0 24px color-mix(in srgb, var(--co-tier) 38%, transparent);
 }
 
 .chest-suspense-ring {
@@ -3071,59 +3044,6 @@
 .chest-upgrade-center {
   justify-content: center;
   gap: clamp(10px, 1.8dvh, 18px);
-}
-
-.chest-upgrade-ladder {
-  position: relative;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(14, 9, 5, 0.68);
-  border: 1px solid rgba(255, 209, 102, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.chest-upgrade-arrow {
-  color: rgba(254, 243, 199, 0.35);
-  transition: color 0.25s ease;
-}
-
-.chest-upgrade-arrow.is-lit {
-  color: #ffd166;
-}
-
-.chest-upgrade-rung {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(254, 243, 199, 0.46);
-  border: 1px solid transparent;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.25s ease;
-}
-
-.chest-upgrade-rung.is-reached {
-  color: #fef3c7;
-}
-
-.chest-upgrade-rung.is-current {
-  transform: scale(1.05);
-  color: #fff;
-  background: color-mix(in srgb, var(--co-tier) 38%, rgba(20, 12, 6, 0.85));
-  border-color: color-mix(in srgb, var(--co-tier) 78%, #ffd166);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--co-tier) 42%, transparent);
 }
 
 .chest-upgrade-stage.is-phase-rewarded .chest-vault {
@@ -3410,13 +3330,15 @@
   }
 }
 
-.chest-upgrade-forge-panel {
+.chest-upgrade-forge-panel.is-compact {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: clamp(12px, 1.8dvh, 16px);
+  padding: clamp(14px, 2dvh, 20px);
   border-radius: 14px;
   background: rgba(10, 6, 3, 0.64);
   border: 1.5px solid
@@ -3424,178 +3346,6 @@
   box-shadow:
     inset 0 4px 12px rgba(0, 0, 0, 0.68),
     0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.chest-upgrade-emblem-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-
-.chest-upgrade-emblem-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-align: left;
-}
-
-.chest-upgrade-emblem-copy strong {
-  font-size: clamp(1rem, 2.2vw, 1.18rem);
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.01em;
-}
-
-.chest-upgrade-emblem-copy small {
-  font-size: 0.76rem;
-  color: rgba(254, 243, 199, 0.78);
-}
-
-.chest-upgrade-seals {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.chest-upgrade-seal-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  background: rgba(24, 15, 8, 0.86);
-  border: 1px solid rgba(255, 209, 102, 0.22);
-  transition:
-    border-color 0.24s ease,
-    background 0.24s ease,
-    transform 0.24s cubic-bezier(0.2, 1.3, 0.35, 1),
-    box-shadow 0.24s ease;
-}
-
-.chest-upgrade-seal-slot b {
-  font-family: var(--font-mono, "Space Mono", monospace);
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: rgba(254, 243, 199, 0.56);
-}
-
-.chest-upgrade-seal-slot small {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: rgba(254, 243, 199, 0.52);
-}
-
-.chest-upgrade-seal-slot.is-next {
-  border-color: color-mix(in srgb, var(--co-tier) 75%, #ffd166);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--co-tier) 34%, transparent);
-}
-
-.chest-upgrade-seal-slot.is-next b,
-.chest-upgrade-seal-slot.is-next small {
-  color: #fef3c7;
-}
-
-.chest-upgrade-seal-slot.is-used {
-  background: rgba(38, 26, 15, 0.92);
-  border-color: rgba(255, 255, 255, 0.26);
-}
-
-.chest-upgrade-seal-slot.is-used b,
-.chest-upgrade-seal-slot.is-used small {
-  color: rgba(254, 243, 199, 0.85);
-}
-
-.chest-upgrade-seal-slot.is-upgraded.is-tier-rare {
-  background: rgba(30, 58, 138, 0.68);
-  border-color: #60a5fa;
-  box-shadow: 0 0 16px rgba(59, 130, 246, 0.45);
-  transform: translateY(-1px);
-}
-
-.chest-upgrade-seal-slot.is-upgraded.is-tier-rare b,
-.chest-upgrade-seal-slot.is-upgraded.is-tier-rare small {
-  color: #dbeafe;
-}
-
-.chest-upgrade-seal-slot.is-upgraded.is-tier-epic {
-  background: rgba(88, 28, 135, 0.74);
-  border-color: #c084fc;
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.55);
-  transform: translateY(-1px);
-}
-
-.chest-upgrade-seal-slot.is-upgraded.is-tier-epic b,
-.chest-upgrade-seal-slot.is-upgraded.is-tier-epic small {
-  color: #f3e8ff;
-}
-
-.chest-upgrade-feedback {
-  position: relative;
-  z-index: 3;
-  min-height: 24px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.chest-upgrade-feedback .is-steady {
-  color: rgba(254, 243, 199, 0.78);
-}
-
-.chest-upgrade-feedback .is-upgraded {
-  display: inline-block;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--co-tier) 34%, rgba(16, 10, 5, 0.85));
-  border: 1px solid color-mix(in srgb, var(--co-tier) 75%, #fff);
-  color: #fff;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--co-tier) 45%, transparent);
-}
-
-.chest-upgrade-pips {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.chest-upgrade-pips i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  transition:
-    transform 0.25s cubic-bezier(0.2, 1.4, 0.35, 1),
-    background 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.chest-upgrade-pips i.is-hit {
-  transform: scale(1.22);
-  border-color: #fff;
-  background: #94a3b8;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
-}
-
-.chest-upgrade-pips i.is-hit.is-pip-rare {
-  background: #3b82f6;
-  box-shadow: 0 0 14px rgba(59, 130, 246, 0.8);
-}
-
-.chest-upgrade-pips i.is-hit.is-pip-epic {
-  background: #a855f7;
-  box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
-}
-
-.chest-upgrade-forge-panel.is-compact {
-  align-items: center;
-  justify-content: center;
-  padding: clamp(14px, 2dvh, 20px);
 }
 
 .chest-upgrade-dots {
@@ -3610,6 +3360,26 @@
   background: color-mix(in srgb, var(--surface) 84%, #0f0a06);
   border: 1.5px solid color-mix(in srgb, var(--co-tier) 42%, var(--border));
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .chest-opening:not(.is-seasonal)
+  .chest-upgrade-dots {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--co-ink) 42%, var(--border));
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .chest-opening:not(.is-seasonal)
+  .chest-upgrade-dot:not(.is-hit):not(.is-next) {
+  border-color: color-mix(in srgb, var(--text) 34%, var(--border));
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .chest-opening:not(.is-seasonal)
+  .chest-upgrade-dot.is-hit:not(.is-upgraded) {
+  border-color: #334155;
+  background: #64748b;
+  box-shadow: 0 0 8px rgba(51, 65, 85, 0.35);
 }
 
 .chest-upgrade-dot {

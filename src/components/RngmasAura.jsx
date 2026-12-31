@@ -8,8 +8,6 @@ import {
   WinterStarMark,
 } from "./game-icons.jsx";
 
-// Winter art for the seven permanent RNGmas auras, in the RNGween style: a
-// turning seal, corner filigree, a crest, two guardians and rising motes.
 const ART = {
   ...Object.fromEntries(
     WINTER_EXCLUSIVES.map((aura) => [

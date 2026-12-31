@@ -1,5 +1,3 @@
-// RETIREMENT: Black Friday 2026 is over. This module keeps only what players
-// already earned: the limited skin, its aura family and the save record.
 import { RNGWEEN_COSMETICS } from "./rngween.js";
 
 export const BLACK_FRIDAY_ID = "black-friday-2026";
@@ -10,7 +8,6 @@ export const SALE_STAMP_EVERY = 100000;
 
 export const SALE_STAMP_CAP = 99;
 
-// RETIREMENT: keep the Blackout renderer and save record.
 export const BLACK_FRIDAY_SKIN = {
   id: "blackout-2026",
   kind: "aura",
@@ -64,8 +61,6 @@ export function parseBlackFriday(value, receipts = {}) {
   };
 }
 
-// RETIREMENT: cosmetics bought at the retired counter keep their value so two
-// copies of the same save still compare the way they did on the sale day.
 export const RNGWEEN_RESALE_PRICE = 10_000_000;
 
 const RESALE_IDS = new Set(RNGWEEN_COSMETICS.map((item) => item.id));

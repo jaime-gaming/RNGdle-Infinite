@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
+import { createDiscordEndpoint, isDiscordPath } from "./src/discord-api.js";
 import {
   currentInternalVersion,
   releaseVersion,
@@ -136,13 +137,65 @@ function devGameAuthority() {
   };
 }
 
+function devDiscordApi() {
+  const handleDiscord = createDiscordEndpoint();
+  return {
+    name: "dev-discord-api",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const rawUrl = req.url ?? "/";
+        let pathname = "";
+        try {
+          pathname = new URL(rawUrl, "http://vite.local").pathname;
+        } catch {
+          return next();
+        }
+        if (!isDiscordPath(pathname)) return next();
+        try {
+          const proto =
+            req.headers["x-forwarded-proto"] ||
+            (req.socket?.encrypted ? "https" : "http");
+          const host = req.headers.host || "localhost:5173";
+          const fullUrl = new URL(rawUrl, `${proto}://${host}`).href;
+          const chunks = [];
+          if (req.method !== "GET" && req.method !== "HEAD") {
+            await new Promise((resolve, reject) => {
+              req.on("data", (chunk) => chunks.push(chunk));
+              req.on("end", resolve);
+              req.on("error", reject);
+            });
+          }
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (Array.isArray(value)) headers.set(key, value.join(", "));
+            else if (typeof value === "string") headers.set(key, value);
+          }
+          const webReq = new Request(fullUrl, {
+            method: req.method,
+            headers,
+            ...(chunks.length > 0 ? { body: Buffer.concat(chunks) } : {}),
+          });
+          const webRes = await handleDiscord(webReq, process.env);
+          res.statusCode = webRes.status;
+          webRes.headers.forEach((value, key) => {
+            res.setHeader(key, value);
+          });
+          const buf = Buffer.from(await webRes.arrayBuffer());
+          res.end(buf);
+        } catch {
+          res.statusCode = 500;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end(JSON.stringify({ ok: false, code: "internal-error" }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), appBuildVersion(), devGameAuthority()],
+  plugins: [react(), appBuildVersion(), devGameAuthority(), devDiscordApi()],
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
   build: {
-    // Vendor code changes far less often than the game does, so keeping React,
-    // Firebase and the icon set in their own files lets a deploy reuse the
-    // response already cached by the browser.
     rollupOptions: {
       output: {
         manualChunks(id) {

@@ -9,7 +9,6 @@ import {
   Download,
   Eye,
   Gamepad2,
-  History,
   RotateCcw,
   RefreshCw,
   ScrollText,

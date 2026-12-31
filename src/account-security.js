@@ -5,7 +5,16 @@ const ACCOUNT_SECURITY_COLLECTION = "account_security";
 const DEVICE_ID_KEY = "rng-infinite-device-id-v1";
 export const MAX_TRUSTED_DEVICES = 12;
 
-const DEVICE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+
+function isValidUserId(value) {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 128 &&
+    !/[\u0000-\u001f\u007f/]/.test(value)
+  );
+}
 
 function isValidDeviceId(value) {
   return typeof value === "string" && DEVICE_ID_PATTERN.test(value);
@@ -42,11 +51,14 @@ export function deviceId(storage = globalThis.localStorage) {
 
 export function trustedDeviceIds(data) {
   const list = Array.isArray(data?.trusted_devices) ? data.trusted_devices : [];
-  return list.filter(isValidDeviceId);
+  return [...new Set(list.filter(isValidDeviceId))].slice(
+    0,
+    MAX_TRUSTED_DEVICES,
+  );
 }
 
 export function isTrustedDevice(data, id) {
-  return trustedDeviceIds(data).includes(id);
+  return isValidDeviceId(id) && trustedDeviceIds(data).includes(id);
 }
 
 function securityRef(userId) {
@@ -54,7 +66,7 @@ function securityRef(userId) {
 }
 
 export async function readAccountSecurity(userId) {
-  if (!firestoreDb || typeof userId !== "string" || !userId)
+  if (!firestoreDb || !isValidUserId(userId))
     return { enabled: false, trustedDevices: [] };
   const snapshot = await getDoc(securityRef(userId));
   const data = snapshot.exists() ? snapshot.data() : null;
@@ -73,7 +85,7 @@ async function writeSecurity(userId, patch) {
 }
 
 export async function setTwoFactorEnabled(userId, enabled) {
-  if (!firestoreDb || typeof userId !== "string" || !userId)
+  if (!firestoreDb || !isValidUserId(userId))
     return { ok: false, message: "Online sign-in is unavailable right now." };
   try {
     await writeSecurity(userId, { two_factor_enabled: enabled === true });
@@ -90,7 +102,7 @@ export async function setTwoFactorEnabled(userId, enabled) {
 }
 
 export async function trustDevice(userId, id = deviceId()) {
-  if (!firestoreDb || typeof userId !== "string" || !userId)
+  if (!firestoreDb || !isValidUserId(userId) || !isValidDeviceId(id))
     return { ok: false, message: "Online sign-in is unavailable right now." };
   try {
     const current = await readAccountSecurity(userId);
@@ -109,7 +121,7 @@ export async function trustDevice(userId, id = deviceId()) {
 }
 
 export async function forgetDevice(userId, id) {
-  if (!firestoreDb || typeof userId !== "string" || !userId)
+  if (!firestoreDb || !isValidUserId(userId) || !isValidDeviceId(id))
     return { ok: false, message: "Online sign-in is unavailable right now." };
   try {
     const current = await readAccountSecurity(userId);

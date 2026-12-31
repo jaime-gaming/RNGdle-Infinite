@@ -30,7 +30,13 @@ const claimPath = "cloud_profile_names/luckyotter41";
 
 const scenarios = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ["healthy", "full-bookmarks", "unreserved", "conflict"];
+  : [
+      "healthy",
+      "full-bookmarks",
+      "badges-and-discord",
+      "unreserved",
+      "conflict",
+    ];
 
 function run(scenario, phase) {
   return spawnSync(

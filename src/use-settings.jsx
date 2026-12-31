@@ -33,14 +33,9 @@ export function SettingsProvider({ children }) {
   return (
     <SettingsContext.Provider
       value={{
-        settings: {
-          ...settings,
-          christmasMode: false,
-        },
+        settings,
         update: (patch) => {
-          const safe = { ...patch };
-          delete safe.christmasMode;
-          commit({ ...settings, ...safe });
+          commit({ ...settings, ...patch });
         },
         reset: () => commit({ ...defaultSettings }),
         saveError,

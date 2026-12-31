@@ -2375,7 +2375,6 @@ button.number-box.number-box:hover {
   -webkit-text-fill-color: transparent;
 }
 
-/* RETIREMENT: the Blackout 2026 aura stays owned and keeps its finish. */
 .number-box.number-box[data-cosmetic="blackout-2026"]:not(
     [data-deja-vu="true"]
   ) {

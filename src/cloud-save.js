@@ -909,8 +909,16 @@ export function encodeCloudSave(progress) {
   const raw = JSON.stringify(progress);
   if (!isReadableSave(raw))
     throw new Error("The saved progress could not be opened.");
-  const packed = packVaultSave(raw, { level: 6 });
-  const bytes = new TextEncoder().encode(packed).byteLength;
+  let packed = packVaultSave(raw, { level: 6 });
+  let bytes = new TextEncoder().encode(packed).byteLength;
+  if (bytes > Math.floor(FIRESTORE_SAVE_LIMIT_BYTES * 0.75)) {
+    const tighter = packVaultSave(raw, { level: 9 });
+    const tighterBytes = new TextEncoder().encode(tighter).byteLength;
+    if (tighterBytes < bytes) {
+      packed = tighter;
+      bytes = tighterBytes;
+    }
+  }
   if (bytes > FIRESTORE_SAVE_LIMIT_BYTES)
     throw new Error(
       "This progress is too large to back up. Keep your copy on this device and contact support.",
@@ -1160,8 +1168,6 @@ export function cappedCloudWriteWaitMs(
   return Math.min(CLOUD_SAVE_WRITE_INTERVAL_MS, raw);
 }
 
-// Lee el documento de límite de escritura sin iniciar transacción y devuelve
-// los milisegundos restantes de espera (0 si se puede escribir ahora).
 export async function cloudSaveWriteCooldownMs(userId, now = Date.now()) {
   if (!userId) return 0;
   const localWait = localCloudWriteWaitMs(userId, "save", now);
@@ -1699,7 +1705,10 @@ async function publishPublicProfile(
   let previousPublicProfile = null;
   let wroteSaveLimit = false;
   let wrotePublicLimit = false;
-  const runPublishTransaction = (skipPreviousAliasReads = false) =>
+  const runPublishTransaction = (
+    skipPreviousAliasReads = false,
+    includeBadgeMetadata = true,
+  ) =>
     runCloudTransaction(
       database,
       async (transaction, attempt) => {
@@ -1754,6 +1763,7 @@ async function publishPublicProfile(
         const publicProfile = identityMatches
           ? publicProfileDocument(userId, remote, new Date(), {
               avatar: settings.avatar,
+              includeBadgeMetadata,
             })
           : null;
         const previousId =
@@ -1930,15 +1940,23 @@ async function publishPublicProfile(
       { userId, retryWriteLimitDenial: true },
     );
   try {
-    await runPublishTransaction(false);
+    await runPublishTransaction(false, true);
   } catch (error) {
     if (
       error?.code !== "permission-denied" &&
       error?.code !== "firestore/permission-denied"
     )
       throw error;
-
-    await runPublishTransaction(true);
+    try {
+      await runPublishTransaction(true, true);
+    } catch (retryError) {
+      if (
+        retryError?.code !== "permission-denied" &&
+        retryError?.code !== "firestore/permission-denied"
+      )
+        throw retryError;
+      await runPublishTransaction(true, false);
+    }
   }
   if (wroteSaveLimit) recordLocalCloudWrite(userId);
   if (wrotePublicLimit) recordLocalPublicWrite(userId);
@@ -2050,7 +2068,10 @@ export async function renameCloudProfile(
   let enabled = false;
   let published = false;
   let renamed = false;
-  const runRenameTransaction = (skipPreviousAliasReads = false) =>
+  const runRenameTransaction = (
+    skipPreviousAliasReads = false,
+    includeBadgeMetadata = true,
+  ) =>
     runCloudTransaction(
       database,
       async (transaction, attempt) => {
@@ -2150,7 +2171,7 @@ export async function renameCloudProfile(
             userId,
             normalizedProgress,
             new Date(),
-            { avatar: settings.avatar },
+            { avatar: settings.avatar, includeBadgeMetadata },
           );
           if (
             !skipPreviousAliasReads &&
@@ -2196,15 +2217,23 @@ export async function renameCloudProfile(
       { userId, retryWriteLimitDenial: true },
     );
   try {
-    await runRenameTransaction(false);
+    await runRenameTransaction(false, true);
   } catch (error) {
     if (
       error?.code !== "permission-denied" &&
       error?.code !== "firestore/permission-denied"
     )
       throw error;
-
-    await runRenameTransaction(true);
+    try {
+      await runRenameTransaction(true, true);
+    } catch (retryError) {
+      if (
+        retryError?.code !== "permission-denied" &&
+        retryError?.code !== "firestore/permission-denied"
+      )
+        throw retryError;
+      await runRenameTransaction(true, false);
+    }
   }
   if (renamed) {
     recordLocalCloudWrite(userId);
@@ -2283,136 +2312,147 @@ export async function updateCloudProfileAvatar(
 
   let enabled = false;
   let profileIdentity = null;
-  await runCloudTransaction(
-    database,
-    async (transaction, attempt) => {
-      const [
-        saveSnapshot,
-        settingsSnapshot,
-        writeLimitSnapshot,
-        profileWriteLimitSnapshot,
-      ] = await Promise.all([
-        transaction.get(saveReference),
-        transaction.get(settingsReference),
-        transaction.get(writeLimitReference),
-        transaction.get(profileWriteLimitReference),
-      ]);
-      if (!saveSnapshot.exists() || !settingsSnapshot.exists())
-        throw new Error("The Cloud profile changed. No logo was changed.");
-      const envelope = saveSnapshot.data();
-      const settings = settingsSnapshot.data();
-      const remote = parseAndRepairProgress(
-        JSON.stringify(decodeCloudSave(envelope.save_data)),
-      ).progress;
-      if (
-        remote.profile?.id !== expectedProgress.profile.id ||
-        !sameSave(remote, expectedProgress)
-      )
-        throw new Error(
-          "Your progress changed on another device. No logo was changed; reload and try again.",
-        );
-      if (
-        !settings.username_key ||
-        settings.profile_id !== remote.profile.id ||
-        settings.username_key !== publicProfileId(remote.profile.username)
-      )
-        throw new Error(
-          "Choose a free Cloud profile name before changing its logo.",
-        );
-
-      enabled = envelope.public_profile_enabled === true;
-      const changed = avatar !== (settings.avatar ?? null);
-      const nextSettings = {
-        ...settings,
-        avatar,
-        avatar_changed_at: changed
-          ? serverTimestamp()
-          : settings.avatar_changed_at,
-        updated_at: serverTimestamp(),
-      };
-      const waitMs = cappedCloudWriteWaitMs(
-        writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
-        { attempt },
-      );
-      if (waitMs > 0)
-        throw new Error(
-          "Wait a couple of seconds before saving Cloud progress again.",
-        );
-
-      if (enabled) {
-        const profileWaitMs = cappedCloudWriteWaitMs(
-          profileWriteLimitSnapshot.exists()
-            ? profileWriteLimitSnapshot.data()
-            : null,
-          { attempt },
-        );
-        if (profileWaitMs > 0)
-          throw new Error(
-            "Wait a couple of seconds before updating the public profile again.",
-          );
-        const profileId = envelope.public_profile_id;
-        if (profileId !== settings.username_key)
-          throw new Error(
-            "The public profile alias changed. Reload before changing its logo.",
-          );
-        const profileReference = doc(
-          database,
-          PUBLIC_PROFILE_COLLECTION,
-          profileId,
-        );
-        const ownerReference = doc(
-          database,
-          PUBLIC_PROFILE_OWNER_COLLECTION,
-          profileId,
-        );
-        const [profileSnapshot, ownerSnapshot] = await Promise.all([
-          transaction.get(profileReference),
-          transaction.get(ownerReference),
+  const runAvatarTransaction = (includeBadgeMetadata = true) =>
+    runCloudTransaction(
+      database,
+      async (transaction, attempt) => {
+        const [
+          saveSnapshot,
+          settingsSnapshot,
+          writeLimitSnapshot,
+          profileWriteLimitSnapshot,
+        ] = await Promise.all([
+          transaction.get(saveReference),
+          transaction.get(settingsReference),
+          transaction.get(writeLimitReference),
+          transaction.get(profileWriteLimitReference),
         ]);
+        if (!saveSnapshot.exists() || !settingsSnapshot.exists())
+          throw new Error("The Cloud profile changed. No logo was changed.");
+        const envelope = saveSnapshot.data();
+        const settings = settingsSnapshot.data();
+        const remote = parseAndRepairProgress(
+          JSON.stringify(decodeCloudSave(envelope.save_data)),
+        ).progress;
         if (
-          profileSnapshot.exists() &&
-          profileSnapshot.data()?.owner_uid !== userId &&
-          (!ownerSnapshot.exists() ||
-            ownerSnapshot.data()?.owner_uid !== userId)
+          remote.profile?.id !== expectedProgress.profile.id ||
+          !sameSave(remote, expectedProgress)
         )
           throw new Error(
-            "The public profile could not be safely verified. No logo was changed.",
+            "Your progress changed on another device. No logo was changed; reload and try again.",
           );
-        const publicProfile = publicProfileDocument(
-          userId,
-          replacementProgress,
-          new Date(),
-          { avatar },
-        );
-        transaction.set(profileReference, {
-          ...publicProfile,
-          updated_at: serverTimestamp(),
-        });
-        transaction.set(ownerReference, {
-          owner_uid: userId,
-          profile_id: profileId,
-        });
-        transaction.set(
-          profileWriteLimitReference,
-          cloudSaveWriteLimitDocument(),
-        );
-      }
+        if (
+          !settings.username_key ||
+          settings.profile_id !== remote.profile.id ||
+          settings.username_key !== publicProfileId(remote.profile.username)
+        )
+          throw new Error(
+            "Choose a free Cloud profile name before changing its logo.",
+          );
 
-      transaction.set(settingsReference, nextSettings);
-      transaction.set(saveReference, {
-        save_data: encodeCloudSave(replacementProgress),
-        updated_at: serverTimestamp(),
-        public_profile_id: envelope.public_profile_id ?? null,
-        public_profile_enabled: enabled,
-      });
-      transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
-      profileIdentity = cloudProfileIdentity(
-        nextSettings,
-        settings.username_key,
-      );
-    },
-    { userId, retryWriteLimitDenial: true },
-  );
+        enabled = envelope.public_profile_enabled === true;
+        const changed = avatar !== (settings.avatar ?? null);
+        const nextSettings = {
+          ...settings,
+          avatar,
+          avatar_changed_at: changed
+            ? serverTimestamp()
+            : settings.avatar_changed_at,
+          updated_at: serverTimestamp(),
+        };
+        const waitMs = cappedCloudWriteWaitMs(
+          writeLimitSnapshot.exists() ? writeLimitSnapshot.data() : null,
+          { attempt },
+        );
+        if (waitMs > 0)
+          throw new Error(
+            "Wait a couple of seconds before saving Cloud progress again.",
+          );
+
+        if (enabled) {
+          const profileWaitMs = cappedCloudWriteWaitMs(
+            profileWriteLimitSnapshot.exists()
+              ? profileWriteLimitSnapshot.data()
+              : null,
+            { attempt },
+          );
+          if (profileWaitMs > 0)
+            throw new Error(
+              "Wait a couple of seconds before updating the public profile again.",
+            );
+          const profileId = envelope.public_profile_id;
+          if (profileId !== settings.username_key)
+            throw new Error(
+              "The public profile alias changed. Reload before changing its logo.",
+            );
+          const profileReference = doc(
+            database,
+            PUBLIC_PROFILE_COLLECTION,
+            profileId,
+          );
+          const ownerReference = doc(
+            database,
+            PUBLIC_PROFILE_OWNER_COLLECTION,
+            profileId,
+          );
+          const [profileSnapshot, ownerSnapshot] = await Promise.all([
+            transaction.get(profileReference),
+            transaction.get(ownerReference),
+          ]);
+          if (
+            profileSnapshot.exists() &&
+            profileSnapshot.data()?.owner_uid !== userId &&
+            (!ownerSnapshot.exists() ||
+              ownerSnapshot.data()?.owner_uid !== userId)
+          )
+            throw new Error(
+              "The public profile could not be safely verified. No logo was changed.",
+            );
+          const publicProfile = publicProfileDocument(
+            userId,
+            replacementProgress,
+            new Date(),
+            { avatar, includeBadgeMetadata },
+          );
+          transaction.set(profileReference, {
+            ...publicProfile,
+            updated_at: serverTimestamp(),
+          });
+          transaction.set(ownerReference, {
+            owner_uid: userId,
+            profile_id: profileId,
+          });
+          transaction.set(
+            profileWriteLimitReference,
+            cloudSaveWriteLimitDocument(),
+          );
+        }
+
+        transaction.set(settingsReference, nextSettings);
+        transaction.set(saveReference, {
+          save_data: encodeCloudSave(replacementProgress),
+          updated_at: serverTimestamp(),
+          public_profile_id: envelope.public_profile_id ?? null,
+          public_profile_enabled: enabled,
+        });
+        transaction.set(writeLimitReference, cloudSaveWriteLimitDocument());
+        profileIdentity = cloudProfileIdentity(
+          nextSettings,
+          settings.username_key,
+        );
+      },
+      { userId, retryWriteLimitDenial: true },
+    );
+  try {
+    await runAvatarTransaction(true);
+  } catch (error) {
+    if (
+      error?.code !== "permission-denied" &&
+      error?.code !== "firestore/permission-denied"
+    )
+      throw error;
+    await runAvatarTransaction(false);
+  }
   recordLocalCloudWrite(userId);
   if (enabled) recordLocalPublicWrite(userId);
   return { enabled, profileIdentity };

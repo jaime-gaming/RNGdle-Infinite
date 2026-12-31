@@ -25,6 +25,7 @@ export default function SharedProfile({
             selectedIds={card.eventBadges ?? []}
             verifiedIds={card.events ?? []}
             discordHandle={card.discordHandle ?? ""}
+            discordVerified={Boolean(card.discordVerified)}
             showDiscordBadge={Boolean(card.discordHandle)}
           />
         </span>

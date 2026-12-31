@@ -665,6 +665,19 @@
   --ev-tint: rgba(88, 101, 242, 0.16);
   --ev-border: rgba(129, 140, 248, 0.46);
 }
+.event-badge-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ev-accent) 26%, transparent);
+  color: var(--ev-ink);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
 .profile-event-controls {
   margin-top: 10px;
   display: flex;
@@ -730,9 +743,42 @@
   flex-direction: column;
   gap: 8px;
 }
-.profile-discord-editor > label:first-child {
+.profile-discord-editor > label:first-child,
+.profile-discord-head > label {
   font-size: 12.5px;
   font-weight: 650;
+}
+.profile-discord-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.profile-discord-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  background: rgba(88, 101, 242, 0.14);
+  color: #818cf8;
+  font-size: 11px;
+  font-weight: 650;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .profile-discord-verified-pill {
+  color: #4338ca;
+}
+.profile-discord-oauth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.profile-discord-oauth-actions .secondary-button {
+  margin-top: 0;
 }
 .profile-discord-row {
   display: flex;
@@ -756,13 +802,4 @@
   font-size: 12px;
   color: var(--muted);
   cursor: pointer;
-}
-.profile-discord-share-btn {
-  margin-top: 8px;
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  font-size: 11.5px;
 }

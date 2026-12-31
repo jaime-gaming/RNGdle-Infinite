@@ -5,11 +5,6 @@ import { formatEP } from "../roll-data";
 import { useModalDialog } from "../use-modal-dialog.js";
 import "../offline.css";
 
-// Offline rewards arrive either as the full welcome-back screen or, when the
-// player picks "Small toast" in Settings, as a corner notice. Both credit the
-// same committed rolls through the same batch; only the presentation differs.
-// The full screen stays full-screen on purpose so the roll view and its ads
-// cannot keep painting while committed rolls are still being credited.
 export default function OfflineRewards({
   progress,
   status,
@@ -18,7 +13,6 @@ export default function OfflineRewards({
   mode = "full",
 }) {
   const [dismissing, setDismissing] = useState(false);
-  // Dismissing a failure hides this message only; the batch is untouched.
   const [mutedError, setMutedError] = useState("");
   const report = progress.offline?.report;
   const batch = progress.offline?.batch;
@@ -31,9 +25,6 @@ export default function OfflineRewards({
   const compact = mode === "toast";
   const toastTimer = useRef(null);
 
-  // In toast mode the batch still settles in the background; this only reports
-  // it. The report is cleared here as well, so nothing is left waiting behind
-  // a notice that already said the rewards arrived.
   useEffect(() => {
     if (!compact || !open || !report || batch) return undefined;
     toastTimer.current = setTimeout(() => void dismiss(), 9000);

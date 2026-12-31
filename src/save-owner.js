@@ -19,7 +19,8 @@ function validUid(value) {
   return (
     typeof value === "string" &&
     value.length > 0 &&
-    value.length <= MAX_UID_LENGTH
+    value.length <= MAX_UID_LENGTH &&
+    !/[\u0000-\u001f\u007f/]/.test(value)
   );
 }
 

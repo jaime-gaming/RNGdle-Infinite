@@ -14,8 +14,6 @@ function linkBadges(text, ids, onBadge) {
   const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(`(${named.map((b) => escape(b.name)).join("|")})`);
 
-  // The icon belongs to the link, so a name is never written with a loose
-  // glyph beside it: one badge, one icon, one click target.
   return text.split(pattern).map((part, index) => {
     const badge = named.find((entry) => entry.name === part);
     if (!badge) return part;

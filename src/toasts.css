@@ -46,6 +46,9 @@
 .toast.is-milestone {
   --toast-accent: #d9a441;
 }
+:root:not([data-theme="dark"]):not([data-pass-theme]) .toast.is-milestone {
+  --toast-accent: #a16607;
+}
 .toast.is-warning {
   --toast-accent: var(--warning);
 }

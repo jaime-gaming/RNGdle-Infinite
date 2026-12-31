@@ -1,7 +1,5 @@
 import { packVaultSave, unpackVaultSave } from "./save-codec.js";
 
-// Verification is a second full decompress of the save just written, about as
-// expensive as packing it, so callers may skip it for a freshly built string.
 export function packDeviceSave(raw, { verify = true } = {}) {
   const decoded = unpackVaultSave(raw);
   if (!decoded) throw new Error("The save could not be encoded safely.");

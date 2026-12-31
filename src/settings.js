@@ -16,14 +16,11 @@ export const defaultSettings = {
   notifySound: false,
   notifyRankEnabled: false,
   notifyRank: null,
-
-  christmasMode: true,
   compactNumbers: false,
   showSkillBar: true,
   skillBarCollapsed: false,
   showGoalRecap: true,
   confirmPurchases: true,
-
   autoRollDefault: false,
   offlineSummary: "full",
   skillGroups: [],
@@ -154,7 +151,6 @@ export function ungroupSkillGroup(groups, groupId) {
 const OFFLINE_SUMMARY_MODES = ["full", "toast"];
 
 const booleans = [
-  "christmasMode",
   "notifyReady",
   "notifySound",
   "notifyRankEnabled",
@@ -184,12 +180,6 @@ export function parseSettings(raw) {
     next.offlineSummary = value.offlineSummary;
   if (Array.isArray(value.skillGroups))
     next.skillGroups = parseSkillGroups(value.skillGroups);
-
-  if (
-    typeof value.showFlywheelMeter === "boolean" &&
-    value.showSkillBar == null
-  )
-    next.showSkillBar = value.showFlywheelMeter;
   return next;
 }
 

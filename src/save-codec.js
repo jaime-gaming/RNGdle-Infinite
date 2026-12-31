@@ -89,6 +89,66 @@ const V4_EXTRA_KEYS = [
   "overflow",
   "overflowChests",
   "rngweenAt",
+  "version",
+  "profile",
+  "balance",
+  "totalEarned",
+  "discovered",
+  "owned",
+  "equipped",
+  "cooldownUntil",
+  "receipts",
+  "receiptFloor",
+  "history",
+  "cycleEarnedEP",
+  "pendingRoll",
+  "offline",
+  "flywheelCharge",
+  "goalId",
+  "rebirths",
+  "ultraRebirths",
+  "rollbacks",
+  "freshStarts",
+  "surplusBanked",
+  "cooldownWindow",
+  "pets",
+  "activePet",
+  "petSkins",
+  "equippedSkills",
+  "skillCharge",
+  "loadouts",
+  "bookmarks",
+  "tasks",
+  "rngweenLimited",
+  "blackFriday",
+  "rngmas",
+  "battlePass",
+  "events",
+  "username",
+  "avatar",
+  "bio",
+  "eventBadges",
+  "discordHandle",
+  "discordVerified",
+  "updatedAt",
+  "boosts",
+  "archive",
+  "opened",
+  "daily",
+  "weekly",
+  "progress",
+  "completed",
+  "resetAt",
+  "stamps",
+  "spent",
+  "skinEarned",
+  "auras",
+  "skins",
+  "participant",
+  "pumpkoins",
+  "points",
+  "pet",
+  "with",
 ];
 
 function buildKeyMaps(list) {
@@ -168,8 +228,24 @@ const OPT_OFFLINE = 1 << 12;
 
 const FORBIDDEN_SAVE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_REMAP_DEPTH = 32;
+const MAX_REMAP_COLLECTION_ENTRIES = 100_000;
 const FAST_COMPRESSION_BYTES = 200_000;
 const HIGH_COMPRESSION_THRESHOLD_CHARS = 800_000;
+
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let crc = i;
+  for (let bit = 0; bit < 8; bit++)
+    crc = (crc & 1) !== 0 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  CRC32_TABLE[i] = crc >>> 0;
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++)
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function toBase64(bytes) {
   let binary = "";
@@ -320,13 +396,19 @@ function decodeV4Transport(text) {
 function remapSaveKeys(value, direction, maps = legacyKeys, depth = 0) {
   if (depth > MAX_REMAP_DEPTH)
     throw new Error("Save file nesting exceeds the supported limit.");
-  if (Array.isArray(value))
+  if (Array.isArray(value)) {
+    if (value.length > MAX_REMAP_COLLECTION_ENTRIES)
+      throw new Error("Save array exceeds the supported limit.");
     return value.map((entry) =>
       remapSaveKeys(entry, direction, maps, depth + 1),
     );
+  }
   if (!value || typeof value !== "object") return value;
+  const entries = Object.entries(value);
+  if (entries.length > MAX_REMAP_COLLECTION_ENTRIES)
+    throw new Error("Save object exceeds the supported limit.");
   const remapped = Object.create(null);
-  for (const [key, entry] of Object.entries(value)) {
+  for (const [key, entry] of entries) {
     if (FORBIDDEN_SAVE_KEYS.has(key)) continue;
     let nextKey;
     if (direction === "compact")
@@ -1316,12 +1398,24 @@ function inflateBounded(compressed) {
   return output;
 }
 
+function wrapV4Crc(inner) {
+  const framed = new Uint8Array(5 + inner.length);
+  const sum = crc32(inner);
+  framed[0] = 0x44;
+  framed[1] = sum & 0xff;
+  framed[2] = (sum >>> 8) & 0xff;
+  framed[3] = (sum >>> 16) & 0xff;
+  framed[4] = (sum >>> 24) & 0xff;
+  framed.set(inner, 5);
+  return framed;
+}
+
 function buildV4Payload(raw) {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return strToU8(`R${raw}`);
-    if (JSON.stringify(parsed) !== raw) return strToU8(`R${raw}`);
+      return wrapV4Crc(strToU8(`R${raw}`));
+    if (JSON.stringify(parsed) !== raw) return wrapV4Crc(strToU8(`R${raw}`));
 
     const hasHistory =
       Array.isArray(parsed.history) && parsed.history.length > 0;
@@ -1333,8 +1427,8 @@ function buildV4Payload(raw) {
         : null;
 
     if (!hasHistory && !avatarInfo) {
-      return strToU8(
-        `J${JSON.stringify(remapSaveKeys(parsed, "compact", v4Keys))}`,
+      return wrapV4Crc(
+        strToU8(`J${JSON.stringify(remapSaveKeys(parsed, "compact", v4Keys))}`),
       );
     }
 
@@ -1375,17 +1469,25 @@ function buildV4Payload(raw) {
     if (hasHistory) {
       encodeHistoryColumnarV2(writer, parsed.history);
     }
-    return writer.finish();
+    return wrapV4Crc(writer.finish());
   } catch {
-    return strToU8(`R${raw}`);
+    return wrapV4Crc(strToU8(`R${raw}`));
   }
 }
 
 function unpackV4Save(encoded) {
   const compressed = decodeV4Transport(encoded);
   if (!compressed) return "";
-  const bytes = inflateBounded(compressed);
+  let bytes = inflateBounded(compressed);
   if (!bytes || !bytes.length) return "";
+  if (bytes[0] === 0x44) {
+    if (bytes.length < 6) return "";
+    const expected =
+      (bytes[1] | (bytes[2] << 8) | (bytes[3] << 16) | (bytes[4] << 24)) >>> 0;
+    const inner = bytes.subarray(5);
+    if (crc32(inner) !== expected) return "";
+    bytes = inner;
+  }
   const mode = bytes[0];
   if (mode === 0x52) {
     const raw = strFromU8(bytes.subarray(1));

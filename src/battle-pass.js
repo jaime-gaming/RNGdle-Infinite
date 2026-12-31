@@ -2,9 +2,6 @@ import { seasonalOverflowChestFor } from "./chests.js";
 import { gameNow } from "./game-clock.js";
 import { RNGMAS_END } from "./rngmas.js";
 
-// RETIREMENT: First Light (season 1) and RNGmas 2026 (season 2) are retired.
-// Only the live season is listed here; earned cosmetics, pass history and
-// archive rows from earlier seasons stay readable in the save.
 export const BATTLE_PASS_SEASONS = [
   {
     index: 3,
@@ -19,7 +16,6 @@ export const BATTLE_PASS_SEASONS = [
 ];
 export const BATTLE_PASS_CURRENT_SEASON = BATTLE_PASS_SEASONS.at(-1);
 export const BATTLE_PASS_FIRST_START = BATTLE_PASS_SEASONS[0].start;
-// RETIREMENT: keep end timestamps for archived seasons 1 and 2.
 const RETIRED_SEASON_ENDS = {
   1: Date.UTC(2026, 11, 1, 0, 0, 0),
   2: RNGMAS_END,

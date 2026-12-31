@@ -75,6 +75,18 @@ if (scenario === "full-bookmarks") {
   }));
   profile.bookmarks = profile.history.map((entry) => entry.id);
 }
+if (scenario === "badges-and-discord") {
+  profile.profile = {
+    ...profile.profile,
+    discordHandle: "lucky_otter",
+    discordVerified: true,
+    showDiscordBadge: true,
+    eventBadges: ["rngmas-2026"],
+  };
+  profile.events = {
+    "rngmas-2026": { at: 1_700_000_050_000 },
+  };
+}
 const enable = () => setCloudProfileVisibility(UID, true);
 
 if (phase === "setup") {
@@ -85,7 +97,11 @@ if (phase === "setup") {
   process.exit(0);
 }
 
-if (scenario === "healthy" || scenario === "full-bookmarks") {
+if (
+  scenario === "healthy" ||
+  scenario === "full-bookmarks" ||
+  scenario === "badges-and-discord"
+) {
   const result = await enable();
   report("published", result.published);
   check(result.published, "the public profile was not published");
@@ -109,6 +125,28 @@ if (scenario === "healthy" || scenario === "full-bookmarks") {
       "bookmarks were duplicated",
     );
     report("published bookmarks", pins.length);
+  }
+  if (scenario === "badges-and-discord") {
+    const record = saved(publicPath)?.record;
+    check(
+      Array.isArray(record?.events) && record.events.includes("RNGmas2026"),
+      "published record did not preserve event participation",
+    );
+    check(
+      Array.isArray(record?.eventBadges) &&
+        record.eventBadges.includes("RNGmas2026"),
+      "published record did not preserve eventBadges",
+    );
+    check(
+      record?.discordHandle === "lucky_otter" &&
+        record?.discordVerified === true,
+      "published record did not preserve discordHandle and discordVerified",
+    );
+    report("published social metadata", {
+      events: record.events,
+      discordHandle: record.discordHandle,
+      discordVerified: record.discordVerified,
+    });
   }
 
   const off = await setCloudProfileVisibility(UID, false);

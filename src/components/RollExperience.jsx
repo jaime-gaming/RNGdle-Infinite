@@ -52,6 +52,7 @@ import { walletMultiplier } from "../progress.js";
 import { walletParts } from "../rack.js";
 import { priorRollsOf } from "../deja-vu.js";
 import { CreatureIcon } from "./game-icons.jsx";
+import { DiscordCrest } from "./EventBadges.jsx";
 import CloudUnavailableNotice from "./CloudUnavailableNotice.jsx";
 import "../roll.css";
 
@@ -191,6 +192,7 @@ export default function RollExperience({
   notify,
   session,
   cloudSaved = false,
+  onShareDiscord = null,
   onComplete,
   onDraw,
   active = true,
@@ -281,6 +283,8 @@ export default function RollExperience({
     setSettleErrorReferenceCode(refCode);
   }
   const [copied, setCopied] = useState(false);
+  const [discordSharing, setDiscordSharing] = useState(false);
+  const [discordShared, setDiscordShared] = useState(false);
   const [cooldown, setCooldown] = useState(() =>
     displayedCooldownSeconds(
       session.cooldownWindow,
@@ -307,6 +311,7 @@ export default function RollExperience({
   const rollSection = useRef(null);
   const creditCallback = useRef(onComplete);
   const copiedTimer = useRef(null);
+  const discordTimer = useRef(null);
   const activeRun = useRef(null);
   activeRun.current = run?.id;
   const generateButton = useRef(null);
@@ -738,6 +743,7 @@ export default function RollExperience({
       clearTimeout(poll);
       mounted.current = false;
       clearTimeout(copiedTimer.current);
+      clearTimeout(discordTimer.current);
     };
   }, []);
 
@@ -849,7 +855,10 @@ export default function RollExperience({
     activeRun.current = committed.id;
     clearRollError();
     clearTimeout(copiedTimer.current);
+    clearTimeout(discordTimer.current);
     setCopied(false);
+    setDiscordSharing(false);
+    setDiscordShared(false);
     setSettleError("");
     setSettleErrorReferenceCode("");
     setInstantCompletion(reducedMotion);
@@ -923,6 +932,22 @@ export default function RollExperience({
         kind: "error",
         text: "The result could not be copied. Please try again.",
       });
+    }
+  }
+  async function shareDiscord(shared = result) {
+    if (!onShareDiscord || discordSharing || busy) return;
+    const sharedRun = run.id;
+    setDiscordSharing(true);
+    try {
+      const outcome = await onShareDiscord(shared);
+      if (!mounted.current || activeRun.current !== sharedRun) return;
+      if (outcome?.ok) {
+        setDiscordShared(true);
+        clearTimeout(discordTimer.current);
+        discordTimer.current = setTimeout(() => setDiscordShared(false), 3000);
+      }
+    } finally {
+      if (mounted.current) setDiscordSharing(false);
     }
   }
 
@@ -1028,6 +1053,18 @@ export default function RollExperience({
         {copied ? <Check size={15} /> : <Share2 size={15} />}{" "}
         {copied ? "Copied result + link!" : "Share"}
       </button>
+      {typeof onShareDiscord === "function" && (
+        <button
+          type="button"
+          className="share-button share-discord-button"
+          data-testid="roll-share-discord"
+          disabled={busy || discordSharing}
+          onClick={() => shareDiscord(shared)}
+        >
+          {discordShared ? <Check size={14} /> : <DiscordCrest size={14} />}{" "}
+          {discordSharing ? "Sharing…" : discordShared ? "Shared!" : "Discord"}
+        </button>
+      )}
       <span>
         {busy ? (
           "REVEALING YOUR ROLL"

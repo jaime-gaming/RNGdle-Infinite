@@ -5,7 +5,6 @@ import { useMotionPreference } from "../use-settings.jsx";
 import NumberBox from "./NumberBox";
 import "../wardrobe.css";
 
-// Sample rolls, one per rarity, so a preview reads as a real result.
 const SAMPLE_ROLLS = {
   common: "245831",
   uncommon: "387264",
@@ -34,8 +33,6 @@ const FAMILY_LABELS = {
 const familyLabel = (family) =>
   FAMILY_LABELS[family] ?? (family ? family.replace(/-/g, " ") : "Other");
 
-// A single owned look on a sample roll. Clicking it selects; the selected one
-// can be equipped, which is the only thing this panel ever changes.
 function LookCard({ aura, tier, selected, equipped, busy, onSelect }) {
   return (
     <button

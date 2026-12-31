@@ -37,6 +37,9 @@ export function shareCardData(progress = {}, now = new Date()) {
   const discordHandle = progress.profile?.showDiscordBadge
     ? sanitizeDiscordHandle(progress.profile?.discordHandle)
     : "";
+  const discordVerified = Boolean(
+    discordHandle && progress.profile?.discordVerified,
+  );
   return {
     v: CARD_VERSION,
     name: progress.profile?.username ?? "Guest",
@@ -44,6 +47,7 @@ export function shareCardData(progress = {}, now = new Date()) {
     ...(events.length > 0 ? { events } : {}),
     ...(eventBadges.length > 0 ? { eventBadges } : {}),
     ...(discordHandle ? { discordHandle } : {}),
+    ...(discordVerified ? { discordVerified: true } : {}),
     at: now.toISOString(),
     since: progress.profile?.createdAt ?? null,
     best: best
@@ -145,6 +149,10 @@ export function encodeShareCard(card) {
                 normalizeEventBadgeIds(card?.events).join(ITEM),
                 normalizeEventBadgeIds(card?.eventBadges).join(ITEM),
                 sanitizeDiscordHandle(card?.discordHandle),
+                ...(card?.discordVerified &&
+                sanitizeDiscordHandle(card?.discordHandle)
+                  ? ["1"]
+                  : []),
               ]
             : []),
         ]
@@ -221,7 +229,8 @@ export function decodeShareCard(token) {
       f.length !== 15 &&
       f.length !== 16 &&
       f.length !== 17 &&
-      f.length !== 20
+      f.length !== 20 &&
+      f.length !== 21
     )
       return null;
     raw = {
@@ -242,11 +251,14 @@ export function decodeShareCard(token) {
       companion: f[14],
       avatar: f[15] ?? "",
       description: decodeProfileDescription(f[16] ?? ""),
-      ...(f.length === 20
+      ...(f.length === 20 || f.length === 21
         ? {
             events: f[17] ? f[17].split(ITEM) : [],
             eventBadges: f[18] ? f[18].split(ITEM) : [],
             discordHandle: f[19] ?? "",
+            ...(f.length === 21 && f[20] === "1"
+              ? { discordVerified: true }
+              : {}),
           }
         : {}),
     };
@@ -288,6 +300,9 @@ export function sanitizeShareCard(raw) {
     verifiedSet.has(id),
   );
   const discordHandle = sanitizeDiscordHandle(raw.discordHandle);
+  const discordVerified = Boolean(
+    discordHandle && raw.discordVerified === true,
+  );
   return {
     v: CARD_VERSION,
     name,
@@ -295,6 +310,7 @@ export function sanitizeShareCard(raw) {
     ...(events.length > 0 ? { events } : {}),
     ...(eventBadges.length > 0 ? { eventBadges } : {}),
     ...(discordHandle ? { discordHandle } : {}),
+    ...(discordVerified ? { discordVerified: true } : {}),
     at,
     since: isoDate(raw.since),
     best: best?.at ? best : null,

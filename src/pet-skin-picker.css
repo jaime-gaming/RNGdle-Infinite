@@ -135,10 +135,10 @@
 }
 .pet-skin-toggle:hover,
 .pet-skin-toggle.is-active {
-  color: var(--pet-accent, var(--primary));
+  color: var(--pet-ink, var(--pet-accent, var(--primary)));
   border-color: color-mix(
     in srgb,
-    var(--pet-accent, var(--primary)) 55%,
+    var(--pet-ink, var(--pet-accent, var(--primary))) 55%,
     var(--border)
   );
 }
@@ -192,7 +192,7 @@
 .pet-skin-description strong {
   display: block;
   margin-bottom: 4px;
-  color: color-mix(in srgb, var(--pet-accent) 78%, var(--text));
+  color: color-mix(in srgb, var(--pet-ink, var(--pet-accent)) 78%, var(--text));
   font-size: 12px;
 }
 .pet-skin-description p {

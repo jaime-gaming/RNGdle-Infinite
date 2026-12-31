@@ -345,6 +345,24 @@
 .skill-stack-arc.tint-cyan {
   --arc: #4bb3c4;
 }
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .skill-stack-arc.tint-gold,
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .skill-bar
+  .tint-gold
+  .skill-ring-fill {
+  --arc: #b47d17;
+  stroke: #b47d17;
+}
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .skill-stack-arc.tint-cyan,
+:root:not([data-theme="dark"]):not([data-pass-theme])
+  .skill-bar
+  .tint-cyan
+  .skill-ring-fill {
+  --arc: #1e8799;
+  stroke: #1e8799;
+}
 .skill-stack-arc.tint-violet {
   --arc: #8a7ad9;
 }

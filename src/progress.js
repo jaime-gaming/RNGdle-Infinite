@@ -325,7 +325,6 @@ export function emptyProgress() {
     bookmarks: [],
     tasks: emptyTasks(),
     rngweenLimited: emptyRngweenLimited(),
-    // RETIREMENT: keep parsing the Black Friday save record.
     blackFriday: emptyBlackFriday(),
     rngmas: emptyRngmas(),
     battlePass: emptyBattlePass(),
@@ -774,6 +773,8 @@ export function parseAndRepairProgress(raw) {
       );
     const eventBadges = normalizeEventBadgeIds(stored.eventBadges);
     const discordHandle = sanitizeDiscordHandle(stored.discordHandle);
+    const discordVerified =
+      Boolean(stored.discordVerified) && Boolean(discordHandle);
     const showDiscordBadge =
       Boolean(stored.showDiscordBadge) && Boolean(discordHandle);
     profile = {
@@ -784,6 +785,7 @@ export function parseAndRepairProgress(raw) {
       ...(avatar ? { avatar } : {}),
       ...(eventBadges.length > 0 ? { eventBadges } : {}),
       ...(discordHandle ? { discordHandle } : {}),
+      ...(discordVerified ? { discordVerified: true } : {}),
       ...(showDiscordBadge ? { showDiscordBadge: true } : {}),
     };
   }
@@ -2256,9 +2258,17 @@ function applyEvent(state, action) {
       );
     }
     const showBadge = Boolean(action.showBadge) && Boolean(cleaned);
+    const verified =
+      Boolean(cleaned) &&
+      (typeof action.verified === "boolean"
+        ? action.verified
+        : Boolean(state.profile.discordVerified) &&
+          state.profile.discordHandle === cleaned);
     const nextProfile = { ...state.profile };
     if (cleaned) nextProfile.discordHandle = cleaned;
     else delete nextProfile.discordHandle;
+    if (verified) nextProfile.discordVerified = true;
+    else delete nextProfile.discordVerified;
     if (showBadge) nextProfile.showDiscordBadge = true;
     else delete nextProfile.showDiscordBadge;
     return { ...state, profile: nextProfile };
@@ -3130,7 +3140,6 @@ function parseHistory(value) {
         next.ep = e.ep;
       }
     } else if (e.type === "sale-reward") {
-      // RETIREMENT: keep historical sale rows readable.
       if (
         e.productId !== BLACK_FRIDAY_SKIN.id ||
         typeof e.name !== "string" ||
@@ -3217,7 +3226,6 @@ function parseHistory(value) {
       if (e.id !== `rngween-forged-key:${RNGWEEN_ID}`) return [];
       next = { ...base, name: "Valley Challenge Key" };
     } else if (e.type === "rngween-farewell") {
-      // RETIREMENT: keep the historical retirement receipt.
       if (
         e.id !== `rngween-farewell:${RNGWEEN_ID}` ||
         !validAmount(e.ep) ||
