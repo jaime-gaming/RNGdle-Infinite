@@ -349,14 +349,6 @@ function parseEvents(value) {
 
 export { BOOKMARK_LIMIT };
 
-export const FRESH_START_PRESTIGES = 3;
-export function freshStartEligible(progress = {}) {
-  return (
-    !!progress.profile &&
-    ((progress.ultraRebirths ?? 0) >= FRESH_START_PRESTIGES ||
-      (progress.rollbacks ?? 0) > 0)
-  );
-}
 function parseBookmarks(value, history) {
   if (!Array.isArray(value)) return [];
   const rolls = new Set(
@@ -1487,55 +1479,6 @@ function applyEvent(state, action) {
         },
       ]),
     };
-  }
-
-  if (action.type === "fresh-start") {
-    if (!freshStartEligible(state))
-      throw new Error("A fresh start opens after three prestiges.");
-    if (state.pendingRoll || state.pendingChest)
-      throw new Error("Finish your current roll or open chest first.");
-    const now = action.at ?? Math.ceil(Date.now());
-    if (!validAmount(now) || now > 8640000000000000)
-      throw new Error("Invalid fresh start time");
-    const count = (state.freshStarts ?? 0) + 1;
-    if (!validAmount(count)) throw new Error("Fresh start limit reached.");
-    const keepsake = {
-      id: action.eventId ?? `fresh-start:${count}`,
-      type: "fresh-start",
-      at: now,
-      count,
-      before: {
-        rebirths: state.rebirths ?? 0,
-        ultraRebirths: state.ultraRebirths ?? 0,
-        rollbacks: state.rollbacks ?? 0,
-        totalEarned: state.totalEarned ?? 0,
-        rolls: allTimeTally(state).rolls,
-      },
-    };
-
-    const cosmetics = [...new Set(state.owned ?? [])].filter((id) => {
-      const item = productById.get(id);
-      return item?.kind === "aura" || item?.passReward || item?.winterReward;
-    });
-    const next = {
-      ...emptyProgress(),
-      profile: state.profile,
-      owned: cosmetics,
-      equipped: cosmetics.includes(state.equipped) ? state.equipped : "none",
-      freshStarts: count,
-      tasks: emptyTasks(),
-      rngweenLimited: state.rngweenLimited,
-
-      blackFriday: state.blackFriday ?? emptyBlackFriday(),
-      rngmas: state.rngmas ?? emptyRngmas(),
-      battlePass: state.battlePass ?? emptyBattlePass(),
-      chests: state.chests ?? emptyChestStats(),
-      loadouts: state.loadouts ?? [],
-      goalId: state.goalId ?? null,
-      events: state.events ?? {},
-      history: [...(state.history ?? []).filter(isEventRecord), keepsake],
-    };
-    return preservePermanentCosmetics(state, next);
   }
 
   if (action.type === "goal") {

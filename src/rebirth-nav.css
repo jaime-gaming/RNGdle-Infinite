@@ -92,6 +92,18 @@
 .rebirth-nav.is-ready .rebirth-nav-count {
   color: var(--green);
 }
+.rebirth-nav.is-ready .rebirth-ring > svg {
+  animation: rebirth-nav-spin 6s linear infinite;
+}
+.rebirth-nav.is-rollback-stage:not(.is-ready) .rebirth-ring {
+  --ring-colour: #d9a441;
+  color: #a97c1f;
+}
+@keyframes rebirth-nav-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @keyframes rebirth-ready-glow {
   0%,
   100% {
@@ -117,7 +129,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rebirth-nav,
-  .rebirth-nav.is-ready .rebirth-ring {
+  .rebirth-nav.is-ready .rebirth-ring,
+  .rebirth-nav.is-ready .rebirth-ring > svg {
     animation: none;
     transition: none;
   }

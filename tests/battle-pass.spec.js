@@ -369,7 +369,7 @@ test("the pass does not roll into an unannounced season automatically", () => {
   ).toHaveLength(0);
 });
 
-test("rebirth and fresh start keep the pass, and cloud comparison sees pass progress", () => {
+test("rebirth and rollback keep the pass, and cloud comparison sees pass progress", () => {
   const pass = readyPass();
   pass.xp = 500;
   const base = {
@@ -377,9 +377,9 @@ test("rebirth and fresh start keep the pass, and cloud comparison sees pass prog
     profile: testProfile,
     battlePass: pass,
     discovered: ids,
-    balance: 50_000_000,
-    totalEarned: 50_000_000,
-    cycleEarnedEP: 30_000_000,
+    balance: 65_000_000,
+    totalEarned: 65_000_000,
+    cycleEarnedEP: 65_000_000,
     history: [
       {
         id: "ep",
@@ -387,7 +387,7 @@ test("rebirth and fresh start keep the pass, and cloud comparison sees pass prog
         at: 1,
         number: 604827,
         tier: "godly",
-        ep: 30_000_000,
+        ep: 65_000_000,
         badges: [],
       },
     ],
@@ -398,11 +398,11 @@ test("rebirth and fresh start keep the pass, and cloud comparison sees pass prog
     at,
   });
   expect(reborn.battlePass).toEqual(pass);
-  const fresh = applyProgress(
-    { ...base, ultraRebirths: 3 },
-    { type: "fresh-start", at },
+  const rolledBack = applyProgress(
+    { ...base, rebirths: 6, ultraRebirths: 3 },
+    { type: "rollback", expectedRollbacks: 0, at },
   );
-  expect(fresh.battlePass).toEqual(pass);
+  expect(rolledBack.battlePass).toEqual(pass);
 
   const local = {
     ...emptyProgress(),
@@ -646,11 +646,27 @@ test("the premium variant is permanent, cosmetic, and never a shop or drop compa
     { type: "rebirth", expectedRebirths: 0, at },
   );
   expect(reborn.owned).toContain(BATTLE_PASS_VARIANT.id);
-  const fresh = applyProgress(
-    { ...state, ultraRebirths: 3 },
-    { type: "fresh-start", at },
+  const rolledBack = applyProgress(
+    {
+      ...state,
+      discovered: allBadgeMetadata.map((b) => b.id),
+      rebirths: 6,
+      ultraRebirths: 3,
+      history: [
+        {
+          id: "ep",
+          type: "roll",
+          at,
+          number: 604827,
+          tier: "godly",
+          ep: 60_000_000,
+          badges: [],
+        },
+      ],
+    },
+    { type: "rollback", expectedRollbacks: 0, at },
   );
-  expect(fresh.owned).toContain(BATTLE_PASS_VARIANT.id);
+  expect(rolledBack.owned).toContain(BATTLE_PASS_VARIANT.id);
   // Receipt repair resolves the live season, and an older live cosmetic still
   // comes back from its saved receipt after the owned list is wiped.
   const repaired = parseProgress(JSON.stringify({ ...state, owned: [] }));

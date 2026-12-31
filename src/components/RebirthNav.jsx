@@ -17,28 +17,6 @@ export default function RebirthNav({ progress, active, onClick }) {
 
   if (!rebirthUnlocked(progress)) return null;
 
-  if (rollbacks > 0)
-    return (
-      <button
-        className={`rebirth-nav ${active ? "active" : ""}`}
-        aria-current={active ? "page" : undefined}
-        aria-label="Rebirth, the Rollback is taken: the ladder is complete"
-        title="The Rollback is taken: the ladder is complete"
-        onClick={onClick}
-      >
-        <span
-          className="rebirth-ring"
-          style={{ "--fill": "100%" }}
-          aria-hidden="true"
-        >
-          <InfinityIcon size={13} />
-        </span>
-        <span className="rebirth-nav-text">
-          <span className="rebirth-nav-label">Rebirth</span>
-          <span className="rebirth-nav-count">Rollback</span>
-        </span>
-      </button>
-    );
   const view = rebirthProgress(progress);
   const { step, count, earned, percent } = view;
   const target = step.badges;
@@ -59,9 +37,15 @@ export default function RebirthNav({ progress, active, onClick }) {
         : "Rollback";
   const stepLabel =
     step.kind === "rung" ? `${rung}/${REBIRTH_TOTAL}` : `${rung}`;
+  const stageClass =
+    step.kind === "rollback"
+      ? "is-rollback-stage"
+      : step.kind === "prestige"
+        ? "is-prestige-stage"
+        : "";
   return (
     <button
-      className={`rebirth-nav ${ready ? "is-ready" : ""} ${active ? "active" : ""}`}
+      className={`rebirth-nav ${ready ? "is-ready" : ""} ${stageClass} ${active ? "active" : ""}`}
       aria-current={active ? "page" : undefined}
       aria-label={
         ready
@@ -84,7 +68,11 @@ export default function RebirthNav({ progress, active, onClick }) {
         style={{ "--fill": `${percent}%` }}
         aria-hidden="true"
       >
-        {ultras > 0 ? <InfinityIcon size={13} /> : <RefreshCw size={13} />}
+        {ultras > 0 || rollbacks > 0 ? (
+          <InfinityIcon size={13} />
+        ) : (
+          <RefreshCw size={13} />
+        )}
       </span>
       <span className="rebirth-nav-text">
         <span className="rebirth-nav-label">Rebirth</span>
@@ -94,7 +82,11 @@ export default function RebirthNav({ progress, active, onClick }) {
             : short === "badges"
               ? `${count}/${target} · ${stepLabel}`
               : `${formatEPCompact(earned)}/${formatEPCompact(step.ep)} EP`}
-          {ultras > 0 && !ready ? ` · U×${ultras}` : ""}
+          {!ready && rollbacks > 0
+            ? ` · R×${rollbacks}`
+            : !ready && ultras > 0
+              ? ` · U×${ultras}`
+              : ""}
         </span>
       </span>
     </button>

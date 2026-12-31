@@ -88,7 +88,6 @@ import {
 import { infiniteBadges } from "./infinite-badges.js";
 import { taskSummary } from "./tasks.js";
 import { useGameClock } from "./use-game-clock.js";
-import FreshStartDialog, { FreshStartFlag } from "./components/FreshStart.jsx";
 import AppearanceMenu from "./components/AppearanceMenu.jsx";
 import { freshRareBadges, newlyReady } from "./notice-rules.js";
 import { badgeMetadata } from "./roll-data.js";
@@ -295,9 +294,6 @@ function App() {
   const [openingChestId, setOpeningChestId] = useState(null);
   const [completingChest, setCompletingChest] = useState(false);
   const [modal, setModal] = useState(null);
-  const [freshStartOpen, setFreshStartOpen] = useState(false);
-  const openFreshStart = useCallback(() => setFreshStartOpen(true), []);
-  const closeFreshStart = useCallback(() => setFreshStartOpen(false), []);
   const [selectedBadge, setSelectedBadge] = useState(null);
 
   const [sharedCard, setSharedCard] = useState(() =>
@@ -351,14 +347,14 @@ function App() {
   const [ultraCeremony, setUltraCeremony] = useState(null);
   useEffect(() => {
     if (!ultraCeremony) return;
-    const timer = setTimeout(() => setUltraCeremony(null), 2700);
+    const timer = setTimeout(() => setUltraCeremony(null), 3200);
     return () => clearTimeout(timer);
   }, [ultraCeremony]);
 
   const [rebirthRing, setRebirthRing] = useState(false);
   useEffect(() => {
     if (!rebirthRing) return;
-    const timer = setTimeout(() => setRebirthRing(false), 3300);
+    const timer = setTimeout(() => setRebirthRing(false), 3500);
     return () => clearTimeout(timer);
   }, [rebirthRing]);
 
@@ -1310,7 +1306,6 @@ function App() {
         </div>
         <div className="header-right">
           <StatusIndicator />
-          <FreshStartFlag progress={session} onOpen={openFreshStart} />
           {showVersionFlag && (
             <button
               className="version-flag"
@@ -2434,15 +2429,6 @@ function App() {
             historyLow={historySize >= HISTORY_WARNING}
             navigate={navigate}
           />
-          <FreshStartDialog
-            progress={session}
-            open={freshStartOpen}
-            onClose={closeFreshStart}
-            onAutoOpen={openFreshStart}
-            onAction={dispatch}
-            notify={notify}
-            paused={!!modal}
-          />
           {modal && (
             <div
               className="modal-overlay"
@@ -2561,8 +2547,14 @@ function App() {
           <Toasts items={toasts} onDismiss={dismissToast} />
 
           {ultraCeremony && (
-            <div className="ultra-ceremony" aria-hidden="true">
+            <div
+              className={`ultra-ceremony ${ultraCeremony === "rollback" ? "is-rollback" : ""}`}
+              aria-hidden="true"
+            >
+              <span className="ultra-ceremony-flash" />
               <span className="ultra-ceremony-rays" />
+              <span className="ultra-ceremony-shock" />
+              <span className="ultra-ceremony-orbit" />
               <span className="ultra-ceremony-mark">
                 <InfinityMark size={64} />
               </span>
@@ -2573,11 +2565,11 @@ function App() {
               </strong>
               <span className="ultra-ceremony-sub">
                 {ultraCeremony === "rollback"
-                  ? "the last stage — the run starts again, the account never does"
+                  ? `+${Math.round(0.25 * 100 * Math.max(1, session.rollbacks ?? 1))}% permanent EP · the cycle begins anew`
                   : "the run starts again — the account never does"}
               </span>
               <span className="ultra-ceremony-confetti">
-                {Array.from({ length: 12 }, (_, index) => (
+                {Array.from({ length: 16 }, (_, index) => (
                   <i key={index} />
                 ))}
               </span>
@@ -2589,13 +2581,17 @@ function App() {
               <span className="rebirth-ceremony-flash" />
               <span className="rebirth-ceremony-rays" />
               <span className="rebirth-ceremony-shock" />
+              <span className="rebirth-ceremony-shock is-echo" />
               <span className="rebirth-ceremony-circle" />
+              <span className="rebirth-ceremony-emblem">
+                <InfinityMark size={44} />
+              </span>
               <strong className="rebirth-ceremony-title">
                 REBIRTH {session.rebirths}
               </strong>
               <span className="rebirth-ceremony-sub">a new cycle begins</span>
               <span className="rebirth-ceremony-confetti">
-                {Array.from({ length: 12 }, (_, index) => (
+                {Array.from({ length: 16 }, (_, index) => (
                   <i key={index} />
                 ))}
               </span>

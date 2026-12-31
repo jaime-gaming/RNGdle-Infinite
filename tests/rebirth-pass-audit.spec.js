@@ -105,11 +105,6 @@ const stages = [
     () => run({ rebirths: REBIRTH_TOTAL, ultraRebirths: 3 }),
     { type: "rollback", expectedRollbacks: 0, at },
   ],
-  [
-    "fresh start",
-    () => run({ rebirths: REBIRTH_TOTAL, ultraRebirths: 3 }),
-    { type: "fresh-start", at },
-  ],
 ];
 
 test("every reset keeps exactly what the rebirth page promises to keep", () => {

@@ -8,6 +8,7 @@ import {
 } from "../src/progress.js";
 import { RNGWEEN_ID } from "../src/rngween.js";
 import { RNGMAS_ID, RNGMAS_START, legacyAdventReward } from "../src/rngmas.js";
+import { allBadgeMetadata } from "../src/infinite-badges.js";
 import {
   emptyRngweenLimited,
   limitedRewardIds,
@@ -219,21 +220,16 @@ test("retired RNGmas participation and legacy RNGween attendance remain read-onl
   ).toEqual(participating.events[RNGMAS_ID]);
 });
 
-test("Fresh Start keeps event records and participation but clears ordinary history", () => {
+test("Rollback keeps event records, participation and legacy fresh-start history intact", () => {
   const save = retiredEventSave();
+  save.rebirths = 6;
   save.ultraRebirths = 3;
+  save.freshStarts = 1;
+  save.discovered = allBadgeMetadata.map((b) => b.id);
+  save.cycleEarnedEP = 65_000_000;
   save.events[RNGMAS_ID] = { at: RNGMAS_START + 60_000 };
   const reward = legacyAdventReward(1);
   save.history.push(
-    {
-      id: "ordinary-roll",
-      type: "roll",
-      at: at + 9,
-      number: 1,
-      tier: "common",
-      ep: 1,
-      badges: [],
-    },
     {
       id: `advent:1:${RNGMAS_START + 60_000}`,
       type: "advent-claim",
@@ -241,26 +237,23 @@ test("Fresh Start keeps event records and participation but clears ordinary hist
       day: 1,
       ep: reward.ep,
     },
+    {
+      id: "fresh-start:1",
+      type: "fresh-start",
+      at: RNGMAS_START + 120_000,
+      count: 1,
+    },
   );
   const before = parseProgress(JSON.stringify(save));
-  const eventIds = before.history
-    .filter(
-      (entry) =>
-        entry.type.startsWith("rngween-") || entry.type === "advent-claim",
-    )
-    .map((entry) => entry.id);
   const next = applyProgress(before, {
-    type: "fresh-start",
+    type: "rollback",
+    expectedRollbacks: 0,
     at: RNGMAS_START + 3 * 24 * 60 * 60 * 1000,
   });
 
-  expect(next.history.map((entry) => entry.id)).toEqual([
-    ...eventIds,
-    "fresh-start:1",
-  ]);
-  expect(next.history.some((entry) => entry.id === "ordinary-roll")).toBe(
-    false,
-  );
+  expect(next.rollbacks).toBe(1);
+  expect(next.freshStarts).toBe(1);
+  expect(next.history.some((entry) => entry.id === "fresh-start:1")).toBe(true);
   expect(next.events[RNGMAS_ID]).toEqual({ at: RNGMAS_START + 60_000 });
   expect(parseProgress(JSON.stringify(next)).events[RNGMAS_ID]).toEqual({
     at: RNGMAS_START + 60_000,

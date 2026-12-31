@@ -2,6 +2,10 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import LocalProfile from "../../src/components/LocalProfile.jsx";
 import SharedProfile from "../../src/components/SharedProfile.jsx";
+import Rebirth from "../../src/components/Rebirth.jsx";
+import RebirthNav from "../../src/components/RebirthNav.jsx";
+import { allBadgeMetadata } from "../../src/infinite-badges.js";
+import { REBIRTH_TOTAL } from "../../src/rebirth.js";
 import {
   createDiscordEndpoint,
   isDiscordOAuthConfigured,
@@ -321,6 +325,82 @@ export async function run() {
     check(
       Boolean(host.querySelector('[data-discord-verified="true"]')),
       "SharedProfile renders verified Discord badge from decoded card",
+    );
+
+    const badgeIds = allBadgeMetadata.map((b) => b.id);
+    const postRollbackProgress = {
+      ...emptyProgress(),
+      profile: state.profile,
+      discovered: badgeIds.slice(0, 61),
+      rebirths: 0,
+      ultraRebirths: 0,
+      rollbacks: 1,
+      cycleEarnedEP: 1_250_000,
+      history: [
+        {
+          id: "rb-roll-1",
+          type: "roll",
+          at: baseAt,
+          number: 777777,
+          tier: "rare",
+          ep: 1_250_000,
+          badges: [],
+        },
+      ],
+    };
+
+    await act(async () => {
+      root.render(
+        <>
+          <RebirthNav
+            progress={postRollbackProgress}
+            active={false}
+            onClick={() => {}}
+          />
+          <Rebirth
+            progress={postRollbackProgress}
+            onAction={async () => ({ ok: true })}
+            onDone={() => {}}
+            navigate={() => {}}
+          />
+        </>,
+      );
+    });
+    await settle();
+    const navBtn = host.querySelector(".rebirth-nav");
+    check(
+      Boolean(navBtn?.classList.contains("is-ready")) &&
+        navBtn?.textContent?.includes("Ready") &&
+        Boolean(host.querySelector(".rebirth-gauge.is-ready")) &&
+        host.querySelectorAll(".rebirth-meter").length === 2,
+      "RebirthNav and Rebirth page track live step readiness and dual badge/EP meters after Rollbacks",
+    );
+
+    const prestigeProgress = {
+      ...postRollbackProgress,
+      rebirths: REBIRTH_TOTAL,
+      ultraRebirths: 1,
+      rollbacks: 0,
+      discovered: badgeIds.slice(0, 100),
+      cycleEarnedEP: 10_000_000,
+    };
+    await act(async () => {
+      root.render(
+        <Rebirth
+          progress={prestigeProgress}
+          onAction={async () => ({ ok: true })}
+          onDone={() => {}}
+          navigate={() => {}}
+        />,
+      );
+    });
+    await settle();
+    check(
+      host
+        .querySelector("#rebirth-preview-title")
+        ?.textContent?.includes("If you prestige right now") &&
+        !host.textContent?.includes("You have seen it all"),
+      "Rebirth page adapts preview heading for Prestige/Rollback and removes 'You have seen it all'",
     );
   } finally {
     await act(async () => root.unmount());

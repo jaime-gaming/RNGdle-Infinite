@@ -447,7 +447,7 @@ test("a later rollback generation wins automatically", () => {
   });
 });
 
-test("an actual fresh-start result wins against its older cloud era", () => {
+test("a legacy fresh-start save still wins against its older cloud era", () => {
   const oldEra = progress({
     ultraRebirths: 3,
     rebirths: 6,
@@ -455,11 +455,15 @@ test("an actual fresh-start result wins against its older cloud era", () => {
     totalEarned: 100_000,
     cycleEarnedEP: 30_000_000,
   });
-  const freshStart = applyProgress(oldEra, {
-    type: "fresh-start",
-    at: 500,
-    eventId: "fresh-start:1",
-  });
+  const freshStart = {
+    ...progress({
+      freshStarts: 1,
+      balance: 0,
+      totalEarned: 0,
+      cycleEarnedEP: 0,
+    }),
+    history: [{ id: "fresh-start:1", type: "fresh-start", at: 500, count: 1 }],
+  };
 
   expect(freshStart.freshStarts).toBe(1);
   expect(freshStart.balance).toBe(0);

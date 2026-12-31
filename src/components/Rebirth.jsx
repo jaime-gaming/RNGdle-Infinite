@@ -198,6 +198,20 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
     100,
     Math.round((cycleEp / Math.max(1, epTarget)) * 100),
   );
+  const badgePercent = Math.min(
+    100,
+    Math.round((count / Math.max(1, target)) * 100),
+  );
+  const anyStepReady = ladderComplete
+    ? lastStage
+      ? rollbackReady
+      : ultraReady
+    : !blocker;
+  const activeStatusMessage = ladderComplete
+    ? lastStage
+      ? rollbackBlock
+      : ultraBlocker
+    : blocker;
   const owned = progress.owned ?? [];
   const keptPurchases = rebirthKeptPurchases(owned);
   const keptAuras = keptPurchases.filter(
@@ -370,7 +384,16 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
   if (!unlocked) return null;
 
   return (
-    <section className="rebirth-page" aria-label="Rebirth">
+    <section
+      className={`rebirth-page ${anyStepReady ? "is-ready" : ""} ${
+        lastStage
+          ? "is-rollback-stage"
+          : ladderComplete
+            ? "is-prestige-stage"
+            : ""
+      }`}
+      aria-label="Rebirth"
+    >
       <div className="rebirth-hero">
         <div className="rebirth-hero-copy">
           <span className="eyebrow">
@@ -395,11 +418,13 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
           </h2>
           {lastStage ? (
             <p>
-              The Rollback is the last stage of the game. It restarts the run
-              from zero with another +{Math.round(ROLLBACK_BONUS * 100)}%
-              permanent EP, and you can take it again and again. Your history
-              and Rollback bonuses stay; the rebirth ladder and the three
-              prestiges start over.
+              The Rollback is the infinite stage of the loop. It restarts the
+              run from zero with another +{Math.round(ROLLBACK_BONUS * 100)}%
+              permanent EP, and you can take it again and again without limit.
+              Your history and Rollback bonuses stay; the rebirth ladder and the
+              three prestiges start over. This Rollback asks for{" "}
+              <b>{target} badges</b> and <b>{formatEP(epTarget)} EP</b> earned
+              in this cycle.
             </p>
           ) : (
             <p>
@@ -451,9 +476,9 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
                 >
                   <RotateCcw size={15} /> Rebirth
                 </button>
-                {blocker && (
+                {activeStatusMessage && (
                   <span className="rebirth-blocker" role="status">
-                    {blocker}
+                    {activeStatusMessage}
                   </span>
                 )}
               </>
@@ -485,13 +510,13 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
         </div>
         <div className="rebirth-hero-progress">
           <div
-            className="rebirth-gauge"
+            className={`rebirth-gauge ${anyStepReady ? "is-ready" : ""}`}
             style={{ "--fill": `${percent}%` }}
             role="img"
             aria-label={`${percent}% of this step: ${count} of ${target} badges and ${formatEPCompact(cycleEp)} of ${formatEPCompact(epTarget)} EP`}
           >
             <span>{percent}%</span>
-            <small>badges and EP</small>
+            <small>{anyStepReady ? "ready" : "badges and EP"}</small>
           </div>
           <dl className="rebirth-figures">
             <div>
@@ -521,18 +546,33 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
               <dd>{bonusNow > 0 ? `+${bonusNow}%` : "—"}</dd>
             </div>
           </dl>
-          <div className="rebirth-meter">
-            <div className="rebirth-meter-head">
-              <span>
-                {epRemaining
-                  ? `${formatEP(epRemaining)} EP still to earn`
-                  : "EP earned this cycle: done"}
+          <div className="rebirth-meters">
+            <div className="rebirth-meter">
+              <div className="rebirth-meter-head">
+                <span>
+                  {remaining
+                    ? `${remaining} badge${remaining === 1 ? "" : "s"} still to find`
+                    : "Badges for this step: done"}
+                </span>
+                <span>{badgePercent}%</span>
+              </div>
+              <span className="rebirth-meter-bar" aria-hidden="true">
+                <span style={{ width: `${badgePercent}%` }} />
               </span>
-              <span>{epPercent}%</span>
             </div>
-            <span className="rebirth-meter-bar" aria-hidden="true">
-              <span style={{ width: `${epPercent}%` }} />
-            </span>
+            <div className="rebirth-meter">
+              <div className="rebirth-meter-head">
+                <span>
+                  {epRemaining
+                    ? `${formatEP(epRemaining)} EP still to earn`
+                    : "EP earned this cycle: done"}
+                </span>
+                <span>{epPercent}%</span>
+              </div>
+              <span className="rebirth-meter-bar" aria-hidden="true">
+                <span style={{ width: `${epPercent}%` }} />
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -543,7 +583,12 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
       >
         <header>
           <h3 id="rebirth-preview-title">
-            <Coins size={16} /> If you rebirth right now
+            <Coins size={16} />{" "}
+            {lastStage
+              ? "If you Rollback right now"
+              : ladderComplete
+                ? "If you prestige right now"
+                : "If you rebirth right now"}
           </h3>
           <p>Your save, your numbers.</p>
         </header>
@@ -635,11 +680,19 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
             </h4>
             <ul>
               <li>
-                <strong>{reward ? reward.name : "No rung left"}</strong>
+                <strong>
+                  {reward
+                    ? reward.name
+                    : lastStage
+                      ? `Rollback ${rollbacks + 1}`
+                      : "Prestige title"}
+                </strong>
                 <small>
                   {reward
                     ? skillEffectSummary(reward)
-                    : "the ladder is complete"}
+                    : lastStage
+                      ? "permanent stage milestone on your profile"
+                      : "unlocks a new ladder cycle with permanent prestige"}
                 </small>
               </li>
               <li>
@@ -783,6 +836,7 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
                 <li
                   key={`${index}-${rebirths}`}
                   className={state}
+                  style={{ "--rung-index": index }}
                   data-faded={isFaded || undefined}
                   aria-hidden={isFaded || undefined}
                 >
@@ -1097,9 +1151,8 @@ export default function Rebirth({ progress, onAction, onDone, navigate }) {
                   <strong>Ladder and prestiges:</strong> all {REBIRTH_TOTAL}{" "}
                   rebirths, their skills and their +
                   {Math.round(REBIRTH_BONUS_PER_REBIRTH * 100)}% each, and the{" "}
-                  {ultras}
-                  prestiges with their +10% each go back to zero. Climb it all
-                  again before the next Rollback.
+                  {ultras} prestiges with their +10% each go back to zero. Climb
+                  it all again before the next Rollback.
                 </li>
                 <li>
                   <strong>Gain:</strong>{" "}
