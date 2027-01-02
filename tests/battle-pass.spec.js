@@ -123,7 +123,8 @@ test("the live season is manually scheduled and never advertises a successor", (
   expect(battlePassSeason(BATTLE_PASS_FIRST_START).active).toBe(true);
   const live = battlePassSeason(BATTLE_PASS_FIRST_START);
   expect(live.name).toBe("RNGmas 2026");
-  expect(battlePassSeason(Date.UTC(2027, 0, 2)).active).toBe(false);
+  expect(battlePassSeason(Date.UTC(2027, 0, 3, 0, 0, 0) - 1).active).toBe(true);
+  expect(battlePassSeason(Date.UTC(2027, 0, 3, 0, 0, 0)).active).toBe(false);
   expect(live).not.toHaveProperty("nextName");
 
   const noRoll = emptyBattlePass();
@@ -350,7 +351,7 @@ test("the pass does not roll into an unannounced season automatically", () => {
   pass.xp = BPEP_PER_LEVEL * 10;
   pass.premium = true;
   const state = { ...emptyProgress(), profile: testProfile, battlePass: pass };
-  const afterWindow = Date.UTC(2027, 0, 2) + 1000;
+  const afterWindow = Date.UTC(2027, 0, 3, 0, 0, 0) + 1000;
   const settled = applyProgress(state, roll("after-season", afterWindow));
   expect(settled.battlePass.seasonId).toBe("season-2");
   expect(settled.battlePass.xp).toBe(pass.xp);

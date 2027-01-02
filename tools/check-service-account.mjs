@@ -1,5 +1,8 @@
 // Reads a service-account key from stdin. Never prints the key or email.
 import { webcrypto } from "node:crypto";
+import { readServiceAccount } from "../src/firestore-admin.js";
+
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 let input = "";
 for await (const chunk of process.stdin) {
@@ -10,14 +13,7 @@ for await (const chunk of process.stdin) {
   }
 }
 try {
-  const account = JSON.parse(input.trim().replace(/^\uFEFF/, ""));
-  if (
-    account?.type !== "service_account" ||
-    typeof account.client_email !== "string" ||
-    !account.client_email ||
-    typeof account.private_key !== "string"
-  )
-    throw new Error("Input is not a Google service-account key JSON.");
+  const account = readServiceAccount(input);
   if (account.project_id && account.project_id !== "rngdle-infinite-jg")
     throw new Error(
       "The key belongs to a different project. Verify project access before continuing.",
@@ -44,10 +40,12 @@ try {
 } catch (error) {
   const safe =
     error.message?.startsWith("The key belongs") ||
-    error.message?.startsWith("Input is not") ||
     error.message?.startsWith("The private key is")
       ? error.message
-      : "JSON could not be parsed or the private key could not be imported.";
+      : error.name === "FirestoreServiceUnavailable" &&
+          error.message?.includes("not a service-account key")
+        ? "Input is not a Google service-account key JSON."
+        : "JSON could not be parsed or the private key could not be imported.";
   console.error(`FAIL: ${safe} No credential contents were printed.`);
   process.exitCode = 1;
 }

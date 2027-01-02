@@ -286,7 +286,7 @@ test("chapter bonuses respect the wallet cap and reject lifetime integer overflo
 for (const [label, at, active] of [
   ["before", Date.UTC(2026, 10, 30, 23, 59, 59), false],
   ["opening", Date.UTC(2026, 11, 1), true],
-  ["closing", Date.UTC(2027, 0, 2), false],
+  ["closing", Date.UTC(2027, 0, 3, 0, 0, 0), false],
 ])
   test(`Christmas switch is season-gated at ${label}`, async ({ page }) => {
     await seedProgress(page, state());
@@ -308,7 +308,7 @@ test("Christmas decorations expire without reloading at the exact UTC boundary",
   page,
 }) => {
   await seedProgress(page, state());
-  await pauseClockAt(page, Date.UTC(2027, 0, 1, 23, 59, 59));
+  await pauseClockAt(page, Date.UTC(2027, 0, 2, 23, 59, 59));
   await page.goto("/");
   await waitForApp(page);
   await expect(page.locator(".rngmas-decor")).toHaveCount(1);
