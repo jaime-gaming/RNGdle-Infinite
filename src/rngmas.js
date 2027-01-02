@@ -29,7 +29,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const RNGMAS_DAY_MS = DAY_MS;
 
 export const RNGMAS_START = Date.UTC(2026, 11, 1, 0, 0, 0);
-export const RNGMAS_END = Date.UTC(2027, 0, 2, 0, 0, 0);
+export const RNGMAS_END = Date.UTC(2027, 0, 3, 0, 0, 0);
 // The shelf and its notice only appear once the event is close enough to talk
 // about; earlier dates keep the shop hub free of seasonal tiles.
 export const RNGMAS_ANNOUNCE_DAYS = 14;

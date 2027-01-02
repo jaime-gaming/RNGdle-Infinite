@@ -10,7 +10,7 @@ test("November 28 publication does not bring forward the December event", () => 
   expect(winterNotes.date).toBe("2026-11-28");
   expect(RNGMAS_START).toBe(Date.UTC(2026, 11, 1));
   expect(RNGMAS_THEME_START).toBe(RNGMAS_START);
-  expect(RNGMAS_END).toBe(Date.UTC(2027, 0, 2));
+  expect(RNGMAS_END).toBe(Date.UTC(2027, 0, 3, 0, 0, 0));
   const notes = winterNotes.body.join(" ").toLowerCase();
   expect(notes).toContain("november 28");
   expect(notes).toContain("december 1 at 00:00 utc");

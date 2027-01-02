@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { emptyProgress } from "../../src/progress.js";
-import { clearCloudOutage, readCloudOutage } from "../../src/cloud-fallback.js";
+import {
+  clearCloudOutage,
+  readCloudOutage,
+  rememberCloudOutage,
+} from "../../src/cloud-fallback.js";
 import { allowsLocalFallback } from "../../src/error-codes.js";
 
 const results = [];
@@ -24,7 +28,13 @@ export function installFetch({ fail }) {
     if (url.pathname === "/api/game/status") {
       if (url.searchParams.get("checkSave") === "1" && fail.save)
         return Response.json(
-          { ok: false, code: "cloud-save-unavailable" },
+          {
+            ok: false,
+            code: "cloud-save-unavailable",
+            hint: "save",
+            message:
+              "Your Cloud save could not be checked, so no roll was issued. Your saved progress is safe; try again later.",
+          },
           { status: 503 },
         );
       return Response.json({
@@ -223,6 +233,11 @@ export async function run() {
       calls.some((call) => call.includes("/api/game/status")),
       "the failing recovery probe actually ran",
     );
+    check(
+      readCloudOutage()?.reference === "CL317" &&
+        session?.gameSecurity?.reference === "CL317",
+      "a recovery probe updates the stored and displayed support reference instead of pinning a stale CL316",
+    );
     failure.save = false;
     const probesBefore = calls.length;
     let cleared = false;
@@ -243,6 +258,26 @@ export async function run() {
       session?.gameSecurity?.status === "warning" &&
         /Cloud is answering again/.test(session?.gameSecurity?.message ?? ""),
       "the player is told, in text, that Cloud and sync are back",
+    );
+
+    // Exhausted retry budget (attempts === 40): manual recheck still probes
+    // ?checkSave=1 and clears a stale CL316 mark immediately.
+    rememberCloudOutage({
+      userId: UID,
+      sessionId: "exhausted-session",
+      attempts: 40,
+      profileId: "profile-fallback",
+      reference: "CL316",
+    });
+    const manualCalls = installFetch({ fail: { save: false, roll: false } });
+    await act(async () => {
+      await session.refreshGameSecurity();
+    });
+    await settle(60);
+    check(
+      manualCalls.some((call) => call.includes("/api/game/status")) &&
+        readCloudOutage() === null,
+      "manual Cloud recheck clears an exhausted CL316 outage mark once the Worker answers",
     );
   } finally {
     console.warn = originalWarn;
